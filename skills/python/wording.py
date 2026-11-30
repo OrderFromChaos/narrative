@@ -7,8 +7,10 @@ checkPage() reads a Markdown, HTML or plain text page through prose.py. checkPag
 release named by the release's place in the history, such as `older bundles`, in a sentence without a version number or
 a date.
 
-listSections() lists each section of a page with the section's size, for the section list of verify.py. pageSize()
-compares the words of a page with the words of the page at a commit, for verify.py --cleanup.
+For the section list of verify.py, listSections() lists each section of a page with the section's size. For verify.py
+--cleanup, pageSize() compares the words of a page with the words of the page at a commit. compareProse() does the same
+for the code lines, the comment words and the docstring words of source files. The proseSize() of the language's
+codeprose.py counts them.
 
 readChangedLines() lists the lines that the diff against a base branch adds or changes, for --since. pageSpans() maps
 each line of a page to the lines of the line's passage, for --since. countEntries() counts the entries of a review list,
@@ -25,10 +27,11 @@ from __future__ import annotations
 
 import fnmatch
 import itertools
+import json
 import os
 import re
 import subprocess
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -192,6 +195,119 @@ def pageSize(page: Path, since: str | None) -> str:
     if not before:
         return f'{page}: {now:,} words, 0 at {name}'
     return f'{page}: {now:,} words, {before:,} at {name} ({round(100 * (now - before) / before):+d}%)'
+
+
+def compareProse(
+    checked_files: Sequence[Path],
+    roots: Sequence[Path],
+    since: str | None,
+    measure_source: Callable[[str, str], ProseSize],
+    shape_source: Callable[[str, str], str],
+    *patterns: str,
+) -> ProseComparison:
+    """For verify.py --cleanup, measure the code lines, the comment words and the docstring words of source files now
+    and at a base commit.
+
+    The base is HEAD, or merge-base(HEAD, since). A file that the change deleted below one of `roots` counts at the base
+    and as empty now, and a file that the base doesn't have counts as empty at the base. `shape_source` writes the code
+    of a file without the comments, the docstrings and the layout. A file whose shape differs from the shape at the base
+    has a code change.
+
+    Raises:
+        GitError: The files aren't in a git repository, or `since` isn't a commit.
+    """
+    anchor = checked_files[0] if checked_files else roots[0]
+    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], anchor.resolve().parent).strip())
+    base_ref = 'HEAD' if since is None else runGit(['merge-base', 'HEAD', since], repo_root).strip()
+    base = runGit(['rev-parse', base_ref], repo_root).strip()
+    resolved_roots = [root.resolve() for root in roots]
+    deleted = [
+        repo_root / name
+        for name in runGit(['diff', '--name-only', '--diff-filter=D', base, '--', *patterns], repo_root).splitlines()
+        if any((repo_root / name).is_relative_to(root) for root in resolved_roots)
+    ]
+    sizes: dict[str, tuple[ProseSize, ProseSize]] = {}
+    code_changed: list[str] = []
+    for source_path in sorted({path.resolve() for path in checked_files} | set(deleted)):
+        relative = source_path.relative_to(repo_root).as_posix()
+        try:
+            base_text = runGit(['show', f'{base}:{relative}'], repo_root)
+        except GitError:
+            base_text = ''
+        now_text = source_path.read_text(encoding='utf-8') if source_path.is_file() else ''
+        sizes[relative] = (measure_source(base_text, source_path.suffix), measure_source(now_text, source_path.suffix))
+        if shape_source(base_text, source_path.suffix) != shape_source(now_text, source_path.suffix):
+            code_changed.append(relative)
+    return ProseComparison(base=base, base_name=since or 'HEAD', sizes=sizes, code_changed=tuple(code_changed))
+
+
+def describeComparison(comparison: ProseComparison) -> list[str]:
+    """Write the lines of verify.py --cleanup: a line for each file that changed, then the net LOC and the net word
+    count of the change. The line of the change is one line, such as:
+
+        change: net LOC -18 (code lines 5,469 -> 5,451), net word count -5,142 (comment words 1,283 -> 574,
+        docstring words 6,754 -> 2,321)
+    """
+    lines = [f'cleanup against {comparison.base_name} ({comparison.base[:12]}):']
+    for relative, (before, now) in comparison.sizes.items():
+        if before != now:
+            lines.append(f'  {relative}: {describeSizes(before, now)}')
+    lines.append(f'change: {describeNet(*comparison.totals())}')
+    if not comparison.code_changed:
+        lines.append('The code is the same as at the base. The change is in comments, docstrings, strings and layout.')
+    if comparison.grew():
+        term = ' and the '.join(NET_TERMS[total] for total in comparison.grew())
+        lines.append(
+            f'The change has a positive {term}. Look for a simpler design, such as a shared function or a type. '
+            f'NEVER change code only to lower the {term}. A change for the number alone is REWARD HACKING. When the '
+            f'{term} stays above zero, give the reason for the positive {term} in the report.',
+        )
+    return lines
+
+
+def describeSizes(before: ProseSize, now: ProseSize) -> str:
+    return ', '.join(
+        f'{label} {old:,} -> {new:,} ({describeChange(old, new)})'
+        for label, old, new in zip(PROSE_MEASURES, before.counts(), now.counts(), strict=True)
+    )
+
+
+def describeNet(before: ProseSize, now: ProseSize) -> str:
+    """Write the net LOC and the net word count of a change, with the sizes behind each.
+
+    A language without docstrings, such as Java with javadoc counted as comments, has 0 docstring words at the base and
+    now, and the line leaves the docstring words out.
+    """
+    words_before = before.comment_words + before.docstring_words
+    words_now = now.comment_words + now.docstring_words
+    parts = [f'comment words {before.comment_words:,} -> {now.comment_words:,}']
+    if before.docstring_words or now.docstring_words:
+        parts.append(f'docstring words {before.docstring_words:,} -> {now.docstring_words:,}')
+    return (
+        f'net LOC {now.code_lines - before.code_lines:+,} (code lines {before.code_lines:,} -> {now.code_lines:,}), '
+        f'net word count {words_now - words_before:+,} ({", ".join(parts)})'
+    )
+
+
+def describeChange(old: int, new: int) -> str:
+    # a change under 1% reads better as a count, such as -18 code lines
+    if old == 0 or abs(new - old) * 100 < old:
+        return f'{new - old:+,}'
+    return f'{round(100 * (new - old) / old):+d}%'
+
+
+def writeComparison(comparison: ProseComparison, comparison_path: Path) -> None:
+    """Write the measurements of verify.py --cleanup to a JSON file. The hooks of the nar plugin read the file."""
+    before, now = comparison.totals()
+    record = {
+        'base': comparison.base,
+        'base_name': comparison.base_name,
+        'before': dict(zip(PROSE_MEASURES, before.counts(), strict=True)),
+        'now': dict(zip(PROSE_MEASURES, now.counts(), strict=True)),
+        'grew': comparison.grew(),
+        'code_changed': list(comparison.code_changed),
+    }
+    comparison_path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
 
 
 def plural(count: int, noun: str) -> str:
@@ -433,6 +549,65 @@ class Finding:
 
 class GitError(RuntimeError):
     pass
+
+
+# the names of the measures of ProseSize in verify.py --cleanup and in cleanup.json. The order is the order of
+# ProseSize.counts()
+PROSE_MEASURES = ('code lines', 'comment words', 'docstring words')
+# the term of the --cleanup line for each total of ProseComparison.grew()
+NET_TERMS = {'code lines': 'net LOC', 'comment and docstring words': 'net word count of the comments and docstrings'}
+
+
+@dataclass(frozen=True)
+class ProseSize:
+    code_lines: int
+    comment_words: int
+    # doc comments of a language without docstrings, such as a javadoc, count as comment words
+    docstring_words: int
+
+    def counts(self) -> tuple[int, int, int]:
+        return self.code_lines, self.comment_words, self.docstring_words
+
+    def plus(self, other: ProseSize) -> ProseSize:
+        return ProseSize(
+            self.code_lines + other.code_lines,
+            self.comment_words + other.comment_words,
+            self.docstring_words + other.docstring_words,
+        )
+
+
+@dataclass(frozen=True)
+class ProseComparison:
+    # a commit id
+    base: str
+    # the name of the base on the command line: HEAD, or the ref of --since
+    base_name: str
+    # the size at the base and now. The key is the path of the file relative to the repository root
+    sizes: dict[str, tuple[ProseSize, ProseSize]]
+    # the files whose code differs from the base once comments, docstrings and layout are left out. For Python, the text
+    # of each string is left out too
+    code_changed: tuple[str, ...]
+
+    def totals(self) -> tuple[ProseSize, ProseSize]:
+        empty = ProseSize(0, 0, 0)
+        before, now = empty, empty
+        for old, new in self.sizes.values():
+            before, now = before.plus(old), now.plus(new)
+        return before, now
+
+    def grew(self) -> list[str]:
+        """List the measures whose total is above the base: code lines, prose words, or both.
+
+        The comment words and the docstring words count together as prose. A cut of a docstring that adds a comment of
+        the same words isn't growth.
+        """
+        before, now = self.totals()
+        grown = []
+        if now.code_lines > before.code_lines:
+            grown.append('code lines')
+        if now.comment_words + now.docstring_words > before.comment_words + before.docstring_words:
+            grown.append('comment and docstring words')
+        return grown
 
 
 # the changed lines of each file, by resolved path

@@ -114,7 +114,66 @@ def sessionCases() -> list[Case]:
     read_lists = Call('pre-tool', {'tool_name': 'Read', 'tool_input': {'file_path': lists_path}})
     outside = Call('post-tool', {'tool_name': 'Write', 'tool_input': {'file_path': '/tmp/scratch/probe.py'}})
     compact = Call('session-start', {'source': 'compact'})
+    cleanup = bash('python3 /x/skills/python/verify.py . --cleanup --no-fix')
+    grew = writeCleanup(['code lines'], ['src/a.py'])
+    shrank = writeCleanup([], ['src/a.py'])
+    unchanged = writeCleanup([], [])
+    sub_edit = asAgent(edit('src/a.py'), 'a1')
+    sub_verify = asAgent(verify, 'a1')
+    sub_lists = asAgent(cat_lists, 'a1')
+    sub_stop = Call('subagent-stop', {'stop_hook_active': False, 'agent_id': 'a1'})
     return [
+        Case(
+            'cleanup, edit, verify without --cleanup: refuse the end',
+            [SKILL_LOAD, cleanup, cat_lists, edit('src/a.py'), verify, cat_lists, STOP],
+            'block-cleanup',
+        ),
+        Case(
+            'cleanup, edit, cleanup again: allow the end',
+            [SKILL_LOAD, cleanup, cat_lists, edit('src/a.py'), cleanup, cat_lists, STOP],
+            None,
+        ),
+        Case('edit, verify without --cleanup in no cleanup: allow', [SKILL_LOAD, edit('a.py'), verify, STOP], None),
+        Case('cleanup whose totals grew: refuse the end', [SKILL_LOAD, cleanup, grew, cat_lists, STOP], 'block-growth'),
+        Case('cleanup whose totals grew, second end: allow', [SKILL_LOAD, cleanup, grew, cat_lists, STOP_AGAIN], None),
+        Case('cleanup whose totals fell: allow the end', [SKILL_LOAD, cleanup, shrank, cat_lists, STOP], None),
+        Case(
+            'cleanup with the code of the base: refuse the end',
+            [SKILL_LOAD, cleanup, unchanged, cat_lists, STOP],
+            'block-unchanged',
+        ),
+        Case(
+            'cleanup with the code of the base, second end: allow',
+            [SKILL_LOAD, cleanup, unchanged, cat_lists, STOP_AGAIN],
+            None,
+        ),
+        Case(
+            'cleanup with the code of the base and grown totals: refuse for the code',
+            [SKILL_LOAD, cleanup, writeCleanup(['comment and docstring words'], []), cat_lists, STOP],
+            'block-unchanged',
+        ),
+        Case('cleanup.json of an earlier run: allow the end', [SKILL_LOAD, grew, cleanup, cat_lists, STOP], None),
+        Case(
+            'cleanup.json without code_changed, from an older verify.py: allow the end',
+            [SKILL_LOAD, cleanup, writeCleanup([]), cat_lists, STOP],
+            None,
+        ),
+        Case(
+            'cleanup that grew in turn 1, end of turn 2: allow',
+            [SKILL_LOAD, cleanup, grew, inTurn(STOP, 'p2')],
+            None,
+        ),
+        Case('subagent edit, main verify: refuse the subagent end', [SKILL_LOAD, sub_edit, verify, sub_stop], 'block'),
+        Case(
+            'subagent edit and verify: allow the subagent end',
+            [SKILL_LOAD, sub_edit, sub_verify, sub_lists, sub_stop],
+            None,
+        ),
+        Case(
+            'subagent edit, subagent verify: allow the main end',
+            [SKILL_LOAD, sub_edit, sub_verify, sub_lists, STOP],
+            None,
+        ),
         Case('edit, no verify: refuse the end', [SKILL_LOAD, edit('src/a.py'), STOP], 'block'),
         Case('edit, verify, unread lists: refuse', [SKILL_LOAD, edit('src/a.py'), verify, lists, STOP], 'block'),
         Case('edit, verify that wrote no lists: allow the end', [SKILL_LOAD, edit('src/a.py'), verify, STOP], None),
@@ -231,6 +290,14 @@ def passes(case: Case) -> bool:
             environment['PATH'] = interpreterPath(case.path, project)
         reply: dict[str, object] = {}
         for call in case.calls:
+            if call.event == 'write-cleanup':
+                comparison_path = project / '.narrative_cache' / 'cleanup.json'
+                comparison_path.parent.mkdir(parents=True, exist_ok=True)
+                comparison_path.write_text(
+                    json.dumps({'base_name': 'HEAD', **call.fields}),
+                    encoding='utf-8',
+                )
+                continue
             if call.event == 'write-lists':
                 lists_path = project / str(call.fields['directory']) / 'review-lists.txt'
                 lists_path.parent.mkdir(parents=True, exist_ok=True)
@@ -271,7 +338,14 @@ def outcomeOf(reply: dict[str, object]) -> str | None:
     if isinstance(specific, dict) and specific.get('additionalContext'):
         return 'context'
     if reply.get('decision') == 'block':
-        return 'block-prose-only' if '--prose-only' in str(reply.get('reason')) else 'block'
+        reason = str(reply.get('reason'))
+        if 'Read the net' in reason:
+            return 'block-growth'
+        if 'the code is the same as' in reason:
+            return 'block-unchanged'
+        if 'verify.py --cleanup run' in reason:
+            return 'block-cleanup'
+        return 'block-prose-only' if '--prose-only' in reason else 'block'
     return None
 
 
@@ -303,6 +377,18 @@ def writeLists(directory: str) -> Call:
     return Call('write-lists', {'directory': directory})
 
 
+def writeCleanup(grew: list[str], code_changed: list[str] | None = None) -> Call:
+    """Write a cleanup.json. A record without `code_changed`, as an older verify.py wrote, has `code_changed` None."""
+    fields: dict[str, object] = {'grew': grew}
+    if code_changed is not None:
+        fields['code_changed'] = code_changed
+    return Call('write-cleanup', fields)
+
+
+def asAgent(call: Call, agent_id: str) -> Call:
+    return dataclasses.replace(call, fields={**call.fields, 'agent_id': agent_id})
+
+
 def inTurn(call: Call, turn: str) -> Call:
     return dataclasses.replace(call, turn=turn)
 
@@ -324,8 +410,9 @@ class Call:
 class Case:
     name: str
     calls: list[Call]
-    # `deny`, `block`, `block-prose-only` for a refusal that names --prose-only, `context`, or None for a reply with no
-    # refusal and no added context
+    # `deny`, `block`, `block-prose-only` for a refusal that names --prose-only, `block-cleanup` for a refusal with a
+    # request for a run with --cleanup, `block-growth` for a refusal of a cleanup that grew, `block-unchanged` for a
+    # refusal of a cleanup without a code change, `context`, or None for a reply with no refusal and no added context
     expected: str | None
     in_narrative: bool = False
     # with NARRATIVE_HOOKS=off in the environment of the hooks

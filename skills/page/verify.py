@@ -11,16 +11,21 @@ required only when Python files are checked. A path of `-` is a page read from s
 --stdin-suffix. The page is saved in the cache directory as `stdin` with that suffix, and each finding is reported at
 the path of the saved page.
 
-When a file or a page was checked, verify.py writes five review lists, over the Python files and the pages, to
-review-lists.txt in the cache directory, .narrative_cache, or the directory given with --cache-dir: every sentence,
-every subject that cannot act paired with the subject's verb, every sentence with a pronoun, every sentence with a free
-modifier, and each declaration with a docstring or a comment and each function over 20 body lines (NAR116). When a page
-was named, a sixth list has each section of each page with the section's words and lines. The path of the file and the
-number of entries in each list are on the last line of the output, so `tail -1` shows them. Each list stops after 1000
-entries, and the last line of the list is the command for the next 1000. --since removes the limit.
+When a file or a page was checked, verify.py writes seven review lists of the Python files and the pages to
+review-lists.txt in the cache directory. The cache directory is .narrative_cache, or the directory given with
+--cache-dir. The lists have every sentence, every subject that cannot act paired with the subject's verb, every sentence
+with a pronoun, every sentence with a free modifier, each declaration with a docstring or a comment and each function
+over 20 body lines (NAR116), each docstring summary line whose words are all in the name of the function, the parameters
+or the first line of the body, each comment on a class field, each sentence at two or more places, and each function
+body with the shape of another body. When a page was named, an eighth list has each section of each page with the
+section's words and lines. The path of the file and the number of entries in each list are on the last line of the
+output, so `tail -1` shows them. Each list stops after 1000 entries, and the last line of the list is the command for
+the next 1000. --since removes the limit.
 
 --cleanup prints the words of each named page, and the words of the page at HEAD, or at merge-base(HEAD, REF) with
---since. Pass --cleanup when the user asks for a cleanup of a page.
+--since. For the source files, --cleanup prints the code lines, the comment words and the docstring words of each
+changed file and of the change against the same base, marks each total that grew, and writes the numbers to cleanup.json
+in the cache directory. Pass --cleanup when the user asks for a cleanup of a page or of comments.
 
 --since REF limits the findings and the list entries to lines that the diff against merge-base(HEAD, REF) adds or
 changes. A finding on a `def` or `class` line counts for every line of the definition, and a finding in a comment,
@@ -68,7 +73,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from codeprose import changeSpans
+from codeprose import GIT_PATTERNS, changeSpans, codeShape, proseSize
 from prose import PROSE_SUFFIXES
 from wording import (
     SECTIONS_HEADING,
@@ -76,12 +81,15 @@ from wording import (
     GitError,
     Spans,
     changedLinesOf,
+    compareProse,
     countEntries,
+    describeComparison,
     findFiles,
     inChange,
     listSections,
     pageSize,
     readChangedLines,
+    writeComparison,
 )
 
 
@@ -101,6 +109,9 @@ SKIPPED = frozenset({'.venv', 'venv', '.lintenv', '.git', 'build', 'dist', '__py
 # last run, for Prose review. .ruff_cache and .mypy_cache are in the directory of the run
 CACHE_DIR = Path('.narrative_cache')
 LISTS_NAME = 'review-lists.txt'
+# the measurements of the last --cleanup run. The file is beside the review lists, and the hooks of the nar plugin read
+# the file
+CLEANUP_NAME = 'cleanup.json'
 # the command-line path of a page read from stdin
 STDIN_PATH = Path('-')
 # the most rounds of fixes on one file under --since. A fix that overlaps another fix is applied in the next round
@@ -132,7 +143,10 @@ def main() -> int:
     parser.add_argument(
         '--cleanup',
         action='store_true',
-        help='print the words of each page, and the words at HEAD, or at the --since base',
+        help=(
+            'compare the words of each page, and the code lines and the prose of each source file, with HEAD or the '
+            '--since base'
+        ),
     )
     args = parser.parse_args()
     print(f'narrative skill: {readInstalledVersion()}')
@@ -212,6 +226,8 @@ def main() -> int:
         print()
         for page in pages:
             print(pageSize(page, args.since))
+        if code:
+            print(*compareSources(code, paths, args.since, cache_dir / CLEANUP_NAME), sep='\n')
 
     lists_path = cache_dir / LISTS_NAME
     review_arguments = [*prose_targets, *since]
@@ -239,6 +255,26 @@ def main() -> int:
     return EXIT_SUCCESS
 
 
+def compareSources(
+    code: list[Path],
+    roots: list[Path],
+    since: str | None,
+    comparison_path: Path,
+) -> list[str]:
+    """For --cleanup, compare the code lines, the comment words and the docstring words of the Python files with the
+    base, and write the measurements to `comparison_path` for the hooks.
+
+    Returns:
+        The lines to print, or one line with the reason when the files don't have a base to compare.
+    """
+    try:
+        comparison = compareProse(code, roots, since, proseSize, codeShape, *GIT_PATTERNS)
+    except GitError as exc:
+        return [f"cleanup: the Python files don't have a base to compare: {exc}"]
+    writeComparison(comparison, comparison_path)
+    return describeComparison(comparison)
+
+
 def writeReviewLists(
     python: str,
     arguments: list[str],
@@ -249,7 +285,7 @@ def writeReviewLists(
     all_sentences: bool,
 ) -> str | None:
     """Write the lists for Prose review in SKILL.md to `lists_path`: sentences, agent verbs, pronouns, free modifiers,
-    declarations, and the sections of the pages.
+    declarations, summaries, refactor candidates, and the sections of the pages.
 
     Args:
         python: The interpreter with the parser modules installed, for agentverbs.py.
@@ -260,9 +296,8 @@ def writeReviewLists(
         all_sentences: List every entry, not only the first 1000 of each list.
 
     Returns:
-        The number of entries in each list, such as
-        `12 sentences, 3 pairs, 1 pronoun sentences, 2 free modifier sentences and 4 declarations`. None when the
-        command of a list exits nonzero.
+        The number of entries in each list, such as `12 sentences, 3 pairs, … 1 summaries and 2 refactor candidates`.
+        None when the command of a list exits nonzero.
     """
     checker = Path(__file__).resolve().parent / 'checks.py'
     agent_verbs = Path(__file__).resolve().parent / 'agentverbs.py'
@@ -296,6 +331,21 @@ def writeReviewLists(
             ' docstring or a comment: what does a reader learn from the docstring or the comment, and not from the name'
             ' and the code? ---',
             run([sys.executable, str(checker), '--declarations', *arguments]),
+        ),
+        (
+            'summaries',
+            '--- each docstring summary line whose words are all in the name of the function, the parameters or the'
+            ' first line of the body: what does a reader learn from the summary, and not from the code? ---',
+            run([sys.executable, str(checker), '--summaries', *arguments]),
+        ),
+        (
+            'refactor candidates',
+            '--- each comment on a class field, each sentence of a comment or docstring at two or more places, and'
+            ' each function body with the shape of another body: which code change makes the comment unnecessary, or'
+            ' the code simpler? A field comment can often be a name or a type, such as a separate type for each case of'
+            ' None. A sentence at two or more places, or two bodies of one shape, can often be a shared function or a'
+            ' constant ---',
+            run([sys.executable, str(checker), '--refactor-candidates', *arguments]),
         ),
     ]
     if sections is not None:

@@ -10,6 +10,7 @@ and the module of the language: ccomments.py, jscomments.py or verilogcomments.p
 - `NOQA`: the comment that silences a finding on one line
 - `changeSpans()`: for each line of a comment, the lines that count for --since
 - `commentBlocks()`: the comment lines of one source file in the blocks that rewrap.py fills
+- `proseSize()`: the code lines and the comment words of one source file
 
 Usage:
     $ python3 codeprose.py src/engine.cpp                 # print each passage, as in the expected files of the tests
@@ -35,7 +36,7 @@ import verilogcomments
 from prose import Passage
 from rewrap import Line
 from slashcomments import NOQA, Language
-from wording import Spans
+from wording import ProseSize, Spans
 
 
 ### standard library only. The prose checks import this, and they run wherever python3 does
@@ -47,7 +48,7 @@ LANGUAGE_OF_SUFFIX = {
     for suffix in language.suffixes
 }
 GIT_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in LANGUAGE_OF_SUFFIX))
-__all__ = ['GIT_PATTERNS', 'NOQA', 'changeSpans', 'commentBlocks', 'languageOf', 'passages']
+__all__ = ['GIT_PATTERNS', 'NOQA', 'changeSpans', 'codeShape', 'commentBlocks', 'languageOf', 'passages', 'proseSize']
 EXIT_SUCCESS = 0
 EXIT_UNKNOWN_SUFFIX = 2
 
@@ -84,6 +85,25 @@ def passages(source: str, suffix: str) -> list[Passage]:
 
 def commentBlocks(source: str, suffix: str) -> list[list[Line]]:
     return slashcomments.commentBlocks(source, languageOf(suffix))
+
+
+def proseSize(source: str, suffix: str) -> ProseSize:
+    """Count the code lines and the comment words of one source file. A doc comment counts as comment words.
+
+    A code line is a line that isn't blank once each comment is replaced by a space.
+    """
+    comment_words = sum(len(passage.text.split()) for passage in passages(source, suffix))
+    stripped = slashcomments.strippedSource(source, languageOf(suffix))
+    code_lines = sum(1 for line in stripped.splitlines() if line.strip())
+    return ProseSize(code_lines, comment_words, 0)
+
+
+def codeShape(source: str, suffix: str) -> str:
+    """Write the code of one source file without the comments and the layout. Two files with the same shape differ only
+    in comments and layout.
+    """
+    stripped = slashcomments.strippedSource(source, languageOf(suffix))
+    return ' '.join(stripped.split())
 
 
 def changeSpans(checked_file: Path) -> Spans:

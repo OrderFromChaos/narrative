@@ -24,6 +24,7 @@ round10/                 comments: the corpus, the profile against human code, 1
 round12/                 rules from the Claudish inbox: the drafts, the user's labels, the measurements of sentence shape
 round13/                 page rules from the user's feedback on pages, with anonymized examples
 validation/              held-out tasks for the blind skill-vs-doc comparison
+fixtures/                codebases to try a new procedure on before it goes into a skill
 java/                    narrative-java round j1: the Java mapping, the toolchain spikes, the GT5 run feedback
 java-merge/              the merge of narrative-java: the drift between the two copies of the shared rules, the rulings, the example rewrites
 decisions.jsonl          the evidence base, one answer per line

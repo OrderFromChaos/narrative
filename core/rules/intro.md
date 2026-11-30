@@ -12,6 +12,10 @@ this skill together with `nar:repo`, and run the `verify.py` of this skill:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines and the
+comment words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`, and the net LOC
+and the net word count of the change. Put the net LOC and the net word count in the report.
+
 **Take these steps in order.** (R11-steps-summary) The details are in **Procedures**, the last section of
 `nar:<language>`.
 1. Load this skill and `nar:<language>` before you plan a change, not only before you edit.

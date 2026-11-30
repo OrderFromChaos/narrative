@@ -64,3 +64,18 @@ def closing() -> int:
     """A docstring whose last line has the closing quotes after the text
     is filled with the quotes on the last word."""
     return 2
+
+
+def raisesOnly(path: str) -> str:
+    """Raises:
+        StoreError: the rate table at the path is
+            malformed, or a rate is below zero.
+    """
+    return path
+
+
+def raisesFlattened(path: str) -> str:
+    """Raises:
+    StoreError: the rate table at the path is malformed.
+    """
+    return path

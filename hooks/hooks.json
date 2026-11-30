@@ -1,5 +1,5 @@
 {
-  "description": "Narrative procedures: no filtered verify.py output, no checks run by hand, verify.py and the review lists before a turn ends, and the skills loaded again after compaction",
+  "description": "Narrative procedures: no filtered verify.py output, no checks run by hand, verify.py and the review lists before a turn or a subagent ends, a second look at a cleanup that grew, and the skills loaded again after compaction",
   "hooks": {
     "PreToolUse": [
       {
@@ -46,6 +46,18 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" session-start",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" subagent-stop",
             "timeout": 10,
             "onFailure": "continue"
           }

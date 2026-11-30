@@ -13,7 +13,12 @@ reads as `depot and route take the last part of a stop id`. A reader of the bare
 result of a call. Write the call and the result: `route("north.12")` returns `"12"`. (R14-bare-name) The
 third has every sentence with `it`, `its`, or a standalone `that`, each after the sentence before. The fourth has every
 sentence with a free modifier: write the phrase as a clause or a separate sentence, or cut the phrase
-(R12-no-free-modifier). The fifth list has each docstring, javadoc, and member comment, and each function over 20 body lines (`NAR116`). Take these steps for each
+(R12-no-free-modifier). The fifth list has each docstring, javadoc, and member comment, and each function over 20 body lines (`NAR116`). In
+Python, the sixth list has each docstring summary line whose words are all in the name of the function, the parameters
+or the first line of the body, and the seventh list has each comment on a class field, each sentence at two or
+more places, and each function body with the shape of another body. For each entry of the seventh list, name the code
+change that makes the comment unnecessary or the code simpler, such as a name, a type, a shared function or a
+constant. Take these steps for each
 sentence. (R10-prose-inventory, R10-closing-review, R11-pronoun-list,
 R11-literal-review)
 
@@ -35,7 +40,8 @@ For `an expired item is removed on lookup`:
   comment covers only `getItem()`.
 - The rewrite: `an expired item is removed on lookup, or before any eviction`.
 
-Rewrite a sentence from a review list only when the sentence fails a step of **Prose review**. When
+Change a sentence from a review list only when the sentence fails a step of **Prose review**, or when a code change
+makes the comment unnecessary. (R15-refactor-first) When
 the subject can do the verb in the domain's sense, such as a row that gets the default currency, leave the sentence unchanged.
 (R11-review-question)
 

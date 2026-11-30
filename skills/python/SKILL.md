@@ -652,7 +652,20 @@ A unit is a power of 1024. A number with no suffix is a count of bytes.
 
 ### Docstring rules
 
-The summary line is mandatory. **A body is not, and usually does not earn its place.** (R9-09)
+A docstring has a summary line, unless the docstring is only a `Raises:` section. **A body usually doesn't earn its
+place.** (R9-09, R15-raises-only) Cut a summary line whose words are all in the name of the function, the parameters
+or the first line of the body: `Read the rate table.` above `return self._loadJson(RATE_TABLE_PATH)` goes.
+
+A docstring of a `Raises:` section alone has the opening `"""` on a separate line. Then `ruff format` leaves the indent
+of each entry as written:
+
+```python
+def readRateTable(self) -> RateTable:
+    """
+    Raises:
+        StoreError: rates.json is malformed.
+    """
+```
 
 **Cut a sentence when any of these is true:**
 
@@ -699,11 +712,13 @@ The summary line is mandatory. **A body is not, and usually does not earn its pl
   - a function without a docstring: can a reader learn from the name of the function and the comments of the body what
     the function does? If not, write a docstring.
   - a docstring or a comment on a class, a function, a module constant, or a class field: what does a reader learn from
-    the docstring or the comment, and not from the name and the code? If the reader doesn't learn more, cut the
-    docstring or the comment.
-  (Q05, R8-D18-resolved, R12-python-review-list)
+    the docstring or the comment, and not from the name and the code? When a rename or a type can say the same, make
+    the change and cut the docstring or the comment. If the reader doesn't learn more, cut the docstring or the
+    comment.
+  (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
 
-- **The docstring has a summary, and a `Raises:` section when the function raises. It has `Args:` and
+- **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
+  that a reader needs. It has `Args:` and
   `Returns:` only where they give a fact absent from the signature.** `NAR004` enforces `Raises:`, because an exception is
   the one part of a contract absent from every annotation. (R8-D28-resolved)
 
@@ -880,6 +895,10 @@ config, pass `--config` with a copy of `pyproject-snippet.toml` named `pyproject
 project. List each finding that was already on the base branch under `upstream findings kept`, and ask the user once
 whether to fix those findings. (R11-upstream-ask) (R11-since, R11-same-workflow)
 
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines, the comment
+words and the docstring words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`,
+and the net LOC and the net word count of the change. Put the net LOC and the net word count in the report.
+
 `verify.py` resolves every tool to an absolute path. It exits 2 when a tool is missing or
 `pyproject.toml` is absent. **Do not replace it with a loop that greps tool output for findings.**
 When a missing binary or config produces empty output, such a loop reads the empty output as a pass.
@@ -895,7 +914,7 @@ When a missing binary or config produces empty output, such a loop reads the emp
 7. `vermin`
 8. `agentverbs.py`
 
-A run with exit 0 or 1 writes five lists to `.narrative_cache/review-lists.txt`, the input to **Prose
+A run with exit 0 or 1 writes seven lists to `.narrative_cache/review-lists.txt`, the input to **Prose
 review**:
 
 - every sentence of every comment, docstring, and named page
@@ -903,6 +922,11 @@ review**:
 - every sentence with a pronoun
 - every sentence with a free modifier
 - each docstring and member comment, and each function over 20 body lines (`NAR116`)
+- each docstring summary line whose words are all in the name of the function, the parameters or the first line of the
+  body (R15-raises-only)
+- each comment on a class field, each sentence of a comment or docstring at two or more places, and each function
+  body with the shape of another body, with the names, strings and numbers left out: the refactor candidates of step 1
+  of **Cleaning up comments** in `nar:core` (R15-refactor-first)
 
 The file and the number of entries in each list are on the last line of the output. When `--since` is given, the lists cover only the changed lines of the code
 and the pages. Otherwise each list stops after 1000 entries, with the command for the next 1000.

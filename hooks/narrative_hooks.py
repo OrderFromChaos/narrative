@@ -14,7 +14,12 @@ ends are refused:
   Verilog, or SystemVerilog file, only a run of nar:core counts. A run of nar:page checks no source file. Lists that the
   run did not write, such as after an exit 2 or during a run in the background, need no read. A second end of the same
   turn is allowed, so the agent can stop a turn to ask the user a question
-- after compaction: a reminder to load the Narrative skills again, because the summary has no rules
+- at the end of a cleanup: in a session with a `verify.py --cleanup` run, an edit counts as checked only after a later
+  run with --cleanup, so a run without the flag doesn't skip the measurement. When the totals of the last --cleanup run
+  of the turn grew, the end of the turn is refused once, with the background of the rule. The second end is allowed, so
+  the agent can keep a growth and give the reason in the report
+- at the end of a subagent: the same tests, over the events of that subagent only
+- after compaction: a reminder to load the Narrative skills again, because the summary doesn't have the rules
 
 A `verify.py` run is a Python run of the `verify.py` in the folder of a Narrative skill. A script of the project named
 verify.py, and a read of a file named verify.py, are neither a run nor a refusal. The same rule covers `checks.py`,
@@ -34,6 +39,7 @@ Python 3.11 on PATH:
     $ python3 narrative_hooks.py pre-tool
     $ python3 narrative_hooks.py post-tool
     $ python3 narrative_hooks.py stop
+    $ python3 narrative_hooks.py subagent-stop
     $ python3 narrative_hooks.py session-start
 
 Exit codes:
@@ -83,6 +89,8 @@ FALLBACK_DATA_DIR = Path.home() / '.cache' / 'narrative-hooks'
 LISTS_NAME = 'review-lists.txt'
 # the cache directory of verify.py in the directory of the run, when the command passes no --cache-dir
 DEFAULT_CACHE_DIR = '.narrative_cache'
+# the measurements of the last verify.py --cleanup run. The file is beside the review lists
+CLEANUP_NAME = 'cleanup.json'
 OFF_VALUES = frozenset({'off', '0', 'false', 'no'})
 # a path argument: in double quotes, in single quotes, or with no space
 PATH_ARGUMENT = r'("[^"]+"|\'[^\']+\'|[^\s;&|]+)'
@@ -151,6 +159,7 @@ LINTER = re.compile(
 # `./gradlew --offline checkstyleMain pmdMain`
 GRADLE_CHECK = re.compile(r'gradlew\S*\s[^;&|\n]*\b(?P<task>spotless\w*|checkstyle\w*|pmd\w*)\b')
 ALLOWED_FLAGS = re.compile(r'--(?:rewrap|help)\b')
+CLEANUP_FLAG = re.compile(r'--cleanup\b')
 
 PIPE_REASON = (
     'Narrative: run verify.py without a pipe. The findings are on stdout, and the file of the three review lists is'
@@ -176,6 +185,44 @@ PROSE_ONLY_REASON = (
     ' Java source with Gradle. Run verify.py without --prose-only once before the turn ends, then read the review'
     ' lists. If you stop this turn to ask the user a question before the work is done, say so in one line and end the'
     ' turn again.'
+)
+CLEANUP_EDIT_REASON = (
+    'Narrative: {path} changed after the last verify.py --cleanup run. This session cleans up comments, so run'
+    ' verify.py with --cleanup once for the batch of edits, and put the line of the totals in the report.'
+    ' (R15-refactor-first)'
+)
+GROWTH_REASON = (
+    'Narrative: in the last verify.py --cleanup run against {base}, the change has {sizes}. The author of Narrative'
+    ' wrote: "in 95% of cases, if a major refactor leads to more LOC, something is seriously wrong", and "a'
+    ' professional programmer often is responsible for negative lines of code (when they clean up ridiculous and'
+    ' inelegant code that previous teams added)". The goal of a cleanup is code whose reviewers say "wow" for elegance'
+    ' and ease of understanding. Read the {term} as a question about the design of the change. Ask whether a reviewer'
+    ' would call the code simpler than at the base, and whether a larger change, such as a shared function or a type,'
+    ' would make the code simpler still. Make that change when you find one. NEVER change code only to lower the'
+    ' {term}. A change for the number alone is REWARD HACKING. The {term} goes down, and the code is harder to read,'
+    ' for example when a named helper function is inlined or a loop is packed into a comprehension. When the {term}'
+    ' stays above zero, give the reason for the positive {term} in the report, and end the turn again.'
+    ' (R15-refactor-first, R15-net-loc)'
+)
+# for each total of `grew` in cleanup.json: the term of the growth messages, the measures that the total adds up, and
+# the place of the words
+GROWTH_TERMS = {
+    'code lines': ('net LOC', ('code lines',), ''),
+    'comment and docstring words': (
+        'net word count',
+        ('comment words', 'docstring words'),
+        ' in the comments and docstrings',
+    ),
+}
+UNCHANGED_CODE_REASON = (
+    'Narrative: in the last verify.py --cleanup run, the code is the same as at {base}, and the change is in comments,'
+    ' docstrings, strings and layout. A cleanup changes the code first. For each comment, name the code change that'
+    ' makes the comment unnecessary, such as a rename, a type or an enum, a class, a shared function, or the fix of a'
+    ' defect that the comment names, by step 1 of Cleaning up comments in nar:core. The goal of a cleanup is code'
+    ' whose reviewers say "wow" for elegance and ease of understanding. In the cleanup of an AI-written task planner,'
+    ' agents that changed only the comments left the comment and docstring words at the size of the base. The cleanup'
+    ' that changed the code cut the comment words 55% and the docstring words 66%. Make the code changes, or give the'
+    ' reason for each change that you left out in the report, and end the turn again. (R15-refactor-first)'
 )
 LISTS_REASON = (
     'Narrative: the review lists of the last verify.py run are not read. Read the review-lists.txt file named on the'
@@ -212,6 +259,8 @@ def main() -> int:
             reply = None
         case 'stop':
             reply = stop(session, hook_input)
+        case 'subagent-stop':
+            reply = stop(session, hook_input, agent=str(hook_input.get('agent_id') or ''))
         case 'session-start':
             reply = sessionStart(session)
         case _:
@@ -266,6 +315,7 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
                 'lists': str(lists_path),
                 'checks': [] if prose_only else checkedSuffixesOf(run.group('folder')),
                 'prose_only': prose_only,
+                'cleanup': bool(arguments and CLEANUP_FLAG.search(arguments.group(0))),
             },
         )
     if LISTS_NAME in command:
@@ -327,26 +377,36 @@ def postTool(session: Session, hook_input: dict[str, object]) -> None:
         session.record({'event': 'edit', 'path': edited})
 
 
-def stop(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
-    """Refuse the end of a turn with an edit of this turn after the last `verify.py` run for the language of the file,
-    or with unread review lists.
+def stop(session: Session, hook_input: dict[str, object], *, agent: str | None = None) -> dict[str, object] | None:
+    """Refuse the end of a turn in three cases: an edit of this turn after the last `verify.py` run for the language of
+    the file, unread review lists, and a last `verify.py --cleanup` run with the same code as the base or with grown
+    totals.
 
     Only an edit or a `verify.py` run of the turn that ends counts, so a later turn in which the agent only answers a
-    question ends with no refusal. The turn is the `prompt_id` of the hook input. With no `prompt_id`, every event
-    counts. After one refusal, Claude Code sets `stop_hook_active`, and the next end of the turn is allowed. So a turn
-    can still stop to ask the user a question.
+    question ends with no refusal. The turn is the `prompt_id` of the hook input. When the hook input doesn't have a
+    `prompt_id`, every event counts. After one refusal, Claude Code sets `stop_hook_active`, and the next end of the
+    turn is allowed. So a turn can still stop to ask the user a question, and an agent can keep a growth or a code
+    without changes that the agent gives a reason for.
+
+    Args:
+        agent: The `agent_id` of a subagent for SubagentStop. Only the events of that subagent count.
 
     Returns:
-        A Stop refusal, or None to let the turn end.
+        A Stop or SubagentStop refusal, or None to let the turn end.
     """
     if hook_input.get('stop_hook_active') or not session.skills():
         return None
-    events = session.events()
+    events = [entry for entry in session.events() if agent is None or entry.get('agent') == agent]
     edit = uncheckedEdit(session, events)
     if edit >= 0:
         path = Path(str(events[edit].get('path')))
-        prose_only = any(entry.get('event') == 'verify' and entry.get('prose_only') for entry in events[edit + 1 :])
-        reason = PROSE_ONLY_REASON if prose_only else EDIT_REASON
+        later_runs = [entry for entry in events[edit + 1 :] if entry.get('event') == 'verify']
+        if cleanupSession(events[:edit]) and any(checksSuffix(entry, path.suffix) for entry in later_runs):
+            reason = CLEANUP_EDIT_REASON
+        elif any(entry.get('prose_only') for entry in later_runs):
+            reason = PROSE_ONLY_REASON
+        else:
+            reason = EDIT_REASON
         return {
             'decision': 'block',
             'reason': reason.format(path=events[edit].get('path'), suffix=path.suffix, skill=skillOf(path.suffix)),
@@ -354,7 +414,39 @@ def stop(session: Session, hook_input: dict[str, object]) -> dict[str, object] |
     verify = session.lastIndex(events, 'verify', this_turn=True)
     if verify > session.lastIndex(events, 'lists', this_turn=False) and wroteLists(events[verify]):
         return {'decision': 'block', 'reason': LISTS_REASON}
+    cleanup = [index for index, entry in enumerate(events) if entry.get('cleanup') and session.inTurn(entry)]
+    record = readCleanup(events[cleanup[-1]]) if cleanup else None
+    if record is None:
+        return None
+    base = str(record.get('base_name', 'the base'))
+    if record.get('code_changed') == []:
+        return {'decision': 'block', 'reason': UNCHANGED_CODE_REASON.format(base=base)}
+    grown = record.get('grew')
+    if isinstance(grown, list) and grown:
+        totals = [str(total) for total in grown if total in GROWTH_TERMS]
+        term = ' and the '.join(GROWTH_TERMS[total][0] for total in totals)
+        reason = GROWTH_REASON.format(base=base, sizes=describeGrowth(record, totals), term=term)
+        return {'decision': 'block', 'reason': reason}
     return None
+
+
+def describeGrowth(record: dict[str, object], totals: list[str]) -> str:
+    """Write each total that grew as a net change with the sizes, such as `a net LOC of +23 (5,469 -> 5,492)`.
+
+    Returns:
+        The net changes, or `a positive net LOC` for each total when cleanup.json doesn't have the sizes.
+    """
+    before, now = record.get('before'), record.get('now')
+    sizes = []
+    for total in totals:
+        term, measures, place = GROWTH_TERMS[total]
+        if not (isinstance(before, dict) and isinstance(now, dict)):
+            sizes.append(f'a positive {term}{place}')
+            continue
+        old = sum(int(before.get(measure, 0)) for measure in measures)
+        new = sum(int(now.get(measure, 0)) for measure in measures)
+        sizes.append(f'a {term} of {new - old:+,} ({old:,} -> {new:,}){place}')
+    return ' and '.join(sizes)
 
 
 def uncheckedEdit(session: Session, events: list[dict[str, object]]) -> int:
@@ -362,16 +454,44 @@ def uncheckedEdit(session: Session, events: list[dict[str, object]]) -> int:
 
     A run of nar:python checks `.py` files, a run of nar:gtnh without --prose-only checks `.java` files, and a run of
     nar:core checks the files of CHECKED_SUFFIXES_OF_FOLDER['core']. A run that an older version of this script recorded
-    doesn't have a list of checked suffixes, and counts for every suffix.
+    doesn't have a list of checked suffixes, and counts for every suffix. After a --cleanup run, only a later run with
+    --cleanup checks an edit.
     """
     unchecked = -1
     for index, entry in enumerate(events):
         if entry.get('event') != 'edit' or not session.inTurn(entry):
             continue
         suffix = Path(str(entry.get('path'))).suffix
-        if not any(checksSuffix(later, suffix) for later in events[index + 1 :]):
+        cleaning = cleanupSession(events[:index])
+        later = [run for run in events[index + 1 :] if not cleaning or run.get('cleanup')]
+        if not any(checksSuffix(run, suffix) for run in later):
             unchecked = index
     return unchecked
+
+
+def cleanupSession(events: list[dict[str, object]]) -> bool:
+    return any(entry.get('event') == 'verify' and entry.get('cleanup') for entry in events)
+
+
+def readCleanup(verify: dict[str, object]) -> dict[str, object] | None:
+    """Read the cleanup.json of a `verify.py --cleanup` run. The file is beside the review lists of the run.
+
+    Returns:
+        The record of the run, or None when the run didn't write a cleanup.json, such as a run with exit 2 or a run
+        still in the background.
+    """
+    started = verify.get('started')
+    lists = verify.get('lists')
+    if not isinstance(started, (int, float)) or not isinstance(lists, str):
+        return None
+    comparison_path = Path(lists).with_name(CLEANUP_NAME)
+    try:
+        if comparison_path.stat().st_mtime < started:
+            return None
+        record = json.loads(comparison_path.read_text(encoding='utf-8'))
+    except (OSError, json.JSONDecodeError):
+        return None
+    return record if isinstance(record, dict) else None
 
 
 def checksSuffix(entry: dict[str, object], suffix: str) -> bool:
@@ -432,6 +552,8 @@ class Session:
     log_path: Path
     # the `prompt_id` of the hook input, or None when Claude Code passes none
     turn: str | None
+    # the `agent_id` of the hook input in a subagent, or None in the main session
+    agent: str | None
 
     @classmethod
     def of(cls, hook_input: dict[str, object]) -> Session | None:
@@ -440,12 +562,17 @@ class Session:
             return None
         data_dir = Path(os.environ.get('CLAUDE_PLUGIN_DATA') or FALLBACK_DATA_DIR)
         turn = hook_input.get('prompt_id')
-        return cls(data_dir / 'sessions' / f'{session_id}.jsonl', turn if isinstance(turn, str) else None)
+        agent = hook_input.get('agent_id')
+        return cls(
+            data_dir / 'sessions' / f'{session_id}.jsonl',
+            turn if isinstance(turn, str) else None,
+            agent if isinstance(agent, str) else None,
+        )
 
     def record(self, entry: dict[str, object]) -> None:
         self.log_path.parent.mkdir(parents=True, exist_ok=True)
         with self.log_path.open('a', encoding='utf-8') as log_file:
-            log_file.write(json.dumps({**entry, 'turn': self.turn}) + '\n')
+            log_file.write(json.dumps({**entry, 'turn': self.turn, 'agent': self.agent}) + '\n')
 
     def lastIndex(self, events: list[dict[str, object]], kind: str, *, this_turn: bool) -> int:
         """Return the index of the last event of a kind, of this turn only or of any turn, or -1 for none."""

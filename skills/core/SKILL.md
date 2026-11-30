@@ -16,6 +16,10 @@ this skill together with `nar:repo`, and run the `verify.py` of this skill:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines and the
+comment words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`, and the net LOC
+and the net word count of the change. Put the net LOC and the net word count in the report.
+
 **Take these steps in order.** (R11-steps-summary) The details are in **Procedures**, the last section of
 `nar:<language>`.
 1. Load this skill and `nar:<language>` before you plan a change, not only before you edit.
@@ -31,7 +35,8 @@ For Python the skill is `nar:python`, and for Java in a GTNH mod the skill is `n
 
 ## Comments
 
-**Before you keep a comment, ask what information is in the comment and not in the code.** (R10-Q25)
+**Before you keep a comment, ask what information is in the comment and not in the code, and which code change could
+put the information in the code.** (R10-Q25, R15-refactor-first)
 
 These rules cover each text a user reads too:
 
@@ -63,10 +68,10 @@ fits.** (R10-cleanup-rewrite)
    documentation of the language or the library, a spec, or a vendor's documentation for a fact from
    outside the code. You can't check the source of some facts, such as a business decision. Keep
    those facts.
-3. Drop a fact only when you find the fact false. When you find the fact false, and at the same
-   source you find the correct answer to the same question, keep the correct answer in place of the
-   false fact. For `the config is read once, at startup`, where the code reads the config on each
-   request, keep `the config is read on each request`. (J1-F11)
+3. Drop a fact when you find the fact false, when a code change can state the fact, or when the fact fails the comment
+   kinds. (R15-drop-fact) When you find the fact false, and at the same source you find the correct answer to the same
+   question, keep the correct answer in place of the false fact. For `the config is read once, at startup`, where the
+   code reads the config on each request, keep `the config is read on each request`. (J1-F11)
 4. Write a new comment from the facts you kept, by the steps of **Writing a comment**.
 
 Reordering or trimming the existing comment's sentences is not a rewrite. The existing comment's
@@ -438,8 +443,9 @@ connective rule is in **Sentence form**. (R11-connective-as-where)
 `NAR022`, from the same check, is `it` or `its` after two or more singular nouns in one sentence.
 The referent rule is in **Sentence form**. (R11-pronoun-grammar)
 
-**A finding is information.** Read the sentence again, then rewrite or delete the sentence, except
-in three cases:
+**A finding is information.** (R15-finding-fix) Read the sentence again, and the code below the sentence. When a code
+change makes the sentence unnecessary, make the change and delete the sentence. Otherwise rewrite or delete the
+sentence, except in three cases:
 
 1. **A misparse.** The flagged words are not the subject and verb, or not one clause, in what you
    wrote. Leave the sentence.
@@ -447,6 +453,8 @@ in three cases:
    rule that bans the word. Leave the sentence.
 3. **The code's name for the thing.** The flagged words come from an identifier, such as `the worker
    owns the lock` from `ownsLock()`. Leave the sentence, and list the sentence in your report.
+
+A rewrite for a finding doesn't bring in a new fact or a qualifier.
 
 Do not drop a finding from the output, with `grep -v` or otherwise. A finding that you take for a
 tool error goes in your report with the file and line. When the user decides to keep a finding, keep
@@ -479,6 +487,57 @@ Take these steps in order before writing or rewording a comment. The kinds, the 
    the log. The lock serializes them`. (R10-keep-content)
 4. **Set the depth and sentence form** by **Depth** and **Sentence form**.
 
+
+### Cleaning up comments
+
+**To clean up comments, make each code change first, then judge each comment that is left, then fix the wording.**
+(R15-refactor-first) A cleanup is a pass over the comments and docstrings that exist, such as a request to clean up the
+comments of a module. Take these steps in order for each comment and docstring in the scope of the change. The scope is
+under **Scope of a change** in `nar:repo`.
+
+1. **Change the code.** Read the comment beside the code below the comment, and name the code change that makes the
+   comment unnecessary: a rename, a type or an enum, a class, a shared function, an exception class, a parse at the
+   boundary, or a fix of the defect named in the comment. Write each name in a notes file outside the repository, make
+   the changes, and run the tests.
+   - A docstring of three sentences on the two rhythms of a billing clock → a `BillingClock` class with a `Rhythm`
+     enum, and no docstring
+   - `credit_for: InvoiceId  # the invoice that this credit note was issued for` → `credits_invoice: InvoiceId`
+
+   When the fix of a defect changes what the program does, ask the user in the report, and make the fix only after the
+   user approves the fix.
+2. **Judge.** Read each comment that is left beside the code again. Keep a fact only when you can't state the fact in
+   code, and the fact passes a kind of **Comment kinds**. A true fact can still go.
+3. **Reword.** Rewrite each comment that stays from the facts that passed step 2, by **Writing a comment**. A wording
+   fix doesn't bring in a new fact or a qualifier.
+4. **Measure.** Run `verify.py --cleanup`. `verify.py` prints the code lines, the comment words and the docstring words
+   of each changed file against the base, and the net LOC and the net word count of the change.
+5. **Report.** In the report, put the line of `--cleanup`, each code change, and each fix that waits for the user's
+   approval. When you left a code change out because of the scope, write one sentence with the scope and the reason,
+   and a bullet for each change left out: `This PR fixes only the late-fee bug, because the maintainers asked for small
+   PRs, and these changes would make the billing module simpler:`
+
+**Read the net LOC as a question about the design of the change.** (R15-refactor-first, R15-net-loc) The net LOC is the
+change of the code lines against the base, and the net word count is the change of the comment words and the docstring
+words. The author of Narrative wrote: `in 95% of cases, if a major refactor leads to more LOC, something is seriously
+wrong`, and `a professional programmer often is responsible for negative lines of code (when they clean up ridiculous
+and inelegant code that previous teams added)`. The goal of a cleanup is code whose reviewers say `wow` for elegance and
+ease of understanding. When the net LOC or the net word count is above zero, ask whether a reviewer would call the code
+simpler than at the base, and whether a larger change, such as a shared function or a type, would make the code simpler
+still. Make that change when you find one. When the net LOC or the net word count stays above zero, give the reason for
+the positive number in the report. In the cleanup of an AI-written task planner, agents that kept each true fact grew the comment
+words 40% and the docstring words 22%. In the cleanup that changed the code, the comment words fell 55%, the docstring
+words 66% and the code lines 0.3%.
+
+**NEVER change code only to lower the net LOC.** (R15-net-loc) A change for the number alone is REWARD HACKING. The net
+LOC goes down, and the code is harder to read, for example when a named helper function is inlined or a loop is packed
+into a comprehension.
+
+**Make the code changes of step 1 over the whole scope before you split the work.** (R15-refactor-before-split) A code
+change, such as a rename, a new type or a shared function, often changes several files. Take step 1 with one agent,
+over each file in the scope, and run the tests. Then you may split steps 2 to 5 across subagents. A subagent with a
+list of files can't make a change outside the list:
+- `credit_for` → `credits_invoice` changes `invoices.py`, `credit_notes.py` and `export.py`
+- a `RefundError` split from `BillingError` changes the module of the errors and each `except BillingError`
 ### Prose review
 
 **Fix every finding of `verify.py` first. Then read the review lists in the file named on the last
@@ -494,7 +553,12 @@ reads as `depot and route take the last part of a stop id`. A reader of the bare
 result of a call. Write the call and the result: `route("north.12")` returns `"12"`. (R14-bare-name) The
 third has every sentence with `it`, `its`, or a standalone `that`, each after the sentence before. The fourth has every
 sentence with a free modifier: write the phrase as a clause or a separate sentence, or cut the phrase
-(R12-no-free-modifier). The fifth list has each docstring, javadoc, and member comment, and each function over 20 body lines (`NAR116`). Take these steps for each
+(R12-no-free-modifier). The fifth list has each docstring, javadoc, and member comment, and each function over 20 body lines (`NAR116`). In
+Python, the sixth list has each docstring summary line whose words are all in the name of the function, the parameters
+or the first line of the body, and the seventh list has each comment on a class field, each sentence at two or
+more places, and each function body with the shape of another body. For each entry of the seventh list, name the code
+change that makes the comment unnecessary or the code simpler, such as a name, a type, a shared function or a
+constant. Take these steps for each
 sentence. (R10-prose-inventory, R10-closing-review, R11-pronoun-list,
 R11-literal-review)
 
@@ -516,7 +580,8 @@ For `an expired item is removed on lookup`:
   comment covers only `getItem()`.
 - The rewrite: `an expired item is removed on lookup, or before any eviction`.
 
-Rewrite a sentence from a review list only when the sentence fails a step of **Prose review**. When
+Change a sentence from a review list only when the sentence fails a step of **Prose review**, or when a code change
+makes the comment unnecessary. (R15-refactor-first) When
 the subject can do the verb in the domain's sense, such as a row that gets the default currency, leave the sentence unchanged.
 (R11-review-question)
 

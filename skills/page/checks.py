@@ -1,11 +1,13 @@
 """Report Narrative style violations that ruff, pylint, and mypy do not implement.
 
 Each rule is one check. NAR001 and NAR006 cover module state. NAR002 covers class attributes. NAR003 covers layout.
-NAR004, NAR009, and NAR011 cover documentation, and --declarations lists the NAR116 review list. NAR005 covers
-annotation complexity. NAR007 covers boolean grouping. NAR010 covers FIXME reachability. NAR012 to NAR016 and NAR018
-cover the wording of comments and docstrings. NAR019 covers a return contract written as a comment. NAR023 covers a
-docstring on a function of one line. NAR027 covers the value of a constant in a comment. NAR125 covers a paragraph of a
-comment or docstring that is not filled up to column 120.
+NAR004, NAR009, and NAR011 cover documentation, --declarations prints the NAR116 review list, --summaries prints each
+docstring summary line with only the words of the code, and --refactor-candidates prints each field comment, each
+sentence at two or more places, and each function body with the shape of another body. NAR005 covers annotation
+complexity. NAR007 covers boolean grouping. NAR010 covers FIXME reachability. NAR012 to NAR016 and NAR018 cover the
+wording of comments and docstrings. NAR019 covers a return contract written as a comment. NAR023 covers a docstring on a
+function of one line. NAR027 covers the value of a constant in a comment. NAR125 covers a paragraph of a comment or
+docstring that is not filled up to column 120.
 
 --rewrap runs rewrap.py and doesn't run a check. rewrap.py fills each paragraph of comments and docstrings again up to
 column 120, and rewrites the file. --since limits the re-wrap to paragraphs with a changed line.
@@ -42,8 +44,11 @@ from __future__ import annotations
 
 import argparse
 import ast
+import copy
 import re
 import sys
+import tokenize
+from dataclasses import dataclass
 from pathlib import Path
 
 import codeprose
@@ -70,6 +75,28 @@ from wording import (
 # a function without a docstring is on the NAR116 review list when the function has more body lines than this
 LONG_FUNCTION_LINES = 20
 MAX_ARGS_ON_ONE_LINE = 3
+# matches:
+# `    """Raises:`
+# rejects:
+# `    """Read the rate table.`
+OPENING_SECTION = re.compile(
+    r'(?P<quote>[rRuU]?(?:"""|\'\'\'))(?P<header>(?:Args|Arguments|Returns|Yields|Raises|Attributes|Notes?):)[ \t]*$',
+)
+# the words that a summary line can have beside the words of the code, without a fact that the code doesn't have
+SUMMARY_FILLER = frozenset(
+    {
+        'a', 'an', 'and', 'as', 'at', 'by', 'each', 'for', 'from', 'in', 'into', 'is', 'it', 'its', 'of', 'on', 'one',
+        'or', 'the', 'this', 'to', 'with',
+    },
+)  # fmt: skip
+# the verbs that a summary line uses for a verb of the code. Each set is one verb
+SUMMARY_SYNONYMS = (
+    frozenset({'read', 'load', 'get', 'fetch', 'parse', 'open'}),
+    frozenset({'write', 'save', 'store', 'dump', 'put'}),
+    frozenset({'compute', 'calculate', 'calc', 'make', 'build', 'create'}),
+    frozenset({'return', 'give'}),
+    frozenset({'check', 'validate', 'verify', 'enforce'}),
+)
 MAX_ANNOTATION_THINGS = 4
 
 RULES = {
@@ -101,6 +128,10 @@ TYPE_FACTORY_CALLS = frozenset({'NewType', 'TypeVar', 'ParamSpec', 'TypeVarTuple
 # matches:
 # `vocabulary #####`, a divider between sections of a file
 DIVIDER = re.compile(r'[-=#~*]{4,}$')
+# a shorter sentence at two places, such as `the file is missing`, is usually a fact of two functions
+REPEATED_SENTENCE_WORDS = 5
+# a body of two statements, such as a read and a return, has the shape of many unrelated bodies
+SHAPE_STATEMENTS = 3
 
 
 def main() -> int:
@@ -117,6 +148,16 @@ def main() -> int:
     parser.add_argument('--all-sentences', action='store_true', help='with --prose, list every sentence')
     parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
     parser.add_argument('--rewrap', action='store_true', help='fill the comments and docstrings again, in place')
+    parser.add_argument(
+        '--summaries',
+        action='store_true',
+        help='list each docstring summary line whose words are all in the name, the parameters or the first body line',
+    )
+    parser.add_argument(
+        '--refactor-candidates',
+        action='store_true',
+        help='list each comment on a class field, and each sentence of a comment or docstring at two or more places',
+    )
     parser.add_argument(
         '--declarations',
         action='store_true',
@@ -140,12 +181,27 @@ def main() -> int:
         for checked_file in targets:
             if isPage(checked_file):
                 continue
-            source = checked_file.read_text(encoding='utf-8')
+            original = checked_file.read_text(encoding='utf-8')
+            source = liftOpeningSections(original, changedLinesOf(changed, checked_file))
             blocks = codeprose.commentBlocks(source)
             rewrapped = rewrap.rewrapSource(source, blocks, changedLinesOf(changed, checked_file))
-            if rewrapped != source:
+            if rewrapped != original:
                 checked_file.write_text(rewrapped, encoding='utf-8')
                 print(f'{checked_file}: re-wrapped')
+        return 0
+
+    if args.summaries:
+        for checked_file in targets:
+            shown = checked_file.relative_to(Path.cwd()) if checked_file.is_relative_to(Path.cwd()) else checked_file
+            for number, summary in summaryList(checked_file, changedLinesOf(changed, checked_file)):
+                print(f'{shown}:{number}: {summary}')
+        return 0
+
+    if args.refactor_candidates:
+        python_files = [target for target in targets if not isPage(target)]
+        for checked_file, number, entry in refactorCandidates(python_files, changed):
+            shown = checked_file.relative_to(Path.cwd()) if checked_file.is_relative_to(Path.cwd()) else checked_file
+            print(f'{shown}:{number}: {entry}')
         return 0
 
     if args.declarations:
@@ -901,6 +957,275 @@ def declarationList(checked_file: Path, changed_lines: set[int] | None = None) -
     return sorted(entries)
 
 
+def liftOpeningSections(source: str, changed_lines: set[int] | None) -> str:
+    """Move a section header such as `Raises:` from the opening line of a docstring to the margin of the next line.
+
+    When `Raises:` is on the line of the opening quotes, `ruff format` strips the common indent of the lines below, so
+    the entries of the section lose their indent. When the opening quotes are on a line by themselves, `ruff format`
+    leaves the indent of the entries. An entry that an earlier `ruff format` moved to the margin gets the indent back.
+    `changed_lines` limits the move to docstrings with a changed line.
+
+    Returns:
+        The source with each such docstring moved, or the source as given when the source doesn't parse.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return source
+    lines = source.splitlines(keepends=True)
+    for literal in sorted(codeprose.docstringLiterals(tree), key=lambda found: -found.lineno):
+        end = literal.end_lineno or literal.lineno
+        if changed_lines is not None and not changed_lines & set(range(literal.lineno, end + 1)):
+            continue
+        opening = lines[literal.lineno - 1]
+        quoted = OPENING_SECTION.match(opening, literal.col_offset)
+        if quoted is None:
+            continue
+        margin = opening[: literal.col_offset]
+        # a line at the margin, other than the closing quotes, is an entry that lost the indent of the section
+        body = [
+            f'    {line}' if line.startswith(margin) and line[len(margin) :][:1] not in {' ', '\n', '"', "'"} else line
+            for line in lines[literal.lineno : end]
+        ]
+        lines[literal.lineno - 1 : end] = [f'{margin}{quoted["quote"]}\n', f'{margin}{quoted["header"]}\n', *body]
+    return ''.join(lines)
+
+
+def refactorCandidates(
+    checked_files: list[Path],
+    changed: dict[Path, set[int]] | None = None,
+) -> list[tuple[Path, int, str]]:
+    """List the comments and the code that a code change often makes simpler: each comment on a class field, each
+    sentence of a comment or docstring at two or more places, and each function body with the shape of another body.
+
+    A field comment can often be a name or a type. A sentence at two or more places, or two bodies of one shape, can
+    often be a shared function or a constant. `changed`, with --since, limits the list to a field comment with a changed
+    line, and to a repeated sentence or a shape with a changed copy.
+
+    Returns:
+        The file, the line and the text of each entry, in file and line order. The entry of a repeated sentence or a
+        shape is at the first place of the sentence or the shape, and has the other places in the text.
+    """
+    parsed: list[ParsedFile] = []
+    for checked_file in checked_files:
+        try:
+            source = checked_file.read_text(encoding='utf-8')
+            parsed.append(ParsedFile(checked_file, source, ast.parse(source)))
+        except (OSError, UnicodeDecodeError, SyntaxError):
+            continue
+    entries: list[tuple[Path, int, str]] = []
+    for parsed_file in parsed:
+        changed_lines = changedLinesOf(changed, parsed_file.path)
+        comments = {token.start[0]: token for token in codeprose.commentTokens(parsed_file.source)}
+        for field in fieldComments(parsed_file.tree, comments):
+            if changed_lines is None or changed_lines & field.lines:
+                entries.append((parsed_file.path, field.line, f'field comment: {field.text}'))
+    entries.extend(repeatedSentences(parsed, changed))
+    entries.extend(sameShapes(parsed, changed))
+    return sorted(entries, key=lambda entry: (str(entry[0]), entry[1]))
+
+
+def repeatedSentences(
+    parsed: list[ParsedFile],
+    changed: dict[Path, set[int]] | None,
+) -> list[tuple[Path, int, str]]:
+    """List each sentence at two or more places. A sentence counts from REPEATED_SENTENCE_WORDS words, and the sections
+    of a docstring, such as a `Raises:` entry, are left out. Sentences with the same places are one entry, such as the
+    shared Args: text of two functions.
+    """
+    # the key of both maps is the sentence in lower case with single spaces
+    places: dict[str, list[Place]] = {}
+    first_wording: dict[str, str] = {}
+    for parsed_file in parsed:
+        for number, sentence in repeatableSentences(parsed_file.tree, codeprose.commentPassages(parsed_file.source)):
+            key = ' '.join(sentence.lower().split())
+            places.setdefault(key, []).append(Place(parsed_file.path, number))
+            first_wording.setdefault(key, sentence)
+    groups: dict[PlaceGroup, list[str]] = {}
+    for key, copies in places.items():
+        spots = PlaceGroup(tuple(sorted(set(copies))))
+        if len(spots.places) < 2:
+            continue
+        if changed is not None and not any(spot.line in changed.get(spot.path.resolve(), ()) for spot in spots.places):
+            continue
+        groups.setdefault(spots, []).append(first_wording[key])
+    entries: list[tuple[Path, int, str]] = []
+    for group, sentences in groups.items():
+        first, *others = group.places
+        also = ', '.join(f'{other.path.name}:{other.line}' for other in others)
+        shown = sentences[0] if len(sentences) == 1 else f'{sentences[0]} (and {len(sentences) - 1} more sentences)'
+        entries.append((first.path, first.line, f'at {len(others) + 1} places (also {also}): {shown}'))
+    return entries
+
+
+def sameShapes(
+    parsed: list[ParsedFile],
+    changed: dict[Path, set[int]] | None,
+) -> list[tuple[Path, int, str]]:
+    """List each function whose body has the shape of the body of another function, by bodyShape().
+
+    `readTablePositiveInt()` and `_readPositiveInt()` have one shape when each function reads a value, rejects a bool or
+    a value under 1, and returns the value, with another exception and another message.
+    """
+    shapes: dict[str, list[ShapedFunction]] = {}
+    for parsed_file in parsed:
+        for node in ast.walk(parsed_file.tree):
+            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (shape := bodyShape(node)):
+                lines = range(node.lineno, (node.end_lineno or node.lineno) + 1)
+                place = Place(parsed_file.path, node.lineno)
+                shapes.setdefault(shape, []).append(ShapedFunction(place, node.name, lines))
+    entries: list[tuple[Path, int, str]] = []
+    for functions in shapes.values():
+        if len(functions) < 2:
+            continue
+        if changed is not None and not any(
+            changed.get(function.place.path.resolve(), set()) & set(function.lines) for function in functions
+        ):
+            continue
+        first, *others = sorted(functions, key=lambda function: function.place)
+        also = ', '.join(f'{other.place.path.name}:{other.place.line} {other.name}()' for other in others)
+        entries.append((first.place.path, first.place.line, f'same shape as {also}: {first.name}()'))
+    return entries
+
+
+def bodyShape(function: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
+    """Write the body of a function without the docstring, with each name, string and number blanked. Two bodies that
+    differ only in names and literals have the same shape.
+
+    Returns:
+        The shape, or None for a body under SHAPE_STATEMENTS statements.
+    """
+    body = function.body[1:] if ast.get_docstring(function) is not None else function.body
+    if len(body) < SHAPE_STATEMENTS:
+        return None
+    blanked = ast.Module(body=copy.deepcopy(body), type_ignores=[])
+    for node in ast.walk(blanked):
+        if isinstance(node, ast.Name):
+            node.id = '_'
+        elif isinstance(node, ast.arg):
+            node.arg = '_'
+        elif isinstance(node, ast.Constant):
+            node.value = '_'
+        elif isinstance(node, ast.JoinedStr):
+            node.values = []
+    return ast.dump(blanked)
+
+
+def fieldComments(tree: ast.Module, comments: dict[int, tokenize.TokenInfo]) -> list[FieldComment]:
+    """Find the comment of each annotated field in a class body: a comment on the line of the field, or a block of
+    whole-line comments that ends on the line above the field.
+    """
+    found: list[FieldComment] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, ast.ClassDef):
+            continue
+        for field in node.body:
+            if not isinstance(field, ast.AnnAssign):
+                continue
+            texts: list[str] = []
+            lines = {field.lineno}
+            above = field.lineno - 1
+            while above in comments and wholeLine(comments[above]):
+                texts.insert(0, comments[above].string.lstrip('#').strip())
+                lines.add(above)
+                above -= 1
+            if field.lineno in comments and not wholeLine(comments[field.lineno]):
+                texts.append(comments[field.lineno].string.lstrip('#').strip())
+            text = ' '.join(text for text in texts if text and not codeprose.PRAGMA.match(text))
+            if text:
+                found.append(FieldComment(field.lineno, text, frozenset(lines)))
+    return found
+
+
+def repeatableSentences(tree: ast.Module, passages: list[prose.Passage]) -> list[tuple[int, str]]:
+    """List the sentences of the comment passages and of the docstrings outside a section such as `Raises:`, with the
+    first line of the passage or the docstring. A sentence has at least REPEATED_SENTENCE_WORDS words.
+    """
+    found: list[tuple[int, str]] = []
+    for passage in passages:
+        found.extend((passage.lines[0], sentence) for sentence in splitSentences(' '.join(passage.texts)))
+    for literal in codeprose.docstringLiterals(tree):
+        for paragraph in str(literal.value).split('\n\n'):
+            if codeprose.SECTION_HEADER.match(paragraph.strip().split('\n')[0]):
+                continue
+            found.extend((literal.lineno, sentence) for sentence in splitSentences(paragraph))
+    return [(number, sentence) for number, sentence in found if len(sentence.split()) >= REPEATED_SENTENCE_WORDS]
+
+
+def splitSentences(text: str) -> list[str]:
+    return [sentence for sentence in re.split(r'(?<=[.!?])\s+', ' '.join(text.split())) if sentence]
+
+
+def wholeLine(token: tokenize.TokenInfo) -> bool:
+    return token.line[: token.start[1]].strip() == ''
+
+
+def summaryList(checked_file: Path, changed_lines: set[int] | None = None) -> list[tuple[int, str]]:
+    """List each docstring summary line of a function whose words are all in the code: the name of the function, the
+    parameters, and the names and strings of the first line of the body.
+
+    `Read preferences.json.` above `return self._loadJson(PREFERENCES_FILE)` is on the list. A word matches the code
+    when the word and a word of the code are one verb of SUMMARY_SYNONYMS, or are equal after a plural ending comes off.
+    A word of SUMMARY_FILLER doesn't count. `changed_lines` limits the list to docstrings with a changed line.
+
+    Returns:
+        The line number and the text of each summary line, or nothing for a file that can't be read or parsed.
+    """
+    try:
+        tree = ast.parse(checked_file.read_text(encoding='utf-8'))
+    except (OSError, UnicodeDecodeError, SyntaxError):
+        return []
+    entries: list[tuple[int, str]] = []
+    for node in ast.walk(tree):
+        if not isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) or len(node.body) < 2:
+            continue
+        docstring = ast.get_docstring(node)
+        if not docstring:
+            continue
+        literal = node.body[0]
+        summary = docstring.split('\n\n')[0].replace('\n', ' ').strip()
+        if changed_lines is not None and not changed_lines & set(range(literal.lineno, (literal.end_lineno or 0) + 1)):
+            continue
+        summary_words = {word for word in splitWords(summary) if word not in SUMMARY_FILLER}
+        first = node.body[1]
+        code_words = splitWords(node.name)
+        for argument in [*node.args.posonlyargs, *node.args.args, *node.args.kwonlyargs]:
+            code_words |= splitWords(argument.arg)
+        for child in ast.walk(first):
+            if getattr(child, 'lineno', None) != first.lineno:
+                continue
+            if isinstance(child, ast.Name):
+                code_words |= splitWords(child.id)
+            elif isinstance(child, ast.Attribute):
+                code_words |= splitWords(child.attr)
+            elif isinstance(child, ast.Constant) and isinstance(child.value, str):
+                code_words |= splitWords(child.value)
+        if summary_words and all(summaryWordInCode(word, code_words) for word in summary_words):
+            entries.append((literal.lineno, summary))
+    return sorted(entries)
+
+
+def splitWords(text: str) -> set[str]:
+    """Split a name or a sentence into lower-case words: `_loadJson` → load and json, `PREFERENCES_FILE` → preferences
+    and file."""
+    spaced = re.sub(r'(?<=[a-z0-9])(?=[A-Z])', ' ', text)
+    return {word.lower() for word in re.findall(r'[A-Za-z][A-Za-z0-9]*', spaced)}
+
+
+def summaryWordInCode(word: str, code_words: set[str]) -> bool:
+    stems = {stemOf(code_word) for code_word in code_words}
+    if stemOf(word) in stems:
+        return True
+    return any(word in verbs and verbs & code_words for verbs in SUMMARY_SYNONYMS)
+
+
+def stemOf(word: str) -> str:
+    for ending in ('ies', 'es', 's'):
+        if word.endswith(ending) and len(word) > len(ending) + 2:
+            return word[: -len(ending)] + ('y' if ending == 'ies' else '')
+    return word
+
+
 def declarationNodes(tree: ast.Module) -> list[ast.stmt]:
     """List each function and class at any depth, and each assignment in the body of the module or of a class."""
     found: list[ast.stmt] = []
@@ -1019,6 +1344,45 @@ def checkFile(checked_file: Path) -> list[Finding]:
     findings.extend(Finding(checked_file, number, 'NAR125', 'comment') for number in unfilled)
 
     return [f for f in findings if not (suppressed.get(f.line, set()) & {f.code, 'ALL'})]
+
+
+### vocabulary #########################################################################################################
+
+
+@dataclass(frozen=True)
+class ParsedFile:
+    path: Path
+    source: str
+    tree: ast.Module
+
+
+@dataclass(frozen=True, order=True)
+class Place:
+    path: Path
+    line: int
+
+
+@dataclass(frozen=True)
+class PlaceGroup:
+    # in file and line order
+    places: tuple[Place, ...]
+
+
+@dataclass(frozen=True)
+class ShapedFunction:
+    place: Place
+    name: str
+    # the lines of the function, from the def line
+    lines: range
+
+
+@dataclass(frozen=True)
+class FieldComment:
+    # the line of the field
+    line: int
+    text: str
+    # the lines of the field and of the comment
+    lines: frozenset[int]
 
 
 if __name__ == '__main__':

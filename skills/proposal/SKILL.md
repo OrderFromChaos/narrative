@@ -29,9 +29,12 @@ an option in the conversation, and keep the mechanism off the page.
 departure from the procedure. `Review refunds about monthly`, so a holiday doesn't break the
 procedure.
 
-**Add a weaknesses section.** (R13-weaknesses) Compare the approach with the alternatives the reader
-is looking at, such as the refund features of the shop's payment provider, so the reader sees the
-trade-offs.
+**Add a weaknesses section for the decision-maker.** (R13-weaknesses, R15-weakness-reader) Compare the approach with
+the alternatives the reader is looking at, such as the refund features of the shop's payment provider, so the reader
+sees the trade-offs. Write each weakness as a risk to the decision, with the evidence that the reader can check. Put a
+description of the design, such as the input of a tool or the steps of a person, in the section on the design: `The
+refund form has a field for the order number` goes in the section on the form, and `A customer without the order
+number can't ask for a refund` is a weakness.
 
 **Order the page by the reader's role.** (R13-proposal-order) For a finance reader, put the steps,
 the forms and the legal basis first, and the technical detail last, after a divider.

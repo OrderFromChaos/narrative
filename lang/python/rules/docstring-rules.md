@@ -1,6 +1,19 @@
 ### Docstring rules
 
-The summary line is mandatory. **A body is not, and usually does not earn its place.** (R9-09)
+A docstring has a summary line, unless the docstring is only a `Raises:` section. **A body usually doesn't earn its
+place.** (R9-09, R15-raises-only) Cut a summary line whose words are all in the name of the function, the parameters
+or the first line of the body: `Read the rate table.` above `return self._loadJson(RATE_TABLE_PATH)` goes.
+
+A docstring of a `Raises:` section alone has the opening `"""` on a separate line. Then `ruff format` leaves the indent
+of each entry as written:
+
+```python
+def readRateTable(self) -> RateTable:
+    """
+    Raises:
+        StoreError: rates.json is malformed.
+    """
+```
 
 **Cut a sentence when any of these is true:**
 
@@ -47,11 +60,13 @@ The summary line is mandatory. **A body is not, and usually does not earn its pl
   - a function without a docstring: can a reader learn from the name of the function and the comments of the body what
     the function does? If not, write a docstring.
   - a docstring or a comment on a class, a function, a module constant, or a class field: what does a reader learn from
-    the docstring or the comment, and not from the name and the code? If the reader doesn't learn more, cut the
-    docstring or the comment.
-  (Q05, R8-D18-resolved, R12-python-review-list)
+    the docstring or the comment, and not from the name and the code? When a rename or a type can say the same, make
+    the change and cut the docstring or the comment. If the reader doesn't learn more, cut the docstring or the
+    comment.
+  (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
 
-- **The docstring has a summary, and a `Raises:` section when the function raises. It has `Args:` and
+- **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
+  that a reader needs. It has `Args:` and
   `Returns:` only where they give a fact absent from the signature.** `NAR004` enforces `Raises:`, because an exception is
   the one part of a contract absent from every annotation. (R8-D28-resolved)
 

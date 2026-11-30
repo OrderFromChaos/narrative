@@ -11,6 +11,8 @@ language with a codeprose.py.
 - `changeSpans()`: the lines that count for --since, by line
 - `commentBlocks()`: the comments and doc comments of one source file, as blocks of lines for the re-wrap of rewrap.py.
   The second argument is the suffix, as for `passages()`
+- `proseSize()`: the code lines, the comment words and the docstring words of one source file. The second argument is
+  the suffix, as for `passages()`
 
 In a Python file, a passage is a run of whole-line comments at one column, one trailing comment, or a run of docstring
 lines. A block for the re-wrap is a run of whole-line comments at one column, or one docstring. A trailing comment is
@@ -31,12 +33,16 @@ from pathlib import Path
 
 from prose import Passage
 from rewrap import Line
-from wording import Spans
+from wording import ProseSize, Spans
 
 
 ### standard library only. checks.py imports this, and checks.py runs wherever python3 does
 
 GIT_PATTERNS = ('*.py',)
+# the tokens of the layout of a line, which don't make the line a code line
+LAYOUT_TOKENS = frozenset(
+    {tokenize.COMMENT, tokenize.NL, tokenize.NEWLINE, tokenize.INDENT, tokenize.DEDENT, tokenize.ENDMARKER},
+)
 # matches:
 # `# noqa`
 # `# noqa: NAR017, NAR020`
@@ -60,6 +66,55 @@ def passages(source: str, _suffix: str = '.py') -> list[Passage]:
     except SyntaxError:
         return comments
     return [*comments, *docstringPassages(tree)]
+
+
+def proseSize(source: str, _suffix: str = '.py') -> ProseSize:
+    """Count the code lines, the comment words and the docstring words of one Python file.
+
+    A code line is a line outside a docstring with a token other than a comment. A word is a run of characters between
+    spaces. The `#` of a comment isn't a word. For a file that doesn't parse, such as a file in the middle of an edit,
+    the code lines are the lines that aren't blank or a comment, and the docstring words are 0.
+    """
+    comment_words = sum(len(token.string.lstrip('#').split()) for token in commentTokens(source))
+    try:
+        literals = docstringLiterals(ast.parse(source))
+        tokens = list(tokenize.generate_tokens(io.StringIO(source).readline))
+    except (SyntaxError, tokenize.TokenError):
+        rough_lines = sum(1 for line in source.splitlines() if line.strip() and not line.lstrip().startswith('#'))
+        return ProseSize(rough_lines, comment_words, 0)
+    docstring_lines = {line for literal in literals for line in range(literal.lineno, (literal.end_lineno or 0) + 1)}
+    code_lines = {
+        line
+        for token in tokens
+        if token.type not in LAYOUT_TOKENS
+        for line in range(token.start[0], token.end[0] + 1)
+        if line not in docstring_lines
+    }
+    docstring_words = sum(len(str(literal.value).split()) for literal in literals)
+    return ProseSize(len(code_lines), comment_words, docstring_words)
+
+
+def codeShape(source: str, _suffix: str = '.py') -> str:
+    """Write the syntax tree of one Python file without the docstrings and the text of each string. Two files with the
+    same shape differ only in comments, docstrings, strings and layout. A string is prose for the rules of nar:core,
+    such as an error message or help text. The shape of a file that doesn't parse is the source of the file.
+    """
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return source
+    literals = {id(literal) for literal in docstringLiterals(tree)}
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            node.body = [
+                statement
+                for statement in node.body
+                if not (isinstance(statement, ast.Expr) and id(statement.value) in literals)
+            ]
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Constant) and isinstance(node.value, str):
+            node.value = ''
+    return ast.dump(tree)
 
 
 def commentPassages(source: str) -> list[Passage]:

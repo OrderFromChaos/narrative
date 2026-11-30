@@ -21,7 +21,7 @@ requires, and spaCy with spaCy's `en_core_web_md` model for `agentverbs.py`.
 | `ruff check` | imports, annotations presence, bugbear, quotes, banned APIs, bare except |
 | `pylint` (naming only) | `mixedCase` functions. **The other linters can't require this** |
 | `mypy --strict` | type correctness |
-| `checks.py` | the residual rules no tool implements. It uses only the standard library, so it runs alone with any `python3` at 3.11 or later: `python3 checks.py src/ --select NAR001` |
+| `checks.py` | the residual rules no tool implements. It uses only the standard library, so it runs alone with any `python3` at 3.11 or later: `python3 checks.py src/ --select NAR001`. `checks.py --summaries` and `--refactor-candidates` print the sixth and the seventh review list |
 | `agentverbs.py` | `NAR017`, an agent verb on a subject that cannot act, `NAR020`, a clause with no subject before `, so`, `NAR021`, a clause joined by `as` or `, where`, and `NAR022`, `it` or `its` after two or more singular nouns in one sentence, from a spaCy parse. `agentverbs.py --review` and `--pronouns` print a review list instead |
 | `prose.py` | the passages of a Markdown, HTML, or plain text file, for `checks.py` and `agentverbs.py` |
 | `rewrap.py` | the re-wrap of every language: the paragraphs of a comment or docstring, filled up to column 120. `checks.py --rewrap` runs it, and `NAR125` flags a paragraph that the re-wrap would change |

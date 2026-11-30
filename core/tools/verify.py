@@ -23,7 +23,9 @@ The review lists:
 - when a page was named, each section of each page with the section's words and lines
 
 --cleanup prints the words of each named page, and the words of the page at HEAD, or at merge-base(HEAD, REF) with
---since. Pass --cleanup when the user asks for a cleanup of a page.
+--since. For the source files, --cleanup prints the code lines, the comment words and the docstring words of each
+changed file and of the change against the same base, marks each total that grew, and writes the numbers to cleanup.json
+in the cache directory. Pass --cleanup when the user asks for a cleanup of a page or of comments.
 
 verify.py looks for the line limit of a file in the directory of the file and in each directory above the file up to the
 repository root. The limit comes from the first of these directories with one of these files:
@@ -85,6 +87,9 @@ SKIPPED = frozenset({'.git', 'node_modules', 'build', 'dist', 'out', 'vendor', '
 # the default cache directory: the spaCy results of agentverbs.py, a page read from stdin, and the four review lists
 CACHE_DIR = Path('.narrative_cache')
 LISTS_NAME = 'review-lists.txt'
+# the measurements of the last --cleanup run. The file is beside the review lists, and the hooks of the nar plugin read
+# the file
+CLEANUP_NAME = 'cleanup.json'
 STDIN_PATH = Path('-')
 DEFAULT_WIDTH = rewrap.WIDTH
 # the printWidth default of prettier
@@ -121,7 +126,10 @@ def main() -> int:
     parser.add_argument(
         '--cleanup',
         action='store_true',
-        help='print the words of each page, and the words at HEAD, or at the --since base',
+        help=(
+            'compare the words of each page, and the code lines and the prose of each source file, with HEAD or the '
+            '--since base'
+        ),
     )
     args = parser.parse_args()
     print(f'narrative skill: {readInstalledVersion()}')
@@ -184,6 +192,8 @@ def main() -> int:
         print()
         for page in pages:
             print(wording.pageSize(page, args.since))
+        if sources:
+            print(*compareSources(sources, paths, args.since, cache_dir / CLEANUP_NAME), sep='\n')
 
     lists_path = cache_dir / LISTS_NAME
     review = ReviewRun(
@@ -204,6 +214,33 @@ def main() -> int:
         return EXIT_FINDINGS
     print(f'Prose review: read the {counts} in {lists_path}')
     return EXIT_SUCCESS
+
+
+def compareSources(
+    sources: list[Path],
+    roots: list[Path],
+    since: str | None,
+    comparison_path: Path,
+) -> list[str]:
+    """For --cleanup, compare the code lines and the comment words of the source files with the base, and write the
+    measurements to `comparison_path` for the hooks.
+
+    Returns:
+        The lines to print, or one line with the reason when the files don't have a base to compare.
+    """
+    try:
+        comparison = wording.compareProse(
+            sources,
+            roots,
+            since,
+            codeprose.proseSize,
+            codeprose.codeShape,
+            *codeprose.GIT_PATTERNS,
+        )
+    except wording.GitError as exc:
+        return [f"cleanup: the source files don't have a base to compare: {exc}"]
+    wording.writeComparison(comparison, comparison_path)
+    return wording.describeComparison(comparison)
 
 
 def discoverSources(paths: list[Path]) -> list[Path]:

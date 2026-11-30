@@ -1,0 +1,1 @@
+Review proposal.md with the narrative skills (nar:proposal), and fix the page in place. The reader is the user who decides whether to approve the plan.

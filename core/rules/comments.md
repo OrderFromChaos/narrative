@@ -1,6 +1,7 @@
 ## Comments
 
-**Before you keep a comment, ask what information is in the comment and not in the code.** (R10-Q25)
+**Before you keep a comment, ask what information is in the comment and not in the code, and which code change could
+put the information in the code.** (R10-Q25, R15-refactor-first)
 
 These rules cover each text a user reads too:
 
@@ -32,10 +33,10 @@ fits.** (R10-cleanup-rewrite)
    documentation of the language or the library, a spec, or a vendor's documentation for a fact from
    outside the code. You can't check the source of some facts, such as a business decision. Keep
    those facts.
-3. Drop a fact only when you find the fact false. When you find the fact false, and at the same
-   source you find the correct answer to the same question, keep the correct answer in place of the
-   false fact. For `the config is read once, at startup`, where the code reads the config on each
-   request, keep `the config is read on each request`. (J1-F11)
+3. Drop a fact when you find the fact false, when a code change can state the fact, or when the fact fails the comment
+   kinds. (R15-drop-fact) When you find the fact false, and at the same source you find the correct answer to the same
+   question, keep the correct answer in place of the false fact. For `the config is read once, at startup`, where the
+   code reads the config on each request, keep `the config is read on each request`. (J1-F11)
 4. Write a new comment from the facts you kept, by the steps of **Writing a comment**.
 
 Reordering or trimming the existing comment's sentences is not a rewrite. The existing comment's
@@ -407,8 +408,9 @@ connective rule is in **Sentence form**. (R11-connective-as-where)
 `NAR022`, from the same check, is `it` or `its` after two or more singular nouns in one sentence.
 The referent rule is in **Sentence form**. (R11-pronoun-grammar)
 
-**A finding is information.** Read the sentence again, then rewrite or delete the sentence, except
-in three cases:
+**A finding is information.** (R15-finding-fix) Read the sentence again, and the code below the sentence. When a code
+change makes the sentence unnecessary, make the change and delete the sentence. Otherwise rewrite or delete the
+sentence, except in three cases:
 
 1. **A misparse.** The flagged words are not the subject and verb, or not one clause, in what you
    wrote. Leave the sentence.
@@ -416,6 +418,8 @@ in three cases:
    rule that bans the word. Leave the sentence.
 3. **The code's name for the thing.** The flagged words come from an identifier, such as `the worker
    owns the lock` from `ownsLock()`. Leave the sentence, and list the sentence in your report.
+
+A rewrite for a finding doesn't bring in a new fact or a qualifier.
 
 Do not drop a finding from the output, with `grep -v` or otherwise. A finding that you take for a
 tool error goes in your report with the file and line. When the user decides to keep a finding, keep
