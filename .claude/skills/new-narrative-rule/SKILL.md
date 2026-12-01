@@ -61,12 +61,20 @@ In the report, give each failure that you found and the fix.
    way the run failed:
    - The example has the fault of the rule, and an agent copies the example. When a rule against comments on the edge
      cases of a function has an example that adds a path to a comment, an agent adds paths.
-   - A sentence breaks another rule of the skill. List the id of each rule that the draft touches, and read each
-     sentence of the draft against each listed rule: `A sentence that passes stays word for word` breaks
-     `R11-rewrite-from-code`.
+   - A sentence breaks another rule of the skill. Search each rule file of `core/` and `lang/` for the words of the
+     subject of the draft, such as `docstring` and `test` for a rule on docstrings, and list the id of each rule in the
+     results. Read each sentence of the draft against each listed rule: `A sentence that passes stays word for
+     word` breaks `R11-rewrite-from-code`, and a cut of the docstring of a test breaks a rule of `testing.md` with a
+     docstring for each test.
    - A branch of the draft can't happen. A step that cuts a claim after an earlier step kept each claim doesn't do
      anything.
-3. **The source of each sentence.** A sentence from the brief of one task is written for the limits of the task, such
+3. **One word for each idea.** List each idea of the draft with each word that the draft has for the idea, and each
+   word with each idea. Keep one word for each idea and one idea for each word. The check covers the whole page of the
+   proposal (R13-one-meaning).
+   - `reach`, `use` and `reference` for one idea → `use`
+   - `the program` for the program of the repository and for a client outside the repository → `the program` and `a
+     client`
+4. **The source of each sentence.** A sentence from the brief of one task is written for the limits of the task, such
    as a pass that only edits comments. Rewrite the sentence for each case that loads the skill, or leave the sentence
    out.
 
