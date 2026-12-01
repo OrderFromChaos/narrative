@@ -22,10 +22,16 @@ The review lists:
 - every sentence with a free modifier
 - when a page was named, each section of each page with the section's words and lines
 
---cleanup prints the words of each named page, and the words of the page at HEAD, or at merge-base(HEAD, REF) with
---since. For the source files, --cleanup prints the code lines, the comment words and the docstring words of each
-changed file and of the change against the same base, marks each total that grew, and writes the numbers to cleanup.json
-in the cache directory. Pass --cleanup when the user asks for a cleanup of a page or of comments.
+--cleanup prints the words of each named page, and the words of the page in the snapshot of the session. The hooks of
+the nar plugin take the snapshot at the first load of a Narrative skill, and write the snapshot to snapshot.json in the
+cache directory before the run. For the source files, --cleanup prints the code lines, the comment words and the
+docstring words of each changed file and of the change against the snapshot, marks each total that grew, and writes the
+numbers to cleanup.json in the cache directory. When the run has --since REF, a second line has the whole change since
+merge-base(HEAD, REF), such as the change of a PR. --cleanup-base REF measures against the commit REF in place of the
+snapshot, such as for a cleanup that started in an earlier session. When the session doesn't have a snapshot, --cleanup
+measures against HEAD and names the cause. Pass --cleanup when the user asks for a cleanup of a page or of comments.
+--triage FILE checks each line of the triage file of a cleanup, and a line with a fault is a finding of the check
+`triage`.
 
 verify.py looks for the line limit of a file in the directory of the file and in each directory above the file up to the
 repository root. The limit comes from the first of these directories with one of these files:
@@ -46,7 +52,7 @@ Usage:
     $ python3 verify.py src/engine.cpp README.md
     $ python3 verify.py . --since origin/main
     $ python3 verify.py . --no-fix               # report only, change nothing
-    $ python3 verify.py README.md --cleanup      # and the words of README.md against HEAD
+    $ python3 verify.py README.md --cleanup      # and the words of README.md against the snapshot
     $ printf '%s\\n' "$DRAFT" | python3 verify.py - --cache-dir /tmp/narrative     # a page from stdin
 
 Exit codes:
@@ -127,8 +133,24 @@ def main() -> int:
         '--cleanup',
         action='store_true',
         help=(
-            'compare the words of each page, and the code lines and the prose of each source file, with HEAD or the '
-            '--since base'
+            'compare the words of each page, and the code lines and the prose of each source file, with the snapshot '
+            'of the session'
+        ),
+    )
+    parser.add_argument(
+        '--cleanup-base',
+        metavar='REF',
+        help='with --cleanup, compare with the commit REF in place of the snapshot of the session',
+    )
+    parser.add_argument(
+        '--triage',
+        type=Path,
+        action='append',
+        default=[],
+        help=(
+            'check the lines of this triage file of a cleanup. A line has four fields with a tab between them: '
+            'file:line, cut or keep, the reason, and the fact. The reason of a keep starts with a kind, and the reason '
+            'of a cut names a place or an item of Never. Give --triage once for each file'
         ),
     )
     args = parser.parse_args()
@@ -175,6 +197,8 @@ def main() -> int:
     cache = ['--cache', str(cache_dir / 'prose-cache.json')]
     agent_verbs = Path(__file__).resolve().parent / 'agentverbs.py'
     results.append(gradeAgentVerbs(run([str(python), str(agent_verbs), *targets, *since, *cache])))
+    if args.triage:
+        results.append(gradeTriage(wording.checkTriage(args.triage)))
 
     width = max(len(result.tool) for result in results)
     for result in results:
@@ -190,10 +214,13 @@ def main() -> int:
     print(f'\n{len(failed)} of {len(results)} checks failed' if failed else f'\nall {len(results)} checks passed')
     if args.cleanup:
         print()
+        base = wording.readCleanupBase(cache_dir, args.cleanup_base)
+        if pages and not sources:
+            print(*wording.describeMissing(base), sep='\n')
         for page in pages:
-            print(wording.pageSize(page, args.since))
+            print(wording.pageSize(page, base))
         if sources:
-            print(*compareSources(sources, paths, args.since, cache_dir / CLEANUP_NAME), sep='\n')
+            print(*compareSources(sources, paths, base, args.since, cache_dir / CLEANUP_NAME), sep='\n')
 
     lists_path = cache_dir / LISTS_NAME
     review = ReviewRun(
@@ -219,28 +246,36 @@ def main() -> int:
 def compareSources(
     sources: list[Path],
     roots: list[Path],
+    base: wording.CleanupBase,
     since: str | None,
     comparison_path: Path,
 ) -> list[str]:
     """For --cleanup, compare the code lines and the comment words of the source files with the base, and write the
-    measurements to `comparison_path` for the hooks.
+    measurements to `comparison_path` for the hooks. When `since` is a ref, add the line of the whole change since
+    merge-base(HEAD, since).
 
     Returns:
         The lines to print, or one line with the reason when the files don't have a base to compare.
     """
+    measure_source, shape_source, patterns = codeprose.proseSize, codeprose.codeShape, codeprose.GIT_PATTERNS
     try:
-        comparison = wording.compareProse(
-            sources,
-            roots,
-            since,
-            codeprose.proseSize,
-            codeprose.codeShape,
-            *codeprose.GIT_PATTERNS,
+        comparison = wording.compareProse(sources, roots, base, measure_source, shape_source, *patterns)
+        whole = (
+            None
+            if since is None
+            else wording.compareProse(
+                sources,
+                roots,
+                wording.sinceBase(since, sources[0]),
+                measure_source,
+                shape_source,
+                *patterns,
+            )
         )
     except wording.GitError as exc:
         return [f"cleanup: the source files don't have a base to compare: {exc}"]
     wording.writeComparison(comparison, comparison_path)
-    return wording.describeComparison(comparison)
+    return wording.describeComparison(comparison) + ([] if whole is None else [wording.describeSince(whole)])
 
 
 def discoverSources(paths: list[Path]) -> list[Path]:
@@ -606,6 +641,11 @@ def run(command: list[str]) -> Output:
 def gradeAgentVerbs(output: Output) -> Result:
     found = sum(1 for line in output.text.splitlines() if re.match(r'^\S+:\d+: NAR\d{3}', line))
     return Result('agentverbs.py', output.code == 0, 'clean' if output.code == 0 else f'{found} findings', output.text)
+
+
+def gradeTriage(problems: list[str]) -> Result:
+    summary = f'{wording.plural(len(problems), "finding")}' if problems else 'clean'
+    return Result('triage', not problems, summary, '\n'.join(problems))
 
 
 ### vocabulary #########################################################################################

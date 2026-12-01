@@ -37,6 +37,9 @@ def readRateTable(self) -> RateTable:
   composite key and two separate sorts. `Teams sort by (-over, -used, team). Paths inside a team
   sort by (-size, path)` settles that, and the tie-break on `team` is visibly ascending while the
   numbers run descending. In prose, the same information is longer than the key.
+- **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
+  record stays a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` → three
+  bullets. (R15-ranking-bullets)
 - **In the summary line, use the real name of what the code produces.** `Read the quota file, and
   construct a QuotaPolicy accordingly` beats `Read the quota file, and answer what it states about a
   team and about a path`, a paraphrase of a type that already has a name.
@@ -65,6 +68,11 @@ def readRateTable(self) -> RateTable:
     same fact in a name or a type, make the change and cut the docstring or comment. If the reader doesn't
     learn more, cut the docstring or comment.
   (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
+
+- **Take the docstring test for a docstring that users read as help text.** (R15-framework-docstrings) With a
+  command-line framework such as Typer or Click, the docstring of a command is the help text of the command. Cut a
+  help text with only the name of the command in other words: `"""Export the invoices."""` on `export_invoices()`
+  goes, and `--help` lists the command without a description.
 
 - **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
   that a reader needs. It has `Args:` and

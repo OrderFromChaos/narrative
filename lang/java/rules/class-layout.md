@@ -29,9 +29,11 @@ public final class PlanFiles {
 }
 ```
 
-- **Caller before callee.** A method this class calls goes below the method's first caller. The
-  entry point of the class is first: the public API, or the lifecycle handler. Nested types are
-  last. `NAR101` flags a method above the method's first caller in the class. (J1-P02, Q10, R2-10)
+- **Write a new class and a rewrite of a class in first-call order.** A method goes below the first method that calls
+  the method. The entry point of the class is first: the public API, or the lifecycle handler. Nested types are last.
+  In another change, put a new method below a method that calls the new method, and don't move a method only to
+  change the order. `NAR101` flags a new method without a caller above the method. (J1-P02, Q10, R2-10,
+  R15-order-scope)
 
 - Order constants by concern. Constants a developer would look for at the same moment go together.
   No blank lines inside the block. (R3a-16, R3a-15)

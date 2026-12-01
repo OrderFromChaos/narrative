@@ -23,5 +23,5 @@
 
 - **No test only because a bug was fixed.** Write a regression test when the code under test is
   likely to break the same way again, or when the test checks an invariant of the program. Write the
-  case and expected result in the name and docstring of the test. Use the present tense.
+  case and the expected result in the name of the test. Use the present tense.
   (R12-no-changelog-tests)

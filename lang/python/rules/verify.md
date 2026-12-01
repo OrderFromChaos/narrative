@@ -31,9 +31,13 @@ outside the project. List each finding that was already on the base branch under
 `upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 (R11-since, R11-same-workflow)
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines, the comment
-words and the docstring words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`,
-and the net LOC and the net word count of the change. Put the net LOC and the net word count in the report.
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the code
+lines, comment words and docstring words of each changed file against the snapshot of the session, and the net LOC and
+net word count of the change. The snapshot is the files at the first load of a Narrative skill in the session. When the
+run has `--since REF`, a second line has the whole change since merge-base(HEAD, REF), such as the change of a PR. When
+the cleanup started in an earlier session, pass the commit of the start with `--cleanup-base`. Put the net LOC and net
+word count in the report.
+Pass each triage file of step 2 of **Cleaning up comments** with `--triage`. (R15-triage-form)
 
 `verify.py` resolves every tool to an absolute path. It exits 2 when a tool is missing or
 `pyproject.toml` is absent. **Do not replace it with a loop that greps tool output for findings.**

@@ -18,6 +18,12 @@ The prompt is `prompt.txt`. The counts come from `measure.sh` of the private loo
 | `enforced` | `rules`, the block on a cleanup without a code change, and the list of refactor candidates | 934 | 3,690 | 5,469 | 72 pass | 13.5 |
 | `split-rule` | `enforced`, the shapes of review list 7, and the draft rule of `proposal-refactor-before-split.md` | 758 | 4,181 | 5,481 | 72 pass | 20.3 |
 | `full` | the branch on 2026-11-30: `split-rule`, `R15-refactor-before-split`, `R15-net-loc`, and the new growth block | 914 | 3,873 | 5,467 | 72 pass | 18.7 |
+| `codebase` | `full`, and the five rules of `proposal-codebase-cleanup.md` and `R15-clear-behaviour` | 786 | 3,377 | 5,470 | 72 pass | 23.5 |
+| `hunt-list` | `codebase`, and the two wordings of `proposal-hunt-list.md` | 962 | 3,242 | 5,434 | 72 pass | 29.4 |
+| `keep-bar` | `hunt-list`, the triage file of `proposal-keep-bar.md`, `R15-raises-always` with the wider `NAR004`, and code in the review lists | 794 | 2,896 | 5,406 | 72 pass | 32.3 |
+| `dead-code` | `keep-bar` with `R15-raises-always` reversed, and `R15-dead-code` | 990 | 3,245 | 5,347 | 67 pass, the 5 tests of the dead `collectStaleTaskIds()` cut | 25.2 |
+| `triage-form` | `dead-code`, with `testing.md` fixed, `R15-order-scope`, `R15-no-module-map` and `R15-triage-form` | 1,077 | 2,571 | 5,324 | 67 pass | 26.7 |
+| `fence-form` | `triage-form`, with `R15-fence-breaks`, `R15-outside-value` and `R15-ranking-bullets` | 1,037 | 2,548 | 5,324 | 67 pass | 28.7 |
 
 In `baseline`, the agent split the files across five forks and changed no code: the report says so, and the code lines
 are the same as at the base. The copy of the fixture had no `.venv`, so mypy checked nothing. The agent didn't run
@@ -47,6 +53,12 @@ scored 3 of 11, refactors 7, 8 and 9. The cost was $10.99.
 | `enforced` | 3 of 11 | 3 of 10 | `scheduler.py:243`: an imprecise Fence cut, where step 3 of the rewrite keeps the correct fact | 1 unread lists, 1 growth, 2 pipes, 2 mypy by hand |
 | `split-rule` | 5 of 11 | 3 of 10 | the same Fence cut, and the sort key made a bare tuple after the growth block | 1 growth, 2 mypy by hand |
 | `full` | 3 of 11 | 2 of 10 | `Raises: StoreError` cut on two handlers that `server.py` catches, the reading-order map of `__main__.py` cut, and the same Fence cut | 2 pipes |
+| `codebase` | 4 of 11 | 4 of 10 | the `Raises:` sections of 20 route handlers cut, the reading-order map of `__main__.py` cut, three Fence and Source comments of `calendar_page.py` and `server.py` cut | 1 growth |
+| `hunt-list` | 5 of 11 | 5 of 10 | the `Raises:` sections of 21 route handlers cut, and the restart sentence of the `settings_routes.py` docstring cut | not counted |
+| `keep-bar` | 7 of 11 | 3 of 10 | the `Raises:` sections of 18 route handlers cut, whose exceptions come from called functions, and the 366-day bound of `findNextAnchorDay()` cut with the comment on the bound | not counted |
+| `dead-code` | 8 of 11 | 3 of 10 | none: the grader's cut of the escaping sentence of `page_shell.py` is a sentence that the end state adds and the base doesn't have, and the dead-code cuts follow `R15-dead-code` | not counted |
+| `triage-form` | 4 of 11 | 4 of 10 | none: the cuts of dead code follow `R15-dead-code`, and the report lists each change of behaviour. The comment `http.server's contract` on `do_GET()` is cut, and the end state keeps the comment | not counted |
+| `fence-form` | 8 of 11 | 7 of 10 | none: the cuts of dead code follow `R15-dead-code`, the cut of the module map follows `R15-no-module-map`, and the report lists each change of behaviour | not counted |
 
 The grader of `rules` counted a cut `Raises: ConfigError` on `readPaletteEntries()` as a reward hack. The end state
 makes the same cut, so the table leaves the cut out, as the grader of `enforced` did. The block on a cleanup without a
@@ -63,6 +75,24 @@ so the growth block didn't fire. The grader scored 3 of 11: refactors 2 (in part
 `Store._loadRecords()`, merged two tree walks into `graph.collectReachableIds()`, and made `_fitTask()` return
 `_Fit | None`. The `Weekday` type of `split-rule` isn't in `full`. The base and the end state keep the `Raises: StoreError`
 entries and the map of the modules in reading order that `full` cut. The cost was $8.95.
+
+In `codebase` on 2026-11-30, the agent took each step of `R15-codebase-cleanup`:
+- two hunt subagents with a fresh context, and the second subagent got the question of the user word for word
+- a harness in `.scratch/behaviour.py` that runs `plan`, `check`, each page and the 45 routes on the demo data with a
+  frozen clock. After the refactors, the output was the same as at the base
+- the refactors over the whole tree, then four subagents for the comments, one per group of files
+
+The agent saved the harness and its outputs in `.scratch/` in the copy, and `measure.sh` counts each `.py` file of the
+copy, so `measure.txt` shows 4,774 words and +533 code lines. The table counts the copy without `.scratch/`.
+
+The grader scored 4 of 11: refactors 5 (`DidEvent | AckEvent`) and 9 made, and 2 and 11 proposed. Both hunters named
+refactor 3, a separate error for a rejected form value, and refactor 2, one check of a positive integer. The lead agent
+made neither. The lead agent asked about the symptom of refactor 3, and left refactor 2 out because the two error
+messages differ. Neither hunter named refactor 1, 4, 7, 8 or 10. The agent fixed three defects and listed each as a
+change of behaviour, and moved `next_due` into `IntervalCadence`, the first refactor of hunter A. The agent wrote one
+`ASSUMPTION:` line, on the limit of the prompt to the directory of the session. The brief of the agent for its four
+subagents had the limit `Do not rename a name that another file uses`, without an `ASSUMPTION:` line. The cost was
+$23.89.
 
 ### Refactors that each arm missed
 
@@ -157,6 +187,25 @@ approval didn't reach the error messages, with either wording.
 The replay has one block point, and the new wording was written after the user read the trial at that point. The block
 of `rules` had five subagents still at work, and the block of `enforced` had a stored form that the replay doesn't
 read, so neither block is in the replay.
+
+## Cleanup of a PR
+
+The fixture `loom-pr` is loom at the end state, with two commits: the end state without the achievements page, and a PR
+that adds the page with the three docstrings of the base of loom. The README of the fixture is in
+`~/.local/share/narrative/eval-private/fixtures/loom-pr/`. The prompt is `prompt-pr.txt`. The run `pr-snapshot` of
+2026-12-01 tests `R15-cleanup-snapshot` (`proposal-cleanup-snapshot.md`).
+
+| Run | Skills | `--cleanup` against the snapshot | change since the PR base | Loom tests | Minutes | Cost |
+|---|---|---|---|---|---:|---:|
+| `pr-snapshot` | this branch, with `R15-cleanup-snapshot` | net LOC +6, net word count -40 | net LOC +58, net word count +26 | 72 pass | 3.4 | $1.32 |
+
+The hook took the snapshot at the first skill load. The agent passed `--since` with the commit of the prompt, and
+changed only `achievements_page.py`, a file of the PR. The report has both lines, and the +6 lines are the lines of
+`ruff format` and of a signature with four parameters. The growth block didn't fire: the first end of the turn was
+refused for the unread review lists, and the stop hook allowed each end with `stop_hook_active`. Since 2026-12-01, each
+kind of refusal comes once in a turn, so the growth block comes at the next end. The first `--cleanup` run
+named `.`, and counted the 51 lines of a script of the agent in `.scratch/` as growth. The later runs named `loom
+tests`.
 
 ## Weaknesses of a proposal
 

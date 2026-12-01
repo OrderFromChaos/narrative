@@ -42,6 +42,9 @@ not earn its place.** (R9-09)
 - **Name the property, do not explain it.** `Rows are keyed on team, total and quota, so runs are
   idempotent`.
 - **State an ordering as its sort key.** `Machines sort by (-count, name)`.
+- **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
+  record stays a sort key. `Rank the open orders, then the late orders, then the shipped orders` → three bullets.
+  (R15-ranking-bullets)
 - **In the summary, use the real name of what the code produces.**
 - **Stop at the fact.** Where a reason has to survive, it is a `//` comment at the line the reason
   concerns.

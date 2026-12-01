@@ -1,7 +1,8 @@
 """Run narrative_hooks.py on each case and compare the reply with the expected reply.
 
 Each case is a list of hook calls in one session, in a temporary project outside the narrative repository, with a
-temporary plugin data directory. A case passes when the reply to the last call is the expected reply.
+temporary plugin data directory. A case passes when the reply to the last call is the expected reply. The snapshot
+checks run the hooks in a temporary git repository, and measure a cleanup of a PR with wording.py of nar:core.
 
 Usage:
     $ python3 hooks/tests/run_hooks.py
@@ -76,9 +77,11 @@ def main() -> int:
     wrong = [case.name for case in cases if not passes(case)]
     if not coreSuffixesEqual():
         wrong.append('the core suffixes of narrative_hooks.py and the suffixes of codeprose.py differ')
+    snapshot_checks = checkSnapshots()
+    wrong += [name for name, passed in snapshot_checks.items() if not passed]
     for name in wrong:
         print(f'wrong: {name}')
-    print(f'{len(wrong)} of {len(cases) + 1} cases wrong')
+    print(f'{len(wrong)} of {len(cases) + 1 + len(snapshot_checks)} cases wrong')
     return 1 if wrong else 0
 
 
@@ -135,7 +138,21 @@ def sessionCases() -> list[Case]:
         ),
         Case('edit, verify without --cleanup in no cleanup: allow', [SKILL_LOAD, edit('a.py'), verify, STOP], None),
         Case('cleanup whose totals grew: refuse the end', [SKILL_LOAD, cleanup, grew, cat_lists, STOP], 'block-growth'),
-        Case('cleanup whose totals grew, second end: allow', [SKILL_LOAD, cleanup, grew, cat_lists, STOP_AGAIN], None),
+        Case(
+            'cleanup whose totals grew, second end: allow',
+            [SKILL_LOAD, cleanup, grew, cat_lists, STOP, STOP_AGAIN],
+            None,
+        ),
+        Case(
+            'cleanup that grew, unread lists: refuse for the lists, then for the growth',
+            [SKILL_LOAD, cleanup, grew, lists, STOP, cat_lists, STOP_AGAIN],
+            'block-growth',
+        ),
+        Case(
+            'cleanup that grew, unread lists, two refusals: allow the third end',
+            [SKILL_LOAD, cleanup, grew, lists, STOP, cat_lists, STOP_AGAIN, STOP_AGAIN],
+            None,
+        ),
         Case('cleanup whose totals fell: allow the end', [SKILL_LOAD, cleanup, shrank, cat_lists, STOP], None),
         Case(
             'cleanup with the code of the base: refuse the end',
@@ -144,7 +161,7 @@ def sessionCases() -> list[Case]:
         ),
         Case(
             'cleanup with the code of the base, second end: allow',
-            [SKILL_LOAD, cleanup, unchanged, cat_lists, STOP_AGAIN],
+            [SKILL_LOAD, cleanup, unchanged, cat_lists, STOP, STOP_AGAIN],
             None,
         ),
         Case(
@@ -233,7 +250,22 @@ def sessionCases() -> list[Case]:
         ),
         Case('upper-case .C edit, core verify: allow the end', [SKILL_LOAD, edit('src/grid.C'), core, STOP], None),
         Case('verify, lists, then edit: refuse the end', [SKILL_LOAD, verify, cat_lists, edit('a.py'), STOP], 'block'),
-        Case('second end of the turn: allow', [SKILL_LOAD, edit('src/a.py'), STOP_AGAIN], None),
+        Case('second end of the turn: allow', [SKILL_LOAD, edit('src/a.py'), STOP, STOP_AGAIN], None),
+        Case(
+            'another Stop hook refused first: refuse the edit',
+            [SKILL_LOAD, edit('src/a.py'), STOP_AGAIN],
+            'block',
+        ),
+        Case(
+            'edit refused in turn 1, edit in turn 2: refuse again',
+            [SKILL_LOAD, edit('src/a.py'), STOP, inTurn(edit('src/b.py'), 'p2'), inTurn(STOP, 'p2')],
+            'block',
+        ),
+        Case(
+            'subagent refused for an edit: refuse the main end for the main edit',
+            [SKILL_LOAD, asAgent(edit('src/a.py'), 'a1'), edit('src/b.py'), subagentStop('a1'), STOP],
+            'block',
+        ),
         Case('edit, cat verify.py: refuse the end', [SKILL_LOAD, edit('src/a.py'), read_verify, STOP], 'block'),
         Case('edit in turn 1, end of turn 2: allow', [SKILL_LOAD, edit('src/a.py'), inTurn(STOP, 'p2')], None),
         Case(
@@ -298,6 +330,91 @@ def pullRequestCases() -> list[Case]:
         Case('nar:pr: allow gh pr view', [PR_LOAD, bash('gh pr view 12 --json body')], None),
         Case('nar:pr: allow a title edit', [PR_LOAD, bash('gh pr edit 12 --title "Fix the harvester"')], None),
     ]
+def checkSnapshots() -> dict[str, bool]:
+    """Run the snapshot of the hooks in a git repository with an uncommitted PR, clean up the PR, and measure the
+    cleanup with wording.py, then run the cases without a snapshot.
+
+    Returns:
+        Each check, and whether the check passed.
+    """
+    sys.path[:0] = [str(CORE_TOOLS_DIR)]
+    wording = importlib.import_module('wording')
+    codeprose = importlib.import_module('codeprose')
+    measure = (codeprose.proseSize, codeprose.codeShape, *codeprose.GIT_PATTERNS)
+    cleanup = bash('python3 /x/skills/core/verify.py src --cleanup --since HEAD')
+    checks: dict[str, bool] = {}
+    with tempfile.TemporaryDirectory() as data_dir, tempfile.TemporaryDirectory() as project_dir:
+        project = Path(project_dir)
+        source_path = project / 'src' / 'cart.js'
+        source_path.parent.mkdir()
+        source_path.write_text(CART_BASE, encoding='utf-8')
+        runGit(project, 'init', '-q')
+        runGit(project, 'add', '-A')
+        runGit(project, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '-m', 'base')
+        source_path.write_text(CART_BASE + CART_FEATURE, encoding='utf-8')
+        callHook(SKILL_LOAD, project, data_dir)
+        source_path.write_text(CART_BASE + CART_FEATURE.replace(CART_FEATURE_COMMENT, ''), encoding='utf-8')
+        callHook(SKILL_LOAD, project, data_dir)
+        callHook(cleanup, project, data_dir)
+        cache_dir = project / '.narrative_cache'
+        record = json.loads((cache_dir / 'snapshot.json').read_text(encoding='utf-8'))
+        in_snapshot = runGit(project, 'show', f'{record.get("tree")}:src/cart.js')
+        checks['snapshot: the PR without the cleanup'] = in_snapshot == CART_BASE + CART_FEATURE
+        log = (Path(data_dir) / 'sessions' / 'test-session.jsonl').read_text(encoding='utf-8')
+        checks['snapshot: one snapshot for two skill loads'] = log.count('"snapshot-started"') == 1
+        base = wording.readCleanupBase(cache_dir, None)
+        checks['snapshot: verify.py deletes snapshot.json'] = not (cache_dir / 'snapshot.json').exists()
+        comparison = wording.compareProse([source_path], [project / 'src'], base, *measure)
+        whole = wording.compareProse([source_path], [project / 'src'], wording.sinceBase('HEAD', source_path), *measure)
+        checks['snapshot: the cleanup of a PR with a feature has no growth'] = (
+            comparison.missing is None and not comparison.grew() and comparison.base_name == 'the snapshot'
+        )
+        checks['snapshot: the change since --since has the code of the feature'] = whole.grew() == ['code lines']
+    checks['no snapshot: a project without git names git'] = 'git failed' in str(missingCause([SKILL_LOAD, cleanup]))
+    checks['no snapshot: a start without a result names the timeout'] = 'time limit' in str(
+        missingCause([cleanup], started=True),
+    )
+    with tempfile.TemporaryDirectory() as empty_dir:
+        no_hooks = wording.readCleanupBase(Path(empty_dir), None)
+    checks['no snapshot: a run by hand names the hooks'] = "didn't run" in str(no_hooks.missing)
+    return checks
+
+
+def missingCause(calls: list[Call], *, started: bool = False) -> str | None:
+    """Run the calls in a project without git, and return the cause of the missing snapshot that verify.py reads.
+
+    When `started` is True, the log of the session has the start of a snapshot without a result, as after a hook that
+    Claude Code stopped.
+    """
+    wording = importlib.import_module('wording')
+    with tempfile.TemporaryDirectory() as data_dir, tempfile.TemporaryDirectory() as project_dir:
+        if started:
+            log_path = Path(data_dir) / 'sessions' / 'test-session.jsonl'
+            log_path.parent.mkdir(parents=True)
+            skill_event = json.dumps({'event': 'skill', 'name': 'nar:python', 'turn': 'p1', 'agent': None})
+            start_event = json.dumps({'event': 'snapshot-started', 'turn': 'p1', 'agent': None})
+            log_path.write_text(f'{skill_event}\n{start_event}\n', encoding='utf-8')
+        for call in calls:
+            callHook(call, Path(project_dir), data_dir)
+        missing = wording.readCleanupBase(Path(project_dir) / '.narrative_cache', None).missing
+    return missing if isinstance(missing, str) else None
+
+
+def callHook(call: Call, project: Path, data_dir: str) -> None:
+    environment = {**os.environ, 'CLAUDE_PLUGIN_DATA': data_dir, 'CLAUDE_PROJECT_DIR': str(project)}
+    hook_input = {'session_id': 'test-session', 'prompt_id': call.turn, 'cwd': str(project), **call.fields}
+    subprocess.run(
+        [SHELL_PATH, str(LAUNCHER_PATH), call.event],
+        input=json.dumps(hook_input),
+        capture_output=True,
+        text=True,
+        env=environment,
+        check=True,
+    )
+
+
+def runGit(project: Path, *arguments: str) -> str:
+    return subprocess.run(['git', '-C', str(project), *arguments], capture_output=True, text=True, check=True).stdout
 
 
 def passes(case: Case) -> bool:
@@ -416,6 +533,10 @@ def writeCleanup(grew: list[str], code_changed: list[str] | None = None) -> Call
     return Call('write-cleanup', fields)
 
 
+def subagentStop(agent_id: str) -> Call:
+    return Call('subagent-stop', {'stop_hook_active': False, 'agent_id': agent_id})
+
+
 def asAgent(call: Call, agent_id: str) -> Call:
     return dataclasses.replace(call, fields={**call.fields, 'agent_id': agent_id})
 
@@ -454,6 +575,15 @@ class Case:
 
 SKILL_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:python'}})
 PR_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:pr'}})
+# the file of the snapshot checks at the base commit, the feature of the PR, and the comment that the cleanup cuts
+CART_BASE = 'export function total(items) {\n  return items.reduce((sum, item) => sum + item.cents, 0);\n}\n'
+CART_FEATURE_COMMENT = '// the discount applies to the total of the cart, after the sum of the items\n'
+CART_FEATURE = (
+    f'\n{CART_FEATURE_COMMENT}export function discounted(items, percent) {{\n'
+    '  const cents = total(items);\n'
+    '  return cents - Math.round((cents * percent) / 100);\n'
+    '}\n'
+)
 PAGE_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:page'}})
 STOP = Call('stop', {'stop_hook_active': False})
 STOP_AGAIN = Call('stop', {'stop_hook_active': True})

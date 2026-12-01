@@ -112,14 +112,16 @@ changes. (J1-pr-base-comments)
   code. To test a Fence, name the simplification that a smart, experienced developer would make, and
   the defect that the simplification causes, such as a wrong result, a crash, a security hole, or a
   performance collapse. A
-  cosmetic difference doesn't count, and neither does adding a feature. Name the step the code takes
-  because of the fact. (R10-Q20, R10-Q42, R10-Q44, R10-Q45, R10-Q50, R10-Q53, R10-Q55,
-  R10-fence-consequence)
-  - `API returns 200 with an error body for a bad key` → `API returns 200 with an error body for
-    a bad key. Check the body too`
+  cosmetic difference doesn't count, and neither does adding a feature. Write what the change breaks, and name the
+  code that the change touches. Don't restate the code below the comment, and vary the form: a fixed form reads as a
+  template on each Fence. (R10-Q20, R10-Q42, R10-Q44, R10-Q45, R10-Q50, R10-Q53, R10-Q55, R10-fence-consequence,
+  R15-fence-breaks)
+  - `code can overflow` → `summing a year of invoice cents in int32 overflows`
+  - `migrate before load. load reads the account_id column` → `load() fails on a database written before 2025-04-03
+    unless migrate() runs first`
+  - `API returns 200 with an error body for a bad key. Check the body too` → `a check of the status alone passes a bad
+    key, because API returns 200 with an error body`
   - `constant-time comparison to avoid timing attacks`
-  - `deleting an item shifts later indices. Walk backwards`
-  - `migrate before load. load reads the account_id column`
   - `file can change between calls, so not cached` isn't a Fence. A cache is a feature, and the
     test of a Fence is about a simplification
 - **Decoding aid** is a line that a smart reader would need docs or a worked example to read. A
@@ -164,7 +166,11 @@ changes. (J1-pr-base-comments)
   number in a comment that is the value of a constant named in the comment, or of a constant just below
   (R12-no-constant-values)
 - alternatives never in the code (`rather than`, `instead of`), except in architecture discussion (R10-Q07, R10-rather-than)
-- risks far outside the task's scale, and decisions too inconsequential for a later reader to reconsider (R10-Q13, R10-rating)
+- risks far outside the task's scale, and decisions too inconsequential for a later reader to reconsider. A value
+  that only a hand edit or another program puts in the data, and that isn't in the documentation, is such a risk, as is
+  a defect without a cost to the user: `a hand-edited invoices.csv can have a negative amount` above the check of the
+  amount, when the program writes invoices.csv. The code that checks the value stays (R10-Q13, R10-rating,
+  R15-outside-value)
 - a future need that isn't in a document or a plan (R10-Q15)
 - reassurance that a weakness is fine, such as `deliberately` or `on purpose` (R10-candor, R10-Q20, `NAR014`)
 - guarantees about other modules or functions. Put a module's guarantee in the project's
@@ -180,11 +186,10 @@ changes. (J1-pr-base-comments)
   the contract obvious. (R10-return-contract, `NAR019`)
 
 **Depth:** in proportion to the idea's difficulty for the reader. `signed error` on a rolling
-mean, more on a novel method. When the reader needs the consequence or action as well as the
-fact, write a second sentence, as a block of full sentences. The example is under **Depth** in
-**Comments in <language>**, in the skill `nar:<language>`. A one-line comment stays one clause, or
-two short sentences. (R10-Q16, R10-seed-2, R10-depth-sentences, R10-depth-example,
-R10-period-join)
+mean, more on a novel method. When the reader needs a second fact, such as the consequence of the first fact, write
+a second sentence, as a block of full sentences. The example is under **Depth** in **Comments in <language>**, in the
+skill `nar:<language>`. A one-line comment stays one clause, or two short sentences. (R10-Q16, R10-seed-2,
+R10-depth-sentences, R10-depth-example, R10-period-join)
 
 **Sentence form:**
 - a one-line comment has a lowercase start, and doesn't end with a period. Several lines, and every docstring, are sentences. (R10-Q26, R10-Q35, R10-docstrings)
@@ -231,7 +236,7 @@ R10-period-join)
     for, or split the sentence: `QuotaLedger extends Store, and it caches every read` → `QuotaLedger extends Store, and Store caches reads`. `NAR022` flags this form (R11-pronoun-grammar)
   (R10-referent)
 - the concrete thing. A phrase such as `what the X does to the Y` is abstract: `Say what the fact requires of the code` →
-  `Name the step the code takes because of the fact` (R10-nominal-chain)
+  `Write what the change breaks` (R10-nominal-chain)
 - a claim is true in every case that reaches the claim. Otherwise, name the case in the sentence.
   List the paths that reach the sentence:
   - `an expired item is removed on lookup` → `an expired item is removed on lookup, or before any
@@ -353,12 +358,11 @@ R10-period-join)
   with a changed line. Line breaks of a blank comment line, a list item, a block tag, a sample, and
   strings under `matches:` stay as written. When `--no-fix` is given, `NAR125` flags each paragraph
   that the re-wrap would change. The re-wrap moves line breaks only, never words (R11-rewrap-fill)
-- a Fence is the fact the code depends on, then the step the code takes because of that fact:
-  `the vendor rounds tax per line. Round each line before the sum`. Write `X would`
-  only when X is an alternative the code does not use, such as a read of the whole file into
+- write `X would` in a Fence only when X is an alternative the code does not use, such as a read of the whole file into
   memory, when the code below the comment streams the file line by line. When the code under the
   comment does X, state the problem X is there for: `without the retry, the first request after
-  idle time fails` → `endpoint drops the first request after idle time. Retry once`. The
+  idle time fails` → `endpoint drops the first request after idle time`. The retry is the code below
+  the comment. The
   `X would` form in full is under **Fence** in **Comments in <language>**, in the skill
   `nar:<language>`. (R10-fence-form, R10-fence-fact, R10-fence-alternative)
 - a comment on one branch of a `match`, `switch` or `if` chain is about what only that branch does. A reason

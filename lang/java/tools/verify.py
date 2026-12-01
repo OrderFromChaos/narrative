@@ -42,8 +42,9 @@ shows them. verify.py doesn't write the lists on exit 2, or after a Gradle failu
 and the last line of the list is the command for the next 1000. --since removes the limit. --since also limits the
 checks and the lists to passages with a changed line.
 
---cleanup prints the words of each named page, and the words of the page at HEAD, or at merge-base(HEAD, REF) with
---since. Pass --cleanup when the user asks for a cleanup of a page.
+--cleanup prints the words of each named page, and the words of the page in the snapshot of the session. The hooks of
+the nar plugin take the snapshot at the first load of a Narrative skill. When the session doesn't have a snapshot,
+--cleanup measures against HEAD and names the cause. Pass --cleanup when the user asks for a cleanup of a page.
 
 --keep FILE:LINE:CODE adds the finding to the keep-list and doesn't run a check. A kept finding isn't printed in later
 runs. The keep-list is described in the docstring of javachecks.py.
@@ -54,7 +55,7 @@ Usage:
     $ python3 verify.py --no-fix                 # no re-wrap, and spotlessCheck in place of spotlessApply
     $ python3 verify.py src/main/java/com/example/gui
     $ python3 verify.py README.md docs/page.html
-    $ python3 verify.py README.md --cleanup                 # and the words of README.md against HEAD
+    $ python3 verify.py README.md --cleanup                 # and the words of README.md against the snapshot
     $ python3 verify.py --prose-only --since origin/dev     # comments and pages only, with no Gradle run
     $ python3 verify.py --project ../MyMod --cache-dir /tmp/narrative     # a mod in another directory
     $ printf '%s\n' "$DRAFT" | python3 verify.py - --cache-dir /tmp/narrative      # a page from stdin
@@ -79,7 +80,7 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from wording import countEntries, pageSize
+from wording import countEntries, describeMissing, pageSize, readCleanupBase
 
 
 SKILL_DIR = Path(__file__).resolve().parent
@@ -155,7 +156,7 @@ def main() -> int:
     parser.add_argument(
         '--cleanup',
         action='store_true',
-        help='print the words of each page, and the words at HEAD, or at the --since base',
+        help='print the words of each page, and the words in the snapshot of the session',
     )
     args = parser.parse_args()
     print(f'narrative-gtnh skill: {readInstalledVersion()}', flush=True)
@@ -182,8 +183,10 @@ def main() -> int:
     java_sources = [path for path in paths if path.suffix.lower() not in PROSE_SUFFIXES]
     since = ['--since', args.since] if args.since else []
     if args.cleanup:
+        base = readCleanupBase(cache_dir, None)
+        print(*describeMissing(base), sep='\n', flush=True)
         for page in pages:
-            print(pageSize(page, args.since), flush=True)
+            print(pageSize(page, base), flush=True)
     if pages and not java_sources:
         if Path('gradle.properties').is_file():
             print('verify.py: only pages are named, so no Java source is checked. Name src/main/java too', flush=True)

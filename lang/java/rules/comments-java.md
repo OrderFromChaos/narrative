@@ -46,21 +46,21 @@ final int tier = tag.hasKey("tier") ? tag.getInteger("tier") : 1;
 
 ### Fence
 
-- `// Character.isDigit() accepts non-ASCII digits such as '٣'. Check the range '0' to '9' too`
+- `// Character.isDigit() accepts non-ASCII digits such as '٣'. Check the range '0' to '9' too` →
+  `// Character.isDigit() alone accepts non-ASCII digits such as '٣'`
 - the `X would` form in full:
   ```java
-  // Here Files.readAllBytes() is used. The alternative, Files.readString(), would throw MalformedInputException on a byte
-  // that is not UTF-8.
+  // Files.readString() would throw MalformedInputException on a byte that is not UTF-8
   final byte[] planBytes = Files.readAllBytes(planPath);
   ```
 
-(R10-fence-form, R10-fence-fact, R10-fence-alternative)
+(R10-fence-form, R10-fence-fact, R10-fence-alternative, R15-fence-breaks)
 
 ### Depth
 
 ```java
-// The vendor API returns at most 100 rows per page, and doesn't return a total count. Keep requesting until a page
-// comes back short.
+// The vendor API returns at most 100 rows per page, and doesn't return a total count. After a full last page, the
+// next request returns an empty page.
 while ((page = fetchPage(cursor)).size() == PAGE_SIZE) {
 ```
 

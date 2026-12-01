@@ -38,13 +38,16 @@ class ScanHeader: ...
 - `main()` returns an exit code. Call it as `sys.exit(main())`. All executable code is in
   `main()`. (Q10)
 
-- Caller before callee throughout. Code at module level must not *call or subclass* anything
-  defined further down. Check for a constant whose **value** references an Enum member or class. Annotations
-  are safe, because the future import makes them lazy. (R2-10, R3a-03)
+- **Write a new file and a rewrite of a file in first-call order.** A caller goes above the callees. A rewrite is a
+  refactor that changes most of the functions of a file. In another change, put a new function below a function that
+  calls the new function, and don't move a function only to change the order. (R2-10, R15-order-scope)
 
-- That is an **ordering** rule. A constant whose value is an Enum member is
-  legal in `### vocabulary` immediately after that Enum, and that is the constant's only legal
-  module-level position. Do not contort around it. (R4-03)
+- **Code at module level runs at import, so the code calls or subclasses only a name defined above the code.** Check
+  for a constant whose value is an Enum member or a class. An annotation is safe, because the future import makes the
+  annotation lazy. (R3a-03)
+
+- **A constant whose value is an Enum member is legal in `### vocabulary` right after the Enum**, and nowhere else at
+  module level. Don't contort the code around the rule. (R4-03)
 
 - Order constants by concern. Constants a dev would look for at the same moment go together. All
   `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually

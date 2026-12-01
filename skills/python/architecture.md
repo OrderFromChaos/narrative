@@ -171,23 +171,13 @@ with `__all__`, and doesn't have state or constants. An application package's `_
 **`main` is in `__main__.py`.** (`R7-B09`) Users type `python3 -m collector` and never see the dunder.
 Split the workflow out only when `main` grows long.
 
-**The entry point has the list of modules. What each module does is in that module.** (`R7-A05-entry`) Two
-files is the floor for adding a new subject: the new module, and the one line with the module's
-name.
+**The docstring of `__main__.py` has the purpose of the program and the usage example (NAR009).** A docstring is about
+the file of the docstring alone, so the modules aren't in the docstring of `__main__.py`. (`R9-02`,
+`R15-no-module-map`)
 
-**The reading order is in `__main__.py`.** (`R7-B01-map`) Its docstring is the program's purpose,
-then the modules in reading order. For every other module, the rule is the one in `SKILL.md`, and
-this document doesn't add a second rule. This cost is known and accepted. A reader who arrives at one module from a stack trace sees that
-module, and doesn't see a map.
-
-**This is the one docstring with other modules' names in it, and the only exception to the rule that
-a docstring is about the docstring's file alone.** The entry point is the file whose subject *is*
-the module list. Every other module docstring is about what that module does, and nothing else.
-(`R9-02`)
-
-**`main()`-first generalises to a library.** (`R7-E05`) The public entry takes `main()`'s
-position, callees follow in first-call order, types last under the divider. It does not replace the
-module docstring.
+**`main()`-first generalises to a library.** (`R7-E05`) The public entry takes the position of `main()`, the other
+functions follow by **File layout**, and the types are last under the divider. The entry doesn't replace the module
+docstring.
 
 ## Classes, Protocols, and bundles
 

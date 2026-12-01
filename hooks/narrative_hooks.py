@@ -12,13 +12,14 @@ ends are refused:
   of the file, or the review lists of a run of this turn never opened. For a `.py` file, only a run of nar:python
   counts. For a `.java` file, only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript,
   Verilog, or SystemVerilog file, only a run of nar:core counts. A run of nar:page checks no source file. Lists that the
-  run did not write, such as after an exit 2 or during a run in the background, need no read. A second end of the same
-  turn is allowed, so the agent can stop a turn to ask the user a question
+  run did not write, such as after an exit 2 or during a run in the background, need no read
 - at the end of a cleanup: in a session with a `verify.py --cleanup` run, an edit counts as checked only after a later
   run with --cleanup, so a run without the flag doesn't skip the measurement. When the totals of the last --cleanup run
-  of the turn grew, the end of the turn is refused once, with the background of the rule. The second end is allowed, so
-  the agent can keep a growth and give the reason in the report
+  of the turn grew, the end of the turn is refused, with the background of the rule. The agent can keep a growth and
+  give the reason in the report
 - at the end of a subagent: the same tests, over the events of that subagent only
+- each refusal at the end of a turn: once in the turn, so the agent can stop a turn to ask the user a question. A
+  refusal of another Stop hook doesn't stop the tests of this hook
 - after nar:pr is loaded, before `gh pr create` or `gh pr edit`: a body given inline with --body, and a --body-file
   without a `verify.py` run on the file after the last edit of the file. verify.py reads a file, so an inline body is
   never checked
@@ -33,9 +34,14 @@ tests and the self-consistency passes of the narrative repository run the tools 
 narrative repository every hook does nothing. With the environment variable `NARRATIVE_HOOKS=off`, every hook does
 nothing too.
 
-Each session has a log of events in the plugin data directory, one JSON line per event: a skill load, an edit, a
-`verify.py` run, a read of the review lists. A hook appends to the log, so the hooks of parallel tool calls write no
-shared file.
+When a session loads the first Narrative skill, a hook takes a snapshot of the files of the repository. The snapshot is
+the tree of the tracked and the untracked files, from a temporary index and `git write-tree`. A branch, the stash list,
+the index and the files stay the same. Before each `verify.py --cleanup` run, a hook writes the tree id to snapshot.json
+in the cache directory of the run. `verify.py` measures the cleanup against the tree.
+
+Each session has a log of events in the plugin data directory, one JSON line per event: a skill load, the snapshot, an
+edit, a `verify.py` run, a read of the review lists. A hook appends to the log, so the hooks of parallel tool calls
+don't share a file.
 
 Usage, from hooks/hooks.json through the launcher run.sh, with the hook input on stdin. The interpreter is the first
 Python 3.11 on PATH:
@@ -55,6 +61,8 @@ import json
 import os
 import re
 import shlex
+import shutil
+import subprocess
 import sys
 import time
 from dataclasses import dataclass
@@ -99,6 +107,11 @@ LISTS_NAME = 'review-lists.txt'
 DEFAULT_CACHE_DIR = '.narrative_cache'
 # the measurements of the last verify.py --cleanup run. The file is beside the review lists
 CLEANUP_NAME = 'cleanup.json'
+# the snapshot of the session for a verify.py --cleanup run, beside the review lists. verify.py deletes the file
+SNAPSHOT_NAME = 'snapshot.json'
+# the time limit of the git commands of the snapshot. The timeout of the hook in hooks.json is 10 s, so the hook writes
+# the timeout to the log before Claude Code stops the hook
+SNAPSHOT_SECONDS = 8.0
 OFF_VALUES = frozenset({'off', '0', 'false', 'no'})
 # a path argument: in double quotes, in single quotes, or with no space
 PATH_ARGUMENT = r'("[^"]+"|\'[^\']+\'|[^\s;&|]+)'
@@ -318,6 +331,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         name = str(tool_input.get('skill', ''))
         if NARRATIVE_SKILL.match(name):
             session.record({'event': 'skill', 'name': name})
+            if session.lastIndex(session.events(), 'snapshot-started', this_turn=False) < 0:
+                takeSnapshot(session, Path(str(hook_input.get('cwd') or '.')))
         return None
     if not session.skills():
         return None
@@ -346,6 +361,9 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         lists_path = listsPathOf(joined, run.start(), cwd)
         arguments = re.match(r'[^;&|\n]*', joined[run.end() :])
         prose_only = bool(arguments and PROSE_ONLY.search(arguments.group(0)))
+        cleanup = bool(arguments and CLEANUP_FLAG.search(arguments.group(0)))
+        if cleanup:
+            writeSnapshot(session, lists_path.parent)
         session.record(
             {
                 'event': 'verify',
@@ -353,13 +371,80 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
                 'lists': str(lists_path),
                 'checks': [] if prose_only else checkedSuffixesOf(run.group('folder')),
                 'prose_only': prose_only,
-                'cleanup': bool(arguments and CLEANUP_FLAG.search(arguments.group(0))),
+                'cleanup': cleanup,
                 'pages': pagesOf(arguments.group(0) if arguments else '', directory),
             },
         )
     if LISTS_NAME in command:
         session.record({'event': 'lists'})
     return None
+
+
+def takeSnapshot(session: Session, cwd: Path) -> None:
+    """Record the tree of the tracked and the untracked files of the repository at `cwd` as the snapshot of the session.
+
+    The tree is built in a temporary index, from a copy of the index of the repository, so `git add -A` hashes only the
+    changed files. The objects of the tree stay in the repository until `git gc` deletes them.
+    """
+    session.record({'event': 'snapshot-started'})
+    deadline = time.monotonic() + SNAPSHOT_SECONDS
+    index_path = session.log_path.with_suffix('.index')
+    try:
+        root = Path(runSnapshotGit(['rev-parse', '--show-toplevel'], cwd, deadline).strip())
+        repository_index = root / runSnapshotGit(['rev-parse', '--git-path', 'index'], root, deadline).strip()
+        if repository_index.is_file():
+            shutil.copyfile(repository_index, index_path)
+        runSnapshotGit(['add', '-A'], root, deadline, index_path=index_path)
+        tree = runSnapshotGit(['write-tree'], root, deadline, index_path=index_path).strip()
+        session.record({'event': 'snapshot', 'tree': tree, 'repo': str(root)})
+    except subprocess.TimeoutExpired:
+        session.record({'event': 'snapshot', 'cause': 'timeout'})
+    except (subprocess.CalledProcessError, OSError) as exc:
+        session.record({'event': 'snapshot', 'cause': 'error', 'detail': str(exc)[:200]})
+    finally:
+        index_path.unlink(missing_ok=True)
+
+
+def runSnapshotGit(arguments: list[str], directory: Path, deadline: float, *, index_path: Path | None = None) -> str:
+    """Run one git command of the snapshot, in the time that is left before `deadline`.
+
+    Raises:
+        subprocess.TimeoutExpired: The command ran past `deadline`.
+        subprocess.CalledProcessError: git exits nonzero.
+    """
+    environment = os.environ if index_path is None else {**os.environ, 'GIT_INDEX_FILE': str(index_path)}
+    return subprocess.run(
+        ['git', '-C', str(directory), *arguments],
+        capture_output=True,
+        text=True,
+        check=True,
+        env=environment,
+        timeout=max(deadline - time.monotonic(), 0.1),
+    ).stdout
+
+
+def writeSnapshot(session: Session, cache_dir: Path) -> None:
+    """Write the snapshot of the session to snapshot.json in the cache directory of a `verify.py --cleanup` run.
+
+    When the log has the start of a snapshot without a result, Claude Code stopped the hook before the hook wrote the
+    timeout. When the log doesn't have a start, the session didn't load a Narrative skill through the Skill tool.
+    """
+    events = session.events()
+    taken = [entry for entry in events if entry.get('event') == 'snapshot']
+    if taken:
+        record = {key: taken[0][key] for key in ('tree', 'repo', 'cause') if key in taken[0]}
+    elif session.lastIndex(events, 'snapshot-started', this_turn=False) >= 0:
+        record = {'cause': 'timeout'}
+    else:
+        record = {'cause': 'none'}
+    try:
+        cache_dir.mkdir(parents=True, exist_ok=True)
+        ignore_path = cache_dir / '.gitignore'
+        if not ignore_path.exists():
+            ignore_path.write_text('*\n', encoding='utf-8')
+        (cache_dir / SNAPSHOT_NAME).write_text(json.dumps(record) + '\n', encoding='utf-8')
+    except OSError:
+        return
 
 
 def refusalOf(command: str) -> str | None:
@@ -476,15 +561,14 @@ def postTool(session: Session, hook_input: dict[str, object]) -> None:
 
 
 def stop(session: Session, hook_input: dict[str, object], *, agent: str | None = None) -> dict[str, object] | None:
-    """Refuse the end of a turn in three cases: an edit of this turn after the last `verify.py` run for the language of
-    the file, unread review lists, and a last `verify.py --cleanup` run with the same code as the base or with grown
-    totals.
+    """Refuse the end of a turn once for each reason of `listRefusals()` that this turn hasn't had yet.
 
     Only an edit or a `verify.py` run of the turn that ends counts, so a later turn in which the agent only answers a
     question ends with no refusal. The turn is the `prompt_id` of the hook input. When the hook input doesn't have a
-    `prompt_id`, every event counts. After one refusal, Claude Code sets `stop_hook_active`, and the next end of the
-    turn is allowed. So a turn can still stop to ask the user a question, and an agent can keep a growth or a code
-    without changes that the agent gives a reason for.
+    `prompt_id`, every event counts. A refusal of one kind comes once in a turn. So a turn can still stop to ask the
+    user a question, and an agent can keep a growth or a code without changes that the agent gives a reason for. The
+    hook reads the refusals of the turn from the log. After a refusal by another Stop hook, Claude Code sets
+    `stop_hook_active` too, so the hook doesn't read `stop_hook_active`, and the checks of this hook still run.
 
     Args:
         agent: The `agent_id` of a subagent for SubagentStop. Only the events of that subagent count.
@@ -492,9 +576,27 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
     Returns:
         A Stop or SubagentStop refusal, or None to let the turn end.
     """
-    if hook_input.get('stop_hook_active') or not session.skills():
+    if not session.skills():
         return None
     events = [entry for entry in session.events() if agent is None or entry.get('agent') == agent]
+    refused = {
+        entry.get('kind')
+        for entry in events
+        if entry.get('event') == 'refusal' and session.inTurn(entry) and entry.get('agent') == agent
+    }
+    for kind, reason in listRefusals(session, events):
+        if kind not in refused:
+            session.record({'event': 'refusal', 'kind': kind})
+            return {'decision': 'block', 'reason': reason}
+    return None
+
+
+def listRefusals(session: Session, events: list[dict[str, object]]) -> list[tuple[str, str]]:
+    """List the reasons to refuse the end of the turn, by kind, in the order of the refusals: an edit of this turn after
+    the last `verify.py` run for the language of the file, unread review lists, and a last `verify.py --cleanup` run
+    with the same code as the base, or with grown totals.
+    """
+    refusals = []
     edit = uncheckedEdit(session, events)
     if edit >= 0:
         path = Path(str(events[edit].get('path')))
@@ -505,27 +607,26 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
             reason = PROSE_ONLY_REASON
         else:
             reason = EDIT_REASON
-        return {
-            'decision': 'block',
-            'reason': reason.format(path=events[edit].get('path'), suffix=path.suffix, skill=skillOf(path.suffix)),
-        }
+        refusals.append(('edit', reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))))
     verify = session.lastIndex(events, 'verify', this_turn=True)
     if verify > session.lastIndex(events, 'lists', this_turn=False) and wroteLists(events[verify]):
-        return {'decision': 'block', 'reason': LISTS_REASON}
+        refusals.append(('lists', LISTS_REASON))
     cleanup = [index for index, entry in enumerate(events) if entry.get('cleanup') and session.inTurn(entry)]
     record = readCleanup(events[cleanup[-1]]) if cleanup else None
     if record is None:
-        return None
+        return refusals
     base = str(record.get('base_name', 'the base'))
+    missing = record.get('missing')
+    cause = f' No snapshot: {missing}, so the base is HEAD.' if isinstance(missing, str) else ''
     if record.get('code_changed') == []:
-        return {'decision': 'block', 'reason': UNCHANGED_CODE_REASON.format(base=base)}
+        refusals.append(('unchanged', UNCHANGED_CODE_REASON.format(base=base) + cause))
     grown = record.get('grew')
     if isinstance(grown, list) and grown:
         totals = [str(total) for total in grown if total in GROWTH_TERMS]
         term = ' and the '.join(GROWTH_TERMS[total][0] for total in totals)
         reason = GROWTH_REASON.format(base=base, sizes=describeGrowth(record, totals), term=term)
-        return {'decision': 'block', 'reason': reason}
-    return None
+        refusals.append(('growth', reason + cause))
+    return refusals
 
 
 def describeGrowth(record: dict[str, object], totals: list[str]) -> str:

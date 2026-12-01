@@ -8,9 +8,10 @@ release named by the release's place in the history, such as `older bundles`, in
 a date.
 
 For the section list of verify.py, listSections() lists each section of a page with the section's size. For verify.py
---cleanup, pageSize() compares the words of a page with the words of the page at a commit. compareProse() does the same
-for the code lines, the comment words and the docstring words of source files. The proseSize() of the language's
-codeprose.py counts them.
+--cleanup, readCleanupBase() reads the snapshot of the session that the hooks of the nar plugin took, and pageSize()
+compares the words of a page with the words of the page in the snapshot. compareProse() does the same for the code
+lines, the comment words and the docstring words of source files. The proseSize() of the language's codeprose.py counts
+them. For verify.py --triage, checkTriage() checks the form of the lines of a triage file.
 
 readChangedLines() lists the lines that the diff against a base branch adds or changes, for --since. pageSpans() maps
 each line of a page to the lines of the line's passage, for --since. countEntries() counts the entries of a review list,
@@ -65,6 +66,25 @@ SECTIONS_HEADING = (
 )
 # the git pathspecs of a page
 PAGE_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in prose.PROSE_SUFFIXES))
+# the snapshot of the session for verify.py --cleanup, in the cache directory of the run. The hooks of the nar plugin
+# write the file before the run. verify.py deletes snapshot.json after the read, so a later run by hand doesn't read a
+# snapshot of an old session
+SNAPSHOT_NAME = 'snapshot.json'
+# the second sentence of each line on a run without a snapshot
+NO_SNAPSHOT_EFFECT = (
+    'The numbers include each change since HEAD, such as the uncommitted changes of a PR. Pass --cleanup-base REF to'
+    ' measure from the commit before the cleanup.'
+)
+# the cause of a missing snapshot, by the `cause` of snapshot.json
+NO_SNAPSHOT_CAUSES = {
+    'timeout': (
+        'the snapshot of the repository at the first load of a Narrative skill took longer than the time limit of the'
+        ' hook'
+    ),
+    'error': 'git failed to take the snapshot of the repository at the first load of a Narrative skill',
+    'none': 'the hooks of the nar plugin took no snapshot in this session, because no Narrative skill was loaded',
+}
+NO_HOOKS_CAUSE = "the hooks of the nar plugin didn't run in this session"
 
 
 def checkPage(checked_file: Path) -> list[Finding]:
@@ -174,22 +194,20 @@ def listSections(page: Path, changed_lines: set[int] | None) -> list[str]:
     return listed
 
 
-def pageSize(page: Path, since: str | None) -> str:
-    """Compare the words of a page with the words of the page at HEAD, or at merge-base(HEAD, since), for verify.py
-    --cleanup.
+def pageSize(page: Path, base: CleanupBase) -> str:
+    """Compare the words of a page with the words of the page at the base of verify.py --cleanup.
 
     Returns:
-        A line such as `README.md: 1,210 words, 2,950 at HEAD (-59%)`. When the page isn't in that commit, the line has
-        the reason.
+        A line such as `README.md: 1,210 words, 2,950 at the snapshot (-59%)`. When the page isn't at the base, the line
+        has the reason.
     """
     now = countWords(page.read_text(encoding='utf-8'), page.suffix)
     try:
         repo_root = Path(runGit(['rev-parse', '--show-toplevel'], page.resolve().parent).strip())
-        base, name = (
-            ('HEAD', 'HEAD') if since is None else (runGit(['merge-base', 'HEAD', since], repo_root).strip(), since)
-        )
+        resolved = base.within(repo_root)
+        name = resolved.name
         relative = page.resolve().relative_to(repo_root).as_posix()
-        before = countWords(runGit(['show', f'{base}:{relative}'], repo_root), page.suffix)
+        before = countWords(runGit(['show', f'{resolved.ref}:{relative}'], repo_root), page.suffix)
     except GitError:
         return f'{page}: {now:,} words. The page is not in HEAD of a git repository, so the page has no size to compare'
     if not before:
@@ -200,30 +218,30 @@ def pageSize(page: Path, since: str | None) -> str:
 def compareProse(
     checked_files: Sequence[Path],
     roots: Sequence[Path],
-    since: str | None,
+    base: CleanupBase,
     measure_source: Callable[[str, str], ProseSize],
     shape_source: Callable[[str, str], str],
     *patterns: str,
 ) -> ProseComparison:
     """For verify.py --cleanup, measure the code lines, the comment words and the docstring words of source files now
-    and at a base commit.
+    and at a base.
 
-    The base is HEAD, or merge-base(HEAD, since). A file that the change deleted below one of `roots` counts at the base
-    and as empty now, and a file that the base doesn't have counts as empty at the base. `shape_source` writes the code
-    of a file without the comments, the docstrings and the layout. A file whose shape differs from the shape at the base
-    has a code change.
+    The base is the snapshot of the session, a commit, or HEAD. A file that the change deleted below one of `roots`
+    counts at the base and as empty now, and a file that the base doesn't have counts as empty at the base.
+    `shape_source` writes the code of a file without the comments, the docstrings and the layout. A file whose shape
+    differs from the shape at the base has a code change.
 
     Raises:
-        GitError: The files aren't in a git repository, or `since` isn't a commit.
+        GitError: The files aren't in a git repository, or the base isn't a commit or a tree.
     """
     anchor = checked_files[0] if checked_files else roots[0]
     repo_root = Path(runGit(['rev-parse', '--show-toplevel'], anchor.resolve().parent).strip())
-    base_ref = 'HEAD' if since is None else runGit(['merge-base', 'HEAD', since], repo_root).strip()
-    base = runGit(['rev-parse', base_ref], repo_root).strip()
+    resolved = base.within(repo_root)
+    base_id = runGit(['rev-parse', resolved.ref], repo_root).strip()
     resolved_roots = [root.resolve() for root in roots]
     deleted = [
         repo_root / name
-        for name in runGit(['diff', '--name-only', '--diff-filter=D', base, '--', *patterns], repo_root).splitlines()
+        for name in runGit(['diff', '--name-only', '--diff-filter=D', base_id, '--', *patterns], repo_root).splitlines()
         if any((repo_root / name).is_relative_to(root) for root in resolved_roots)
     ]
     sizes: dict[str, tuple[ProseSize, ProseSize]] = {}
@@ -231,14 +249,61 @@ def compareProse(
     for source_path in sorted({path.resolve() for path in checked_files} | set(deleted)):
         relative = source_path.relative_to(repo_root).as_posix()
         try:
-            base_text = runGit(['show', f'{base}:{relative}'], repo_root)
+            base_text = runGit(['show', f'{base_id}:{relative}'], repo_root)
         except GitError:
             base_text = ''
         now_text = source_path.read_text(encoding='utf-8') if source_path.is_file() else ''
         sizes[relative] = (measure_source(base_text, source_path.suffix), measure_source(now_text, source_path.suffix))
         if shape_source(base_text, source_path.suffix) != shape_source(now_text, source_path.suffix):
             code_changed.append(relative)
-    return ProseComparison(base=base, base_name=since or 'HEAD', sizes=sizes, code_changed=tuple(code_changed))
+    return ProseComparison(
+        base=base_id,
+        base_name=resolved.name,
+        sizes=sizes,
+        code_changed=tuple(code_changed),
+        missing=resolved.missing,
+    )
+
+
+def readCleanupBase(cache_dir: Path, cleanup_base: str | None) -> CleanupBase:
+    """Read the base of verify.py --cleanup: the commit of --cleanup-base, else the snapshot of the session in
+    snapshot.json, else HEAD with the cause of the missing snapshot. Delete snapshot.json.
+    """
+    snapshot_path = cache_dir / SNAPSHOT_NAME
+    try:
+        record = json.loads(snapshot_path.read_text(encoding='utf-8'))
+    except FileNotFoundError:
+        record = None
+    except (OSError, ValueError):
+        record = {'cause': 'error'}
+    snapshot_path.unlink(missing_ok=True)
+    if cleanup_base is not None:
+        return CleanupBase(cleanup_base, cleanup_base, repo=None, missing=None)
+    if not isinstance(record, dict):
+        return CleanupBase('HEAD', 'HEAD', repo=None, missing=NO_HOOKS_CAUSE)
+    tree, repo = record.get('tree'), record.get('repo')
+    if isinstance(tree, str) and isinstance(repo, str):
+        return CleanupBase(tree, 'the snapshot', repo=repo, missing=None)
+    cause = NO_SNAPSHOT_CAUSES.get(str(record.get('cause')), NO_SNAPSHOT_CAUSES['error'])
+    return CleanupBase('HEAD', 'HEAD', repo=None, missing=cause)
+
+
+def describeMissing(base: CleanupBase) -> list[str]:
+    return [] if base.missing is None else [f'No snapshot: {base.missing}. {NO_SNAPSHOT_EFFECT}']
+
+
+def sinceBase(since: str, any_repo_path: Path) -> CleanupBase:
+    """Return merge-base(HEAD, since) as a base of verify.py --cleanup, for the line of the change since a commit.
+
+    Raises:
+        GitError: The path isn't in a git repository, or `since` isn't a commit.
+    """
+    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], any_repo_path.resolve().parent).strip())
+    return CleanupBase(runGit(['merge-base', 'HEAD', since], repo_root).strip(), since, repo=None, missing=None)
+
+
+def describeSince(comparison: ProseComparison) -> str:
+    return f'change since {comparison.base_name} ({comparison.base[:12]}): {describeNet(*comparison.totals())}'
 
 
 def describeComparison(comparison: ProseComparison) -> list[str]:
@@ -249,6 +314,8 @@ def describeComparison(comparison: ProseComparison) -> list[str]:
         docstring words 6,754 -> 2,321)
     """
     lines = [f'cleanup against {comparison.base_name} ({comparison.base[:12]}):']
+    if comparison.missing is not None:
+        lines.append(f'No snapshot: {comparison.missing}. {NO_SNAPSHOT_EFFECT}')
     for relative, (before, now) in comparison.sizes.items():
         if before != now:
             lines.append(f'  {relative}: {describeSizes(before, now)}')
@@ -306,8 +373,71 @@ def writeComparison(comparison: ProseComparison, comparison_path: Path) -> None:
         'now': dict(zip(PROSE_MEASURES, now.counts(), strict=True)),
         'grew': comparison.grew(),
         'code_changed': list(comparison.code_changed),
+        'missing': comparison.missing,
     }
     comparison_path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
+
+
+def checkTriage(triage_paths: Sequence[Path]) -> list[str]:
+    """Check the form of each line of the triage files that verify.py --triage names.
+
+    A line has four fields with a tab between them: the file and the line, `cut` or `keep`, the reason, and the fact.
+    The reason of a keep starts with a kind of TRIAGE_KINDS. The reason of a cut has a name in backticks, a place of
+    CUT_PLACES, or an item of the Never list of the comment rules. A blank line and a line that starts with `#` are
+    skipped.
+
+    Returns:
+        A problem for each line with a fault, and for each file that can't be read, as `path:line: problem`.
+    """
+    # the kinds of Comment kinds, the items of `A body earns its place` of the docstring rules, a Raises: entry, and the
+    # parts of a module docstring that NAR009 requires
+    TRIAGE_KINDS = (
+        'source',
+        'fence',
+        'decoding aid',
+        'marker',
+        'ordering',
+        'unit',
+        'nullability',
+        'provenance',
+        'failure case',
+        'sample',
+        'outside constraint',
+        'caller guarantee',
+        'raises',
+        'module summary',
+        'usage example',
+    )
+    CUT_PLACES = ('the name', 'the type', 'the next lines', 'the language', 'never')
+    # matches:
+    # `loom/store.py:12` and `loom/store.py:12-14`
+    # rejects:
+    # `loom/store.py`
+    LOCATION = re.compile(r'^\S+:\d+(-\d+)?$')
+
+    problems: list[str] = []
+    for triage_path in triage_paths:
+        try:
+            text = triage_path.read_text(encoding='utf-8')
+        except (OSError, UnicodeDecodeError) as exc:
+            problems.append(f'{triage_path}:0: the triage file can not be read: {exc}')
+            continue
+        for number, line in enumerate(text.splitlines(), start=1):
+            if not line.strip() or line.startswith('#'):
+                continue
+            fields = line.split('\t')
+            place = f'{triage_path}:{number}'
+            if len(fields) != 4 or not LOCATION.match(fields[0].strip()):
+                problems.append(f'{place}: not four fields with a tab between them, the first one `file:line`')
+                continue
+            verdict, reason = fields[1].strip().lower(), fields[2].strip().lower()
+            if verdict == 'keep' and not reason.startswith(TRIAGE_KINDS):
+                problems.append(f'{place}: the reason of a keep starts with a kind ({", ".join(TRIAGE_KINDS)})')
+            elif verdict == 'cut' and not (re.search(r'`[^`]+`', reason) or any(p in reason for p in CUT_PLACES)):
+                problems.append(f'{place}: the reason of a cut names the place of the fact, or an item of Never')
+            elif verdict not in ('cut', 'keep'):
+                problems.append(f'{place}: the verdict is `cut` or `keep`, not `{fields[1].strip()}`')
+    return problems
 
 
 def plural(count: int, noun: str) -> str:
@@ -479,9 +609,10 @@ def pageSpans(page: Path) -> Spans:
 def countEntries(listed: list[str]) -> int:
     """Count the entries of one review list, from the lines of --prose, --review or --pronouns.
 
-    A list cut by listPage() ends with the count of every entry, and that count is returned.
+    A list cut by listPage() ends with the count of every entry, and that count is returned. An indented line is the
+    code under an entry, and doesn't count.
     """
-    entries = [line for line in listed if line.strip() and line != '(none)']
+    entries = [line for line in listed if line.strip() and not line[0].isspace() and line != '(none)']
     if entries and (cut := LEFT_OUT.match(entries[-1])):
         return int(cut['total'])
     return len(entries)
@@ -577,16 +708,39 @@ class ProseSize:
 
 
 @dataclass(frozen=True)
+class CleanupBase:
+    """The base of verify.py --cleanup: the snapshot of the session, a commit, or HEAD."""
+
+    # the tree id of the snapshot, a commit id, or a ref such as HEAD
+    ref: str
+    # `the snapshot`, HEAD, or the ref of --cleanup-base or --since, for the lines of --cleanup
+    name: str
+    # the repository root of the snapshot, or None for a commit
+    repo: str | None
+    # the cause of a missing snapshot, or None
+    missing: str | None
+
+    def within(self, repo_root: Path) -> CleanupBase:
+        """Return this base, or HEAD when the snapshot is of another repository than `repo_root`."""
+        if self.repo is None or Path(self.repo).resolve() == repo_root.resolve():
+            return self
+        missing = f'the snapshot of this session is of {self.repo}, and the files are in another repository'
+        return CleanupBase('HEAD', 'HEAD', repo=None, missing=missing)
+
+
+@dataclass(frozen=True)
 class ProseComparison:
-    # a commit id
+    # the id of a commit, or of the tree of a snapshot
     base: str
-    # the name of the base on the command line: HEAD, or the ref of --since
+    # `the snapshot`, HEAD, the ref of --cleanup-base, or the ref of --since
     base_name: str
     # the size at the base and now. The key is the path of the file relative to the repository root
     sizes: dict[str, tuple[ProseSize, ProseSize]]
     # the files whose code differs from the base once comments, docstrings and layout are left out. For Python, the text
     # of each string is left out too
     code_changed: tuple[str, ...]
+    # the cause of a missing snapshot, or None
+    missing: str | None = None
 
     def totals(self) -> tuple[ProseSize, ProseSize]:
         empty = ProseSize(0, 0, 0)

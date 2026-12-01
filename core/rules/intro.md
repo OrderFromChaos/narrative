@@ -12,10 +12,13 @@ this skill together with `nar:repo`, and run the `verify.py` of this skill:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code
-lines and comment words of each changed file against HEAD, or against merge-base(HEAD, REF) with
-`--since REF`, and the net LOC and net word count of the change. Put the net LOC and net word count
-in the report.
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the code
+lines and comment words of each changed file against the snapshot of the session, and the net LOC and net word count
+of the change. The snapshot is the files at the first load of a Narrative skill in the session. When the run has
+`--since REF`, a second line has the whole change since merge-base(HEAD, REF), such as the change of a PR. When the
+cleanup started in an earlier session, pass the commit of the start with `--cleanup-base`. Put the net LOC and net word
+count in the report.
+Pass each triage file of step 2 of **Cleaning up comments** with `--triage`. (R15-triage-form)
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section
 of `nar:<language>`.
@@ -26,6 +29,12 @@ of `nar:<language>`.
 4. Fix every finding and answer every list entry from that one run, then run `verify.py` once more.
 5. In the report, say how many entries of each list you checked, such as
    `checked 212 of 212 sentences`.
+
+**Before you follow a limit of a brief, state in capitals who you take the limit to come from.** (R15-brief-limits) A
+limit is a rule of the brief against part of the work, such as a ban on renames. Write the assumption where the user
+reads the assumption, at the moment of the decision and in the report:
+- `ASSUMPTION: THE BAN ON RENAMES IS THE USER'S, SO I LEAVE THE RENAMES OUT`
+- `ASSUMPTION: AN AGENT WROTE THE BAN ON RENAMES, SO I MAKE THE RENAMES`
 
 In these rules, a docstring is the doc comment of the language, such as a javadoc in Java, and a
 function is a function or a method. `nar:<language>` names the language skill of the file. For

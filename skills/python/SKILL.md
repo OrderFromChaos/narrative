@@ -85,13 +85,16 @@ class ScanHeader: ...
 - `main()` returns an exit code. Call it as `sys.exit(main())`. All executable code is in
   `main()`. (Q10)
 
-- Caller before callee throughout. Code at module level must not *call or subclass* anything
-  defined further down. Check for a constant whose **value** references an Enum member or class. Annotations
-  are safe, because the future import makes them lazy. (R2-10, R3a-03)
+- **Write a new file and a rewrite of a file in first-call order.** A caller goes above the callees. A rewrite is a
+  refactor that changes most of the functions of a file. In another change, put a new function below a function that
+  calls the new function, and don't move a function only to change the order. (R2-10, R15-order-scope)
 
-- That is an **ordering** rule. A constant whose value is an Enum member is
-  legal in `### vocabulary` immediately after that Enum, and that is the constant's only legal
-  module-level position. Do not contort around it. (R4-03)
+- **Code at module level runs at import, so the code calls or subclasses only a name defined above the code.** Check
+  for a constant whose value is an Enum member or a class. An annotation is safe, because the future import makes the
+  annotation lazy. (R3a-03)
+
+- **A constant whose value is an Enum member is legal in `### vocabulary` right after the Enum**, and nowhere else at
+  module level. Don't contort the code around the rule. (R4-03)
 
 - Order constants by concern. Constants a dev would look for at the same moment go together. All
   `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
@@ -544,7 +547,7 @@ asyncio is the default for I/O-bound work. (R2-04)
 
 - **No test only because a bug was fixed.** Write a regression test when the code under test is
   likely to break the same way again, or when the test checks an invariant of the program. Write the
-  case and expected result in the name and docstring of the test. Use the present tense.
+  case and the expected result in the name of the test. Use the present tense.
   (R12-no-changelog-tests)
 ## Module docstring
 
@@ -691,6 +694,9 @@ def readRateTable(self) -> RateTable:
   composite key and two separate sorts. `Teams sort by (-over, -used, team). Paths inside a team
   sort by (-size, path)` settles that, and the tie-break on `team` is visibly ascending while the
   numbers run descending. In prose, the same information is longer than the key.
+- **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
+  record stays a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` → three
+  bullets. (R15-ranking-bullets)
 - **In the summary line, use the real name of what the code produces.** `Read the quota file, and
   construct a QuotaPolicy accordingly` beats `Read the quota file, and answer what it states about a
   team and about a path`, a paraphrase of a type that already has a name.
@@ -719,6 +725,11 @@ def readRateTable(self) -> RateTable:
     same fact in a name or a type, make the change and cut the docstring or comment. If the reader doesn't
     learn more, cut the docstring or comment.
   (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
+
+- **Take the docstring test for a docstring that users read as help text.** (R15-framework-docstrings) With a
+  command-line framework such as Typer or Click, the docstring of a command is the help text of the command. Cut a
+  help text with only the name of the command in other words: `"""Export the invoices."""` on `export_invoices()`
+  goes, and `--help` lists the command without a description.
 
 - **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
   that a reader needs. It has `Args:` and
@@ -783,22 +794,22 @@ account_id = row['account_id'] if 'account_id' in row.keys() else None
 
 ### Fence
 
-- `# bool subclasses Python int` → `# bool subclasses Python int. Reject it too`
-- `# isdigit() admits non-ASCII digits such as '²'. Check isascii() too`
+- `# bool subclasses Python int. Reject it too` → `# isinstance(value, int) accepts True and False`
+- `# isdigit() admits non-ASCII digits such as '²'. Check isascii() too` →
+  `# isdigit() alone admits non-ASCII digits such as '²'`
 - the `X would` form in full:
   ```python
-  # Here read_bytes() is used. The alternative, read_text(), would turn \r\n and \r into \n, even inside a quoted CSV
-  # field.
+  # read_text() would turn \r\n and \r into \n, even inside a quoted CSV field
   csv_bytes = csv_path.read_bytes()
   ```
 
-(R10-fence-form, R10-fence-fact, R10-fence-alternative)
+(R10-fence-form, R10-fence-fact, R10-fence-alternative, R15-fence-breaks)
 
 ### Depth
 
 ```python
-# The vendor API returns at most 100 rows per page, and doesn't return a total count. Keep requesting until a page comes
-# back short.
+# The vendor API returns at most 100 rows per page, and doesn't return a total count. After a full last page, the next
+# request returns an empty page.
 while len(page := fetchPage(cursor)) == PAGE_SIZE:
 ```
 
@@ -899,9 +910,13 @@ outside the project. List each finding that was already on the base branch under
 `upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 (R11-since, R11-same-workflow)
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines, the comment
-words and the docstring words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`,
-and the net LOC and the net word count of the change. Put the net LOC and the net word count in the report.
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the code
+lines, comment words and docstring words of each changed file against the snapshot of the session, and the net LOC and
+net word count of the change. The snapshot is the files at the first load of a Narrative skill in the session. When the
+run has `--since REF`, a second line has the whole change since merge-base(HEAD, REF), such as the change of a PR. When
+the cleanup started in an earlier session, pass the commit of the start with `--cleanup-base`. Put the net LOC and net
+word count in the report.
+Pass each triage file of step 2 of **Cleaning up comments** with `--triage`. (R15-triage-form)
 
 `verify.py` resolves every tool to an absolute path. It exits 2 when a tool is missing or
 `pyproject.toml` is absent. **Do not replace it with a loop that greps tool output for findings.**

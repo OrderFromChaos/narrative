@@ -114,9 +114,11 @@ public final class PlanFiles {
 }
 ```
 
-- **Caller before callee.** A method this class calls goes below the method's first caller. The
-  entry point of the class is first: the public API, or the lifecycle handler. Nested types are
-  last. `NAR101` flags a method above the method's first caller in the class. (J1-P02, Q10, R2-10)
+- **Write a new class and a rewrite of a class in first-call order.** A method goes below the first method that calls
+  the method. The entry point of the class is first: the public API, or the lifecycle handler. Nested types are last.
+  In another change, put a new method below a method that calls the new method, and don't move a method only to
+  change the order. `NAR101` flags a new method without a caller above the method. (J1-P02, Q10, R2-10,
+  R15-order-scope)
 
 - Order constants by concern. Constants a developer would look for at the same moment go together.
   No blank lines inside the block. (R3a-16, R3a-15)
@@ -693,6 +695,9 @@ not earn its place.** (R9-09)
 - **Name the property, do not explain it.** `Rows are keyed on team, total and quota, so runs are
   idempotent`.
 - **State an ordering as its sort key.** `Machines sort by (-count, name)`.
+- **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
+  record stays a sort key. `Rank the open orders, then the late orders, then the shipped orders` → three bullets.
+  (R15-ranking-bullets)
 - **In the summary, use the real name of what the code produces.**
 - **Stop at the fact.** Where a reason has to survive, it is a `//` comment at the line the reason
   concerns.
@@ -778,21 +783,21 @@ final int tier = tag.hasKey("tier") ? tag.getInteger("tier") : 1;
 
 ### Fence
 
-- `// Character.isDigit() accepts non-ASCII digits such as '٣'. Check the range '0' to '9' too`
+- `// Character.isDigit() accepts non-ASCII digits such as '٣'. Check the range '0' to '9' too` →
+  `// Character.isDigit() alone accepts non-ASCII digits such as '٣'`
 - the `X would` form in full:
   ```java
-  // Here Files.readAllBytes() is used. The alternative, Files.readString(), would throw MalformedInputException on a byte
-  // that is not UTF-8.
+  // Files.readString() would throw MalformedInputException on a byte that is not UTF-8
   final byte[] planBytes = Files.readAllBytes(planPath);
   ```
 
-(R10-fence-form, R10-fence-fact, R10-fence-alternative)
+(R10-fence-form, R10-fence-fact, R10-fence-alternative, R15-fence-breaks)
 
 ### Depth
 
 ```java
-// The vendor API returns at most 100 rows per page, and doesn't return a total count. Keep requesting until a page
-// comes back short.
+// The vendor API returns at most 100 rows per page, and doesn't return a total count. After a full last page, the
+// next request returns an empty page.
 while ((page = fetchPage(cursor)).size() == PAGE_SIZE) {
 ```
 

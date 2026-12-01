@@ -111,12 +111,12 @@ Never a project-wide `Utils` class.
 
 ## Package surface
 
-**The `@Mod` class is the entry point.** (`J1-A03`, `R7-A05-entry`) The lifecycle handlers of the
+**The `@Mod` class is the entry point.** (`J1-A03`) The lifecycle handlers of the
 `@Mod` class call the registration method of each subsystem and don't contain other logic. For a new
 subsystem, the change is one new class and one new line in the handler.
 
-**`main()`-first generalises to a library class.** (`R7-E05`) The public entry takes the first
-position, callees follow in first-call order, nested types last.
+**`main()`-first generalises to a library class.** (`R7-E05`) The public entry takes the first position, the other
+methods follow by **Class layout**, and the nested types are last.
 
 ## Classes, interfaces, and records
 

@@ -53,6 +53,7 @@ import re
 import sys
 import tokenize
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 import codeprose
@@ -136,6 +137,7 @@ DIVIDER = re.compile(r'[-=#~*]{4,}$')
 REPEATED_SENTENCE_WORDS = 5
 # a body of two statements, such as a read and a return, has the shape of many unrelated bodies
 SHAPE_STATEMENTS = 3
+CONTEXT_LINES = 5
 
 
 def main() -> int:
@@ -204,16 +206,22 @@ def main() -> int:
 
     if args.refactor_candidates:
         python_files = [target for target in targets if not isPage(target)]
-        for checked_file, number, entry in refactorCandidates(python_files, changed):
-            shown = checked_file.relative_to(Path.cwd()) if checked_file.is_relative_to(Path.cwd()) else checked_file
-            print(f'{shown}:{number}: {entry}')
+        for candidate in refactorCandidates(python_files, changed):
+            path = candidate.path
+            shown = path.relative_to(Path.cwd()) if path.is_relative_to(Path.cwd()) else path
+            print(f'{shown}:{candidate.line}: {candidate.text}')
+            for line in candidate.context:
+                print(f'    {line}')
         return 0
 
     if args.declarations:
+        uses = indexUses(parseFiles([target for target in targets if not isPage(target)]))
         for checked_file in targets:
             shown = checked_file.relative_to(Path.cwd()) if checked_file.is_relative_to(Path.cwd()) else checked_file
-            for number, declaration, detail in declarationList(checked_file, changedLinesOf(changed, checked_file)):
-                print(f'{shown}:{number}: {declaration} ({detail})')
+            for declared in declarationList(checked_file, changedLinesOf(changed, checked_file), uses):
+                print(f'{shown}:{declared.line}: {declared.declaration} ({declared.detail})')
+                for line in declared.context:
+                    print(f'    {line}')
         return 0
 
     if args.prose:
@@ -909,7 +917,11 @@ def proseInventory(checked_file: Path, changed_lines: set[int] | None = None) ->
     return sorted((pair for pair in sentences if not DIVIDER.search(pair[1])), key=lambda pair: pair[0])
 
 
-def declarationList(checked_file: Path, changed_lines: set[int] | None = None) -> list[tuple[int, str, str]]:
+def declarationList(
+    checked_file: Path,
+    changed_lines: set[int] | None = None,
+    uses: UseIndex | None = None,
+) -> list[Declaration]:
     """List the NAR116 review list of one Python file, in line order.
 
     The list has each function, class, module constant and class field with a docstring or a comment, and each function
@@ -918,9 +930,12 @@ def declarationList(checked_file: Path, changed_lines: set[int] | None = None) -
     line of the declaration. `changed_lines` limits the list to declarations with a changed line in the first line, the
     docstring, or the comment.
 
+    The context of an entry is the code that a reader sees beside the docstring or the comment. For a function, the
+    context is the body below the docstring. For a class, a field or a constant, the context is the lines of `uses` with
+    the name, and for a class without such a line, the body below the docstring.
+
     Returns:
-        Line number, the first line of the declaration and the detail of each entry, or nothing for a file that cannot
-        be read or parsed.
+        The entries, or nothing for a file that cannot be read or parsed.
     """
     try:
         source = checked_file.read_text(encoding='utf-8')
@@ -931,7 +946,8 @@ def declarationList(checked_file: Path, changed_lines: set[int] | None = None) -
     lines = source.splitlines()
     whole_line = {token.start[0] for token in codeprose.commentTokens(source) if token.line.strip().startswith('#')}
     beside = {token.start[0] for token in codeprose.commentTokens(source) if not token.line.strip().startswith('#')}
-    entries: list[tuple[int, str, str]] = []
+    owners = {id(field): node.name for node in ast.walk(tree) if isinstance(node, ast.ClassDef) for field in node.body}
+    entries: list[Declaration] = []
     for node in declarationNodes(tree):
         first = min([node.lineno, *(decorator.lineno for decorator in getattr(node, 'decorator_list', []))])
         comment = set()
@@ -960,8 +976,92 @@ def declarationList(checked_file: Path, changed_lines: set[int] | None = None) -
             continue
         if changed_lines is not None and not changed_lines & ({node.lineno} | comment | docstring_lines):
             continue
-        entries.append((node.lineno, lines[node.lineno - 1].strip(), detail))
-    return sorted(entries)
+        context: tuple[str, ...] = ()
+        if detail != 'without a docstring':
+            context = declarationContext(node, checked_file, lines, uses, owner=owners.get(id(node)))
+        entries.append(Declaration(node.lineno, lines[node.lineno - 1].strip(), detail, context))
+    return sorted(entries, key=lambda entry: entry.line)
+
+
+def declarationContext(
+    node: ast.stmt,
+    checked_file: Path,
+    lines: list[str],
+    uses: UseIndex | None,
+    *,
+    owner: str | None,
+) -> tuple[str, ...]:
+    """Pick the code that declarationList() lists below a declaration: the code beside the docstring or the comment.
+
+    `owner` is the name of the class of a field, and None for a declaration outside a class body.
+    """
+    here = Place(checked_file.resolve(), node.lineno)
+    if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+        body = node.body[1:] if ast.get_docstring(node) else node.body
+        code = bodyContext(body, node.end_lineno or node.lineno, lines)
+        if isinstance(node, ast.ClassDef) and uses is not None:
+            return uses.listNameUses(node.name, here) or code
+        return code
+    if isinstance(node, ast.Assign):
+        targets = node.targets
+    elif isinstance(node, ast.AnnAssign):
+        targets = [node.target]
+    else:
+        return ()
+    names = [target.id for target in targets if isinstance(target, ast.Name)]
+    if uses is None or not names:
+        return ()
+    if owner is None:
+        return uses.listNameUses(names[0], here)
+    return uses.listFieldUses(names[0], owner, here)
+
+
+def bodyContext(body: list[ast.stmt], end: int, lines: list[str]) -> tuple[str, ...]:
+    if not body:
+        return ()
+    numbers = [number for number in range(body[0].lineno, end + 1) if lines[number - 1].strip()]
+    return tuple(f'{number}: {lines[number - 1].strip()}' for number in numbers[:CONTEXT_LINES])
+
+
+def parseFiles(checked_files: list[Path]) -> list[ParsedFile]:
+    """Parse each Python file, and leave out a file that cannot be read or parsed."""
+    parsed: list[ParsedFile] = []
+    for checked_file in checked_files:
+        try:
+            source = checked_file.read_text(encoding='utf-8')
+            parsed.append(ParsedFile(checked_file, source, ast.parse(source)))
+        except (OSError, UnicodeDecodeError, SyntaxError):
+            continue
+    return parsed
+
+
+def indexUses(parsed: list[ParsedFile]) -> UseIndex:
+    """Index each line that uses a name.
+
+    A field has three kinds of use: a keyword argument of a call to the class of the field, a keyword of a class pattern
+    of `match`, and an attribute read on any object. A class or a constant has a bare name.
+    """
+    index = UseIndex({}, {}, {})
+    for parsed_file in parsed:
+        path = parsed_file.path.resolve()
+        index.sources[path] = parsed_file.source.splitlines()
+        for node in ast.walk(parsed_file.tree):
+            match node:
+                case ast.Call(func=ast.Name(id=owner) | ast.Attribute(attr=owner)):
+                    for keyword in node.keywords:
+                        if keyword.arg is not None:
+                            place = Place(path, keyword.value.lineno)
+                            index.fields.setdefault(keyword.arg, []).append(FieldUse(place, owner, FieldUseKind.CALL))
+                case ast.MatchClass(cls=ast.Name(id=owner) | ast.Attribute(attr=owner)):
+                    for attribute in node.kwd_attrs:
+                        use = FieldUse(Place(path, node.lineno), owner, FieldUseKind.PATTERN)
+                        index.fields.setdefault(attribute, []).append(use)
+                case ast.Attribute():
+                    use = FieldUse(Place(path, node.lineno), None, FieldUseKind.READ)
+                    index.fields.setdefault(node.attr, []).append(use)
+                case ast.Name():
+                    index.names.setdefault(node.id, []).append(Place(path, node.lineno))
+    return index
 
 
 def liftOpeningSections(source: str, changed_lines: set[int] | None) -> str:
@@ -1001,7 +1101,7 @@ def liftOpeningSections(source: str, changed_lines: set[int] | None) -> str:
 def refactorCandidates(
     checked_files: list[Path],
     changed: dict[Path, set[int]] | None = None,
-) -> list[tuple[Path, int, str]]:
+) -> list[Candidate]:
     """List the comments and the code that a code change often makes simpler: each comment on a class field, each
     sentence of a comment or docstring at two or more places, and each function body with the shape of another body.
 
@@ -1010,26 +1110,24 @@ def refactorCandidates(
     line, and to a repeated sentence or a shape with a changed copy.
 
     Returns:
-        The file, the line and the text of each entry, in file and line order. The entry of a repeated sentence or a
-        shape is at the first place of the sentence or the shape, and has the other places in the text.
+        The entries are in file and line order. The entry of a repeated sentence or a shape is at the first place of the
+        sentence or the shape, and has the other places in the text. The context of a field comment is the lines of
+        indexUses() that read, set or pass the field.
     """
-    parsed: list[ParsedFile] = []
-    for checked_file in checked_files:
-        try:
-            source = checked_file.read_text(encoding='utf-8')
-            parsed.append(ParsedFile(checked_file, source, ast.parse(source)))
-        except (OSError, UnicodeDecodeError, SyntaxError):
-            continue
-    entries: list[tuple[Path, int, str]] = []
+    parsed = parseFiles(checked_files)
+    uses = indexUses(parsed)
+    entries: list[Candidate] = []
     for parsed_file in parsed:
         changed_lines = changedLinesOf(changed, parsed_file.path)
         comments = {token.start[0]: token for token in codeprose.commentTokens(parsed_file.source)}
         for field in fieldComments(parsed_file.tree, comments):
             if changed_lines is None or changed_lines & field.lines:
-                entries.append((parsed_file.path, field.line, f'field comment: {field.text}'))
-    entries.extend(repeatedSentences(parsed, changed))
-    entries.extend(sameShapes(parsed, changed))
-    return sorted(entries, key=lambda entry: (str(entry[0]), entry[1]))
+                here = Place(parsed_file.path.resolve(), field.line)
+                context = uses.listFieldUses(field.name, field.owner, here)
+                entries.append(Candidate(parsed_file.path, field.line, f'field comment: {field.text}', context))
+    others = [*repeatedSentences(parsed, changed), *sameShapes(parsed, changed)]
+    entries.extend(Candidate(path, line, text, ()) for path, line, text in others)
+    return sorted(entries, key=lambda entry: (str(entry.path), entry.line))
 
 
 def repeatedSentences(
@@ -1140,7 +1238,8 @@ def fieldComments(tree: ast.Module, comments: dict[int, tokenize.TokenInfo]) -> 
                 texts.append(comments[field.lineno].string.lstrip('#').strip())
             text = ' '.join(text for text in texts if text and not codeprose.PRAGMA.match(text))
             if text:
-                found.append(FieldComment(field.lineno, text, frozenset(lines)))
+                name = field.target.id if isinstance(field.target, ast.Name) else ''
+                found.append(FieldComment(field.lineno, node.name, name, text, frozenset(lines)))
     return found
 
 
@@ -1387,9 +1486,71 @@ class ShapedFunction:
 class FieldComment:
     # the line of the field
     line: int
+    # the class of the field
+    owner: str
+    name: str
     text: str
     # the lines of the field and of the comment
     lines: frozenset[int]
+
+
+@dataclass(frozen=True)
+class Candidate:
+    path: Path
+    line: int
+    text: str
+    # the code below the entry in the review list
+    context: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class Declaration:
+    line: int
+    # the first line of the declaration
+    declaration: str
+    detail: str
+    # the code that declarationContext() picks for the review list
+    context: tuple[str, ...]
+
+
+class FieldUseKind(Enum):
+    CALL = 'call'
+    PATTERN = 'pattern'
+    READ = 'read'
+
+
+@dataclass(frozen=True)
+class FieldUse:
+    place: Place
+    # the class of the call or the pattern, and None for an attribute read
+    owner: str | None
+    kind: FieldUseKind
+
+
+@dataclass(frozen=True)
+class UseIndex:
+    fields: dict[str, list[FieldUse]]
+    names: dict[str, list[Place]]
+    sources: dict[Path, list[str]]
+
+    def listFieldUses(self, name: str, owner: str, declared: Place) -> tuple[str, ...]:
+        """List up to CONTEXT_LINES uses of the field `name` of the class `owner`: the calls of the class first, then
+        the patterns of the class, then the attribute reads. A keyword of a call to another class isn't a use.
+        """
+        uses = [use for use in self.fields.get(name, []) if use.owner in {owner, None}]
+        # a value of a field is usually checked just above the call that builds the class
+        ranked = sorted(uses, key=lambda use: (list(FieldUseKind).index(use.kind), use.place))
+        places = [use.place for use in ranked if use.place != declared]
+        return self.formatPlaces(list(dict.fromkeys(places)))
+
+    def listNameUses(self, name: str, declared: Place) -> tuple[str, ...]:
+        return self.formatPlaces(sorted({place for place in self.names.get(name, []) if place != declared}))
+
+    def formatPlaces(self, places: list[Place]) -> tuple[str, ...]:
+        return tuple(
+            f'{place.path.name}:{place.line}: {self.sources[place.path][place.line - 1].strip()}'
+            for place in places[:CONTEXT_LINES]
+        )
 
 
 if __name__ == '__main__':

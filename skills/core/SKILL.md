@@ -16,10 +16,13 @@ this skill together with `nar:repo`, and run the `verify.py` of this skill:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code
-lines and comment words of each changed file against HEAD, or against merge-base(HEAD, REF) with
-`--since REF`, and the net LOC and net word count of the change. Put the net LOC and net word count
-in the report.
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the code
+lines and comment words of each changed file against the snapshot of the session, and the net LOC and net word count
+of the change. The snapshot is the files at the first load of a Narrative skill in the session. When the run has
+`--since REF`, a second line has the whole change since merge-base(HEAD, REF), such as the change of a PR. When the
+cleanup started in an earlier session, pass the commit of the start with `--cleanup-base`. Put the net LOC and net word
+count in the report.
+Pass each triage file of step 2 of **Cleaning up comments** with `--triage`. (R15-triage-form)
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section
 of `nar:<language>`.
@@ -30,6 +33,12 @@ of `nar:<language>`.
 4. Fix every finding and answer every list entry from that one run, then run `verify.py` once more.
 5. In the report, say how many entries of each list you checked, such as
    `checked 212 of 212 sentences`.
+
+**Before you follow a limit of a brief, state in capitals who you take the limit to come from.** (R15-brief-limits) A
+limit is a rule of the brief against part of the work, such as a ban on renames. Write the assumption where the user
+reads the assumption, at the moment of the decision and in the report:
+- `ASSUMPTION: THE BAN ON RENAMES IS THE USER'S, SO I LEAVE THE RENAMES OUT`
+- `ASSUMPTION: AN AGENT WROTE THE BAN ON RENAMES, SO I MAKE THE RENAMES`
 
 In these rules, a docstring is the doc comment of the language, such as a javadoc in Java, and a
 function is a function or a method. `nar:<language>` names the language skill of the file. For
@@ -148,14 +157,16 @@ changes. (J1-pr-base-comments)
   code. To test a Fence, name the simplification that a smart, experienced developer would make, and
   the defect that the simplification causes, such as a wrong result, a crash, a security hole, or a
   performance collapse. A
-  cosmetic difference doesn't count, and neither does adding a feature. Name the step the code takes
-  because of the fact. (R10-Q20, R10-Q42, R10-Q44, R10-Q45, R10-Q50, R10-Q53, R10-Q55,
-  R10-fence-consequence)
-  - `API returns 200 with an error body for a bad key` → `API returns 200 with an error body for
-    a bad key. Check the body too`
+  cosmetic difference doesn't count, and neither does adding a feature. Write what the change breaks, and name the
+  code that the change touches. Don't restate the code below the comment, and vary the form: a fixed form reads as a
+  template on each Fence. (R10-Q20, R10-Q42, R10-Q44, R10-Q45, R10-Q50, R10-Q53, R10-Q55, R10-fence-consequence,
+  R15-fence-breaks)
+  - `code can overflow` → `summing a year of invoice cents in int32 overflows`
+  - `migrate before load. load reads the account_id column` → `load() fails on a database written before 2025-04-03
+    unless migrate() runs first`
+  - `API returns 200 with an error body for a bad key. Check the body too` → `a check of the status alone passes a bad
+    key, because API returns 200 with an error body`
   - `constant-time comparison to avoid timing attacks`
-  - `deleting an item shifts later indices. Walk backwards`
-  - `migrate before load. load reads the account_id column`
   - `file can change between calls, so not cached` isn't a Fence. A cache is a feature, and the
     test of a Fence is about a simplification
 - **Decoding aid** is a line that a smart reader would need docs or a worked example to read. A
@@ -200,7 +211,11 @@ changes. (J1-pr-base-comments)
   number in a comment that is the value of a constant named in the comment, or of a constant just below
   (R12-no-constant-values)
 - alternatives never in the code (`rather than`, `instead of`), except in architecture discussion (R10-Q07, R10-rather-than)
-- risks far outside the task's scale, and decisions too inconsequential for a later reader to reconsider (R10-Q13, R10-rating)
+- risks far outside the task's scale, and decisions too inconsequential for a later reader to reconsider. A value
+  that only a hand edit or another program puts in the data, and that isn't in the documentation, is such a risk, as is
+  a defect without a cost to the user: `a hand-edited invoices.csv can have a negative amount` above the check of the
+  amount, when the program writes invoices.csv. The code that checks the value stays (R10-Q13, R10-rating,
+  R15-outside-value)
 - a future need that isn't in a document or a plan (R10-Q15)
 - reassurance that a weakness is fine, such as `deliberately` or `on purpose` (R10-candor, R10-Q20, `NAR014`)
 - guarantees about other modules or functions. Put a module's guarantee in the project's
@@ -216,11 +231,10 @@ changes. (J1-pr-base-comments)
   the contract obvious. (R10-return-contract, `NAR019`)
 
 **Depth:** in proportion to the idea's difficulty for the reader. `signed error` on a rolling
-mean, more on a novel method. When the reader needs the consequence or action as well as the
-fact, write a second sentence, as a block of full sentences. The example is under **Depth** in
-**Comments in <language>**, in the skill `nar:<language>`. A one-line comment stays one clause, or
-two short sentences. (R10-Q16, R10-seed-2, R10-depth-sentences, R10-depth-example,
-R10-period-join)
+mean, more on a novel method. When the reader needs a second fact, such as the consequence of the first fact, write
+a second sentence, as a block of full sentences. The example is under **Depth** in **Comments in <language>**, in the
+skill `nar:<language>`. A one-line comment stays one clause, or two short sentences. (R10-Q16, R10-seed-2,
+R10-depth-sentences, R10-depth-example, R10-period-join)
 
 **Sentence form:**
 - a one-line comment has a lowercase start, and doesn't end with a period. Several lines, and every docstring, are sentences. (R10-Q26, R10-Q35, R10-docstrings)
@@ -267,7 +281,7 @@ R10-period-join)
     for, or split the sentence: `QuotaLedger extends Store, and it caches every read` → `QuotaLedger extends Store, and Store caches reads`. `NAR022` flags this form (R11-pronoun-grammar)
   (R10-referent)
 - the concrete thing. A phrase such as `what the X does to the Y` is abstract: `Say what the fact requires of the code` →
-  `Name the step the code takes because of the fact` (R10-nominal-chain)
+  `Write what the change breaks` (R10-nominal-chain)
 - a claim is true in every case that reaches the claim. Otherwise, name the case in the sentence.
   List the paths that reach the sentence:
   - `an expired item is removed on lookup` → `an expired item is removed on lookup, or before any
@@ -389,12 +403,11 @@ R10-period-join)
   with a changed line. Line breaks of a blank comment line, a list item, a block tag, a sample, and
   strings under `matches:` stay as written. When `--no-fix` is given, `NAR125` flags each paragraph
   that the re-wrap would change. The re-wrap moves line breaks only, never words (R11-rewrap-fill)
-- a Fence is the fact the code depends on, then the step the code takes because of that fact:
-  `the vendor rounds tax per line. Round each line before the sum`. Write `X would`
-  only when X is an alternative the code does not use, such as a read of the whole file into
+- write `X would` in a Fence only when X is an alternative the code does not use, such as a read of the whole file into
   memory, when the code below the comment streams the file line by line. When the code under the
   comment does X, state the problem X is there for: `without the retry, the first request after
-  idle time fails` → `endpoint drops the first request after idle time. Retry once`. The
+  idle time fails` → `endpoint drops the first request after idle time`. The retry is the code below
+  the comment. The
   `X would` form in full is under **Fence** in **Comments in <language>**, in the skill
   `nar:<language>`. (R10-fence-form, R10-fence-fact, R10-fence-alternative)
 - a comment on one branch of a `match`, `switch` or `if` chain is about what only that branch does. A reason
@@ -507,21 +520,36 @@ under **Scope of a change** in `nar:repo`.
      enum, and no docstring
    - `credit_for: InvoiceId  # the invoice that this credit note was issued for` → `credits_invoice: InvoiceId`
 
-   When the fix of a defect changes what the program does, ask the user in the report, and make the fix only after the
-   user approves the fix.
-2. **Judge.** Read each comment that is left beside the code again. Keep a fact only when you can't state the fact in
-   code, and the fact passes a kind of **Comment kinds**. A true fact can still go.
+   When you can't tell from the code, the documentation or the tests which behaviour is right, ask the user in the
+   report, and leave the change out until the user decides. (R15-clear-behaviour) Make each other change, and list each
+   change of behaviour in the report.
+2. **Judge each fact in a triage file.** Before you change the wording of a comment, write one line for each fact of
+   each comment and docstring that is left. Write the lines in a file outside the repository. Separate the fields of a
+   line with a tab: the file and the line, `cut` or `keep`, the reason, and the fact. Pass each triage file to
+   `verify.py --cleanup` with `--triage`. (R15-triage-file, R15-triage-form)
+   - For a cut, name the place where a reader of the code gets the fact: the name of a function, a class or a field in
+     backticks, `the name`, `the type`, `the next lines`, a comment or a docstring at another place that you keep, or
+     `the language`. Or name the item of **Never** that the fact falls under. (R15-fact-elsewhere)
+     `amount_cents: int  # never negative`, where `parseCreditNote()` rejects a negative amount → the reason
+     `` `parseCreditNote()` rejects a negative amount ``.
+   - For a keep, start the reason with the kind that the fact passes: `Source`, `Fence`, `Decoding aid` or `Marker`
+     of **Comment kinds**, `ordering`, `unit`, `nullability`, `provenance`, `failure case`, `sample`, `outside
+     constraint` or `caller guarantee` of the docstring rules, `Raises`, or the `module summary` or the `usage example`
+     of NAR009.
+
+   Keep a fact only when you can't state the fact in code, and the fact passes a kind of **Comment kinds**. A true fact
+   can still go.
 3. **Reword.** Rewrite each comment that stays from the facts that passed step 2, by **Writing a comment**. A wording
    fix doesn't bring in a new fact or a qualifier.
 4. **Measure.** Run `verify.py --cleanup`. `verify.py` prints the code lines, the comment words and the docstring words
-   of each changed file against the base, and the net LOC and the net word count of the change.
+   of each changed file against the snapshot of the session, and the net LOC and the net word count of the change.
 5. **Report.** In the report, put the line of `--cleanup`, each code change, and each fix that waits for the user's
    approval. When you left a code change out because of the scope, write one sentence with the scope and the reason,
    and a bullet for each change left out: `This PR fixes only the late-fee bug, because the maintainers asked for small
    PRs, and these changes would make the billing module simpler:`
 
 **Read the net LOC as a question about the design of the change.** (R15-refactor-first, R15-net-loc) The net LOC is the
-change of the code lines against the base, and the net word count is the change of the comment words and the docstring
+change of the code lines against the snapshot of the session, and the net word count is the change of the comment words and the docstring
 words. The author of Narrative wrote: `in 95% of cases, if a major refactor leads to more LOC, something is seriously
 wrong`, and `a professional programmer often is responsible for negative lines of code (when they clean up ridiculous
 and inelegant code that previous teams added)`. The goal of a cleanup is code whose reviewers say `wow` for elegance and
@@ -542,6 +570,47 @@ over each file in the scope, and run the tests. Then you may split steps 2 to 5 
 list of files can't make a change outside the list:
 - `credit_for` → `credits_invoice` changes `invoices.py`, `credit_notes.py` and `export.py`
 - a `RefundError` split from `BillingError` changes the module of the errors and each `except BillingError`
+
+### Cleaning up a codebase
+
+**To clean up the comments of a whole codebase, hunt for refactors and build a check of behaviour before you change a
+comment.** (R15-codebase-cleanup)
+
+1. **Hunt.** Give two subagents with a fresh context the scope and the question of the author of Narrative: `[are
+   there] situations where comments are used as a mitigation measure to avoid doing a code refactor?` Each subagent
+   reads every file, and returns a ranked list of refactors with the files, the comments that each refactor makes
+   unnecessary, and the net LOC. Merge the two lists. Before the hunt, run `verify.py --cleanup` on the base, and give
+   each subagent review list 7 of the run, even when a check of the run fails.
+2. **Build a check of behaviour.** Before the first refactor, run each entry point of the program on a copy of real
+   data, at the base and after each batch of changes, and compare the outputs. In a billing program, run each report
+   command and each export on a copy of the invoice data. Each difference is a change you meant, or a defect.
+3. **Make the refactors of the list in one tree.** Write the merged list in the report, with each refactor made or left
+   out. Leave out a refactor only when you find a reason against the refactor during the work, and give the reason in
+   the report. A change of an output, such as an error message or a status code, isn't a reason. Make the refactor,
+   and list the change of behaviour. (R15-clear-behaviour)
+4. **Take step 1 of Cleaning up comments over the whole scope with one agent**, then split steps 2 to 5 across
+   subagents by file.
+5. **Judge each change that a subagent left out again.** Read each review list of the last `verify.py` run, and
+   measure with `--cleanup`.
+
+**Leave a change out for compatibility only when you can name the reader that the change breaks.**
+(R15-name-reader) A reader in the same repository, such as the script of a page or a data file of the project, changes
+in the same diff. A reader outside the change, such as stored data that only a fresh download can rebuild, or a client
+in another repository, keeps the form of the base:
+- `amt` → `amount_cents` in invoice.json changes the report page and the sample invoices of the repository too
+- the same rename leaves the key of the invoice archives on each customer's disk, which the program reads back
+
+**In a cleanup, cut dead code, and list each cut in the report.** (R15-dead-code) Dead code is a function, a class, a
+route, a field or a config key that nothing in the repository uses. A use is a call, a post to a route from a page or a
+script of the repository, an entry point, a call by name from a framework, or a lookup of a name at run time. A call
+from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside the
+repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
+repository can have a key that you cut, make the loader accept the key. Dead code that an open issue or a plan in the
+repository names is a question for the user. A cut of other dead code isn't a question (R15-clear-behaviour).
+- `refundLegacyInvoice()`, the `/refunds/legacy` route of the function, and `test_refund_legacy.py`, where a page or a
+  script of the repository doesn't post to the route → cut the three
+- `do_GET()` on a subclass of `BaseHTTPRequestHandler`, without a call in the repository → keep: a call by name from
+  `http.server` is a use
 ### Prose review
 
 **Fix every finding of `verify.py` first. Then open the file of review lists named on the last

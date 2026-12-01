@@ -35,22 +35,22 @@ account_id = row['account_id'] if 'account_id' in row.keys() else None
 
 ### Fence
 
-- `# bool subclasses Python int` → `# bool subclasses Python int. Reject it too`
-- `# isdigit() admits non-ASCII digits such as '²'. Check isascii() too`
+- `# bool subclasses Python int. Reject it too` → `# isinstance(value, int) accepts True and False`
+- `# isdigit() admits non-ASCII digits such as '²'. Check isascii() too` →
+  `# isdigit() alone admits non-ASCII digits such as '²'`
 - the `X would` form in full:
   ```python
-  # Here read_bytes() is used. The alternative, read_text(), would turn \r\n and \r into \n, even inside a quoted CSV
-  # field.
+  # read_text() would turn \r\n and \r into \n, even inside a quoted CSV field
   csv_bytes = csv_path.read_bytes()
   ```
 
-(R10-fence-form, R10-fence-fact, R10-fence-alternative)
+(R10-fence-form, R10-fence-fact, R10-fence-alternative, R15-fence-breaks)
 
 ### Depth
 
 ```python
-# The vendor API returns at most 100 rows per page, and doesn't return a total count. Keep requesting until a page comes
-# back short.
+# The vendor API returns at most 100 rows per page, and doesn't return a total count. After a full last page, the next
+# request returns an empty page.
 while len(page := fetchPage(cursor)) == PAGE_SIZE:
 ```
 
