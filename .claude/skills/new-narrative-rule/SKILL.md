@@ -17,8 +17,9 @@ description: Add or change a rule in the Narrative skill, tested on fresh agents
    each output (**Scoring**). These scores are the baseline.
 3. **Design the rule, and get the user's acceptance.** Show the rule text and the before and after
    for the dataset, then ask. The rule fixes narrative output. The text before narrative is only
-   the baseline.
-   De-poison each draft by step 5 before you show the draft.
+   the baseline. Write the proposal as a page by the skill `nar:proposal`: load the skill, run the `verify.py` of
+   `nar:page` on the page, and read the page against the checklist of `nar:page` and each rule of `nar:proposal`.
+   Before you show a draft, take the **Failure check** on the draft, then de-poison the draft by step 5.
 4. **Generalize the rule.** Rewrite each example in another domain, so the examples aren't from the
    dataset. An agent copies the example of a rule word for word. Make the fix of each example the
    fix you want most often, such as a cut before a rewrite, and make the text after the arrow pass
@@ -46,6 +47,28 @@ description: Add or change a rule in the Narrative skill, tested on fresh agents
 8. **After approval, add the rule to `skill/`, then de-poison the skill.** Run the full
    self-consistency pass. Some older examples are usually wrong under a new rule. Put each
    conflicting example to the user before changing the example.
+
+## Failure check
+
+Take this check on each draft of a rule before the user sees the draft, even when the user doesn't ask for the check.
+In the report, give each failure that you found and the fix.
+
+1. **Goodhart's law.** For each size or count in the draft, such as `shortest`, `fewer`, the net LOC or a word count,
+   name the cheapest change with which an agent follows the draft. When that change makes the output worse, write the
+   goal as a property of the content: `Take the shortest fix` → an agent cuts the clause of a fact that the judge step
+   kept → `Keep each fact that the judge step kept`.
+2. **Murphyjitsu.** Imagine that the next run failed because an agent followed the draft word for word, and name each
+   way the run failed:
+   - The example has the fault of the rule, and an agent copies the example. When a rule against comments on the edge
+     cases of a function has an example that adds a path to a comment, an agent adds paths.
+   - A sentence breaks another rule of the skill. List the id of each rule that the draft touches, and read each
+     sentence of the draft against each listed rule: `A sentence that passes stays word for word` breaks
+     `R11-rewrite-from-code`.
+   - A branch of the draft can't happen. A step that cuts a claim after an earlier step kept each claim doesn't do
+     anything.
+3. **The source of each sentence.** A sentence from the brief of one task is written for the limits of the task, such
+   as a pass that only edits comments. Rewrite the sentence for each case that loads the skill, or leave the sentence
+   out.
 
 ## Scoring
 
