@@ -52,6 +52,10 @@ LINK = re.compile(r'\[([^\]]*)\]\([^)]*\)')
 # matches:
 # `**bold**` and `__bold__`, whose markers the parser reads as words
 EMPHASIS = re.compile(r'\*\*|__')
+# matches:
+# the `*` of `*added*`, `<ins>` and `</ins>` around added words, and the `~~` of `~~deleted~~`. EMPHASIS runs
+# first, so a `*` here is a single `*`
+CHANGE_MARK = re.compile(r'</?(?:ins|del|u|s)>|~~|\*')
 # elements whose text is not prose
 SKIPPED_ELEMENTS = frozenset({'pre', 'script', 'style', 'template', 'head', 'noscript'})
 # elements that sit inside a sentence. Every other element ends one passage and starts the next
@@ -160,7 +164,7 @@ def frontMatterEnd(lines: list[str]) -> int:
 
 
 def inlineText(markdown: str) -> str:
-    return EMPHASIS.sub('', LINK.sub(r'\1', IMAGE.sub('', markdown))).strip()
+    return CHANGE_MARK.sub('', EMPHASIS.sub('', LINK.sub(r'\1', IMAGE.sub('', markdown)))).strip()
 
 
 def htmlPassages(html: str) -> list[Passage]:

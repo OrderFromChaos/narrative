@@ -1,8 +1,8 @@
 ## Diagrams
 
 **Draw an arrow for a message or a flow only.** (R13-arrow) Write a state or a condition as a note.
-An arrow labelled `no orders while the shop is closed` → a note `The till can't take an order while
-the shop is closed`.
+An arrow labelled `no orders while the shop is closed` → a note `The till takes orders only while the
+shop is open`.
 
 **Make the sender and the receiver of each arrow clear.** (R13-arrow-owner) Give each receiver
 column a colour, repeat the header in a long sequence diagram, and draw the head office as a central

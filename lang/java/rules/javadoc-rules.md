@@ -32,8 +32,7 @@ not earn its place.** (R9-09)
 **Cut a sentence when any of these is true:**
 
 - **It is visible in the file.** `final` is on the line above. `@Nullable` is in the signature.
-- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't ship.** Negate the
-  sentence and read it back. **Assume the reader expects competent code, and document only the
+- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't ship.** Negate the sentence, and check whether the negation is a bug, an absurdity, or code that a developer wouldn't ship. **Assume the reader expects competent code, and document only the
   departures.**
 - **It is a language feature, explained.**
 - **It goes stale and the tools don't check it**, unless it is a sample you accept that cost for.

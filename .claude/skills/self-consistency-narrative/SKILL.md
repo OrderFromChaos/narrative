@@ -45,7 +45,7 @@ cp lang/python/tools/pyproject-snippet.toml S/pyproject.toml
 cd S && PATH=<repo>/.lintenv/bin:$PATH <repo>/.lintenv/bin/python <repo>/skills/python/verify.py --venv <repo>/.lintenv <repo>/core/tools/*.py <repo>/lang/python/tools/*.py <repo>/build_skills.py
 ```
 
-All 7 checks must pass. Read the comment and docstring list `verify.py` prints, and the scripts' error messages and `--help` text, through the steps of **Prose review** under **Procedures**.
+All checks must pass. Read the comment and docstring list `verify.py` prints, and the scripts' error messages and `--help` text, through the steps of **Prose review** under **Procedures**.
 
 ```bash
 .lintenv/bin/python skills/python/agentverbs.py --score benchmark/round10/agentverb/gold.tsv

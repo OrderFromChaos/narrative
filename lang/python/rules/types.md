@@ -14,7 +14,7 @@
 
 - **Money is exact.** Parse an amount with `Decimal(raw)` from the string, never through `float`.
   `Decimal(0.1)` keeps the float's error. Round once, with the mode explicit:
-  `cents = int((Decimal(raw) * 100).to_integral_value(ROUND_HALF_UP))`. When the mode isn't explicit,
+  `cents = int((Decimal(raw) * 100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit,
   `Decimal` rounds half to even. A computation that yields fractions of a cent, such as
   rate × minutes × multiplier, stays in `Decimal`, integers, or `Fraction` until that one rounding.
   Store and serialise integer cents, named `…_cents`. `json` and `sqlite3` reject a `Decimal`.

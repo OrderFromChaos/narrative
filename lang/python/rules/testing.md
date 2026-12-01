@@ -18,10 +18,10 @@
   module scope makes the program raise `ModuleNotFoundError` before the program reaches `main()` on
   any machine without the test library.
 
-  Where a single file is required, put the tests behind `### tests` before the
+  Where a single file is required, put tests behind `### tests` before the
   `### vocabulary` divider and import hypothesis lazily.
 
 - **No test only because a bug was fixed.** Write a regression test when the code under test is
   likely to break the same way again, or when the test checks an invariant of the program. Write the
-  case and the expected result in the name and the docstring of the test. Use the present tense.
+  case and expected result in the name and docstring of the test. Use the present tense.
   (R12-no-changelog-tests)

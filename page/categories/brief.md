@@ -4,29 +4,27 @@ A brief is a findings page on an investigation in progress, such as a root-cause
 with the people who work on the problem and kept current. Examples are `Route 12 Delays`, `Depot
 Logs` and `Collapsed Sourdough`.
 
-**Keep the page current.** (R13-brief-current) Update the page in the same session as the data
-arrives. Delete superseded text, finished plans, stale counts and answered questions when you add
-new text.
+**Keep the page current.** (R13-brief-current) Update the page in the same session as data arrives.
+Delete superseded text, finished plans, stale counts and answered questions when you add new text.
 
 **Give each claim a status, and change the status with the data.** (R13-brief-status) Use confirmed,
 strong evidence or hypothesis. Raise or lower a status as data arrives. Don't leave `inferred` or
 `working assumption` on a fact confirmed by data in hand. Before you label a claim, check the data
 already collected, such as exports, logs and photos.
 
-**Describe the data sources before the data.** (R13-brief-sources) Give each source in a line, with
-how far to trust the source. A timetable from another city's bus operator is a plausible guess, and
+**Describe data sources before the data.** (R13-brief-sources) Give each source in a line, with how
+far to trust the source. A timetable from another city's bus operator is a plausible guess, and
 isn't a fact.
 
 **Open with the title and an executive summary** (**Structure** in `nar:page`), and leave out a
 digest of the sections. (R13-brief-summary)
 
-**State a fact on one page, and link to that page from the other pages.** (R13-brief-one-page) The
-GPS charts, route maps and fault codes are on the depot logs page. The brief has the conclusions
-and links to the depot logs page.
+**State a fact on one page, and link to that page from other pages.** (R13-brief-one-page) GPS
+charts, route maps and fault codes are on the depot logs page. The brief has the conclusions and
+links to the depot logs page.
 
-**List the next investigation steps, and record what the user ruled out.** (R13-brief-next) Don't
-reopen a ruled-out question. `A driver change doesn't fix the Monday delay` ends that line of
-inquiry.
+**List the next investigation steps, and record what the user ruled out.** (R13-brief-next) Leave a
+ruled-out question closed. `Monday delays persist after a driver change` ends that line of inquiry.
 
 **Put the runs of an investigation in one test-plan table.** (R13-test-plan) Give the table a row
 for each planned or finished run, and a column for each condition the runs vary. Write yes or no in

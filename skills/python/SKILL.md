@@ -3,8 +3,9 @@ name: python
 description: Write or review Python in the Narrative house style, with mixedCase functions, main() first with types last, parse-at-the-boundary dataclasses, no ORM that re-validates what the database checks, explicit global on mutation, exhaustive match without a fallback arm, and a verified ruff/pylint/mypy toolchain. Covers multi-module architecture too. Which module may import which, when one file becomes several, what goes in a package __init__.py, where a shared type belongs, and when to take or contain a third-party dependency. Use for any Python written in or for this codebase, when planning a change, when laying out modules or packages, and when reviewing a diff against this style. Always load nar:core with this skill: nar:core has the rules for comments, docstrings and error messages.
 ---
 **Before you write or review anything, load the skills `nar:core` and `nar:repo` with the Skill
-tool**, unless they are loaded already. `nar:core` has the rules for comments, docstrings, error messages,
-and pages, and the steps of **Writing a comment** and **Prose review** that **Procedures** names.
+tool**, unless they are loaded already. `nar:core` has rules for comments, docstrings, error
+messages, and pages, and the steps of **Writing a comment** and **Prose review** that **Procedures**
+names.
 `nar:repo` has the scope of a change in a code repository.
 
 
@@ -23,23 +24,23 @@ Second principle, for representation choices: **prefer what the type checker and
 even when a looser form is more flexible. State in a `dict[str, Any]` passes `mypy --strict` only
 with a `cast()` or a key lookup at every use. Typed attributes pass with neither. (R3-P2-rank)
 
-**Take these steps in order.** (R11-steps-summary) The details are in **Procedures**, the last section.
+**Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section.
 1. Load `nar:core` and this skill before you plan a change, not only before you edit.
 2. Make a batch of edits, then run `verify.py` once for the batch.
-3. Read the findings and the review lists of that run. Do not filter the output with `grep`, `head`, or
-   `tail`.
+3. Open the output and review lists of that run in full. Do not filter the output with `grep`,
+   `head`, or `tail`.
 4. Fix every finding and answer every list entry from that one run, then run `verify.py` once more.
-5. In the report, say how many entries of each list you read, such as `read 212 of 212 sentences`.
+5. In the report, say how many entries of each list you checked, such as `checked 212 of 212 sentences`.
 
 **This document applies to every file, however many there are.** Naming, layout, types, errors, and
 docstrings apply to each module of a package exactly as they apply to a single-file program.
 
 `architecture.md` adds what happens **between** files: which module may import which, where a shared
 type belongs, when one file becomes several, and which modules may import a third-party dependency.
-Read it when the program spans more than one module or imports a third-party package. Skip it for a
-single-file program, where `architecture.md` doesn't apply.
+Open `architecture.md` when the program spans more than one module or imports a third-party
+package. Skip it for a single-file program, where `architecture.md` doesn't apply.
 
-The reason for each rule is in the rule's text, so read the text and not the id after the rule. The
+The reason for each rule is in the rule's text, so follow the text and not the id after the rule. The
 ids are provenance. They resolve in `benchmark/decisions.jsonl` in the source repository,
 `github.com/OrderFromChaos/narrative`. That repository does not ship with the skill. **A rule
 without an id or a linter behind the rule does not belong here.**
@@ -67,14 +68,14 @@ def main() -> int:                   # FIRST. A reader starts here
     ...
 
 
-def stepOne(...) -> ...:             # the workflow functions follow, in first-call order
+def stepOne(...) -> ...:             # workflow functions follow, in first-call order
 def stepTwo(...) -> ...:
 def leafHelper(...) -> ...:
 
 
 ### vocabulary #########################################################################
 
-ScanId = NewType('ScanId', int)      # the types go LAST, after the high-level design
+ScanId = NewType('ScanId', int)      # types go LAST, after the high-level design
 class Outcome(Enum): ...
 class ConfigError(RuntimeError): ...
 @dataclass(frozen=True)
@@ -92,8 +93,8 @@ class ScanHeader: ...
   legal in `### vocabulary` immediately after that Enum, and that is the constant's only legal
   module-level position. Do not contort around it. (R4-03)
 
-- Order constants by concern. Constants a dev would look for at the same moment go together. All the `_S`
-  durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
+- Order constants by concern. Constants a dev would look for at the same moment go together. All
+  `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
   correlates, and concern decides. No blank lines inside the block. (R3a-16, R3a-15)
 
 - 120 columns. Absolute imports only. Single quotes, and double quotes for docstrings and multiline strings.
@@ -102,7 +103,7 @@ class ScanHeader: ...
   only meaning here. Short guards written as a group stay grouped, and two adjacent two-line
   `if ...: raise` checks belong together. No blank line after a docstring. (R3a-01)
 
-  **`verify.py` doesn't check the blank lines.**
+  **`verify.py` doesn't check blank lines.**
   Place a blank line by these five rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
   - **don't put a blank line in a body of 8 lines or under**
@@ -256,7 +257,7 @@ stay at module level. (R3a-12)
 
 - **Money is exact.** Parse an amount with `Decimal(raw)` from the string, never through `float`.
   `Decimal(0.1)` keeps the float's error. Round once, with the mode explicit:
-  `cents = int((Decimal(raw) * 100).to_integral_value(ROUND_HALF_UP))`. When the mode isn't explicit,
+  `cents = int((Decimal(raw) * 100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit,
   `Decimal` rounds half to even. A computation that yields fractions of a cent, such as
   rate × minutes × multiplier, stays in `Decimal`, integers, or `Fraction` until that one rounding.
   Store and serialise integer cents, named `…_cents`. `json` and `sqlite3` reject a `Decimal`.
@@ -403,11 +404,12 @@ exhaustive `match`. (R4-03, R7-E07-floor)
 - Handle each failure mode narrowly and separately. Never one `try` around the whole operation with
   a tuple of unrelated exception types. (Q19)
 
-- **Related means the handling is the same.** A shared base class doesn't make two failures related. Where two failures
-  produce one outcome, one `except (A, B)` arm is correct and two identical arms are the
-  rote diffing banned by the top principle. But check the premise first. Two arms that look
-  identical usually should not be. A timeout and an unreachable host are different facts and deserve
-  different words, and writing the same string twice is how that gets lost. (R8-D24-resolved)
+- **Related means the handling is the same.** A shared base class doesn't make two failures
+  related. Where two failures produce one outcome, one `except (A, B)` arm is correct and two
+  identical arms are the rote diffing banned by the top principle. But check the premise first. Two
+  arms that look identical usually should differ. A timeout and an unreachable host are different
+  facts and deserve different words, and writing the same string twice is how that gets lost.
+  (R8-D24-resolved)
 
 - `raise NewError(...) from exc`, **and** log it. Both. (Q21)
 
@@ -474,7 +476,7 @@ In a program, configure logging once, in `main()`, and don't add a NullHandler. 
 R8-D23-resolved)
 
 - **A service, or any program whose logs are collected, logs JSONL.** Always import JSONL logging from a
-  shared module. Don't vendor the JSONL logging.
+  shared module. Don't vendor JSONL logging.
 
 - **A single-file tool run by hand uses the short field formatter below.**
 
@@ -507,7 +509,7 @@ Most explicit first:
 1. **A config file tracked in the repo**, parsed into a frozen dataclass. This is the default for
    any deployment setting. Infrastructure becomes code-defined and diffable. (R3a-02)
 
-2. **CLI arguments** for the inputs of a batch tool invoked by hand. `argparse`.
+2. **CLI arguments** for inputs of a batch tool invoked by hand. `argparse`.
 
 3. **Environment** for secrets and DB URLs, via `python-decouple`. Don't read `os.environ` directly. (R2-06)
 
@@ -537,33 +539,33 @@ asyncio is the default for I/O-bound work. (R2-04)
   module scope makes the program raise `ModuleNotFoundError` before the program reaches `main()` on
   any machine without the test library.
 
-  Where a single file is required, put the tests behind `### tests` before the
+  Where a single file is required, put tests behind `### tests` before the
   `### vocabulary` divider and import hypothesis lazily.
 
 - **No test only because a bug was fixed.** Write a regression test when the code under test is
   likely to break the same way again, or when the test checks an invariant of the program. Write the
-  case and the expected result in the name and the docstring of the test. Use the present tense.
+  case and expected result in the name and docstring of the test. Use the present tense.
   (R12-no-changelog-tests)
-## The module docstring
+## Module docstring
 
 **Every module opens with a docstring. Anything runnable has a usage example.** A reader meets the
 docstring first, before `main()`, so the docstring is about what the program is *for*. How the program works
 is in the code.
 (R5-02, NAR009)
 
-**Write for a professional developer who has the file open.** That reader knows the language and the
+**Write for a professional developer who has the file open.** That reader knows the language and
 vocabulary of the trade, so `API`, `idempotent` and `tuple` are the right words and a plain-English
 circumlocution around them is worse. One idea per sentence. **One word for one thing, and the word
 is the identifier the code uses.** When a docstring has `unassigned` and the code has
 `unattributed`, a reader greps for something that is not there. (R9-09)
 
-The prose rules for comments and docstrings are in **Comments**.
+Prose rules for comments and docstrings are in **Comments**.
 
 ```python
 """Load a CSV file into a SQLite table.
 
 Each column is typed from its values as INTEGER, REAL or TEXT. A row that does not fit the
-inferred types is skipped and reported. The program does not modify an existing table.
+inferred types is skipped and reported. The program leaves an existing table unchanged.
 
 Usage:
     $ python3 load_csv.py readings.csv readings.db measurements
@@ -572,7 +574,7 @@ Usage:
 Exit codes:
     0  every row loaded
     1  one or more rows skipped
-    2  the file, the database or the arguments were unusable
+    2  the file, database or arguments were unusable
 """
 ```
 
@@ -581,7 +583,7 @@ Required:
 - what it does
 - an example invocation per meaningful mode
 - exit codes when there are more than two
-- the shape of input and output where the shape is not obvious from the arguments
+- shape of input and output where the shape is not obvious from the arguments
 
 `NAR009` enforces the docstring. For a module with a `__main__` block, `NAR009` also enforces the
 example.
@@ -605,9 +607,9 @@ outcome, and no repeats. The reader needs each shape the module can emit, once.
 **A sample goes stale, and `verify.py` doesn't check the sample.** Keep it small, and re-paste the sample when
 the output changes.
 
-**Expect it to cost lines.** The sample is there for exactness. A reader learns
-the column order, the units and the alignment from three rows of a table and cannot learn them from
-a sentence about the table having columns.
+**Expect it to cost lines.** The sample is there for exactness. A reader learns the column order,
+units and alignment from three rows of a table and cannot learn them from a sentence about the table
+having columns.
 
 ```python
 """Format the result of a reconciliation as a table for a terminal.
@@ -671,12 +673,13 @@ def readRateTable(self) -> RateTable:
 
 - **It is visible in the file.** `frozen=True` is on the line above. `| None` is in the signature.
   A reader who has the file open does not need either restated.
-- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't ship.** Negate the
-  sentence and read it back. `the field is never set to a value missing from the file` negates to a bug.
-  `An empty line doesn't have a value` negates to an absurdity. `Other files are skipped, so the quota file
-  can share the directory` negates to a scanner that dies on a stray file. A developer wouldn't ship that scanner.
-  All three are free sentences and all three go. **Assume the reader expects competent code, and
-  document only the departures.**
+- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't
+  ship.** Negate the sentence, and check whether the negation is a bug, an absurdity, or code that a
+  developer wouldn't ship. `the field is never set to a value missing from the file` negates to a
+  bug. `An empty line doesn't have a value` negates to an absurdity. `Other files are skipped, so
+  the quota file can share the directory` negates to a scanner that dies on a stray file. A
+  developer wouldn't ship that scanner. All three are free sentences and all three go. **Assume the
+  reader expects competent code, and document only the departures.**
 - **It is a language feature, explained.** `Such a field can be None` repeats what optional means.
 - **It goes stale and the tools don't check it**, unless it is a sample you accept that cost for.
 
@@ -685,7 +688,7 @@ def readRateTable(self) -> RateTable:
 - **Name the property, do not explain it.** `Rows are keyed on team, total and quota, so runs are
   idempotent` replaces three sentences about idempotence.
 - **State an ordering as its sort key.** In prose, a multi-level sort is ambiguous between one
-  composite key and two separate sorts. `Teams sort by (-over, -used, team). The paths inside a team
+  composite key and two separate sorts. `Teams sort by (-over, -used, team). Paths inside a team
   sort by (-size, path)` settles that, and the tie-break on `team` is visibly ascending while the
   numbers run descending. In prose, the same information is longer than the key.
 - **In the summary line, use the real name of what the code produces.** `Read the quota file, and
@@ -709,12 +712,12 @@ def readRateTable(self) -> RateTable:
 
 - **A function gets a docstring when a reader can't learn from the name of the function and the comments of the body
   what the function does.** Answer one question for each entry of the `NAR116` review list of `verify.py`:
-  - a function without a docstring: can a reader learn from the name of the function and the comments of the body what
-    the function does? If not, write a docstring.
-  - a docstring or a comment on a class, a function, a module constant, or a class field: what does a reader learn from
-    the docstring or the comment, and not from the name and the code? When a rename or a type can say the same, make
-    the change and cut the docstring or the comment. If the reader doesn't learn more, cut the docstring or the
-    comment.
+  - a function without a docstring: can a reader learn what the function does from the function name
+    and the comments of the body? If not, write a docstring.
+  - a docstring or a comment on a class, a function, a module constant, or a class field: what does
+    a reader learn from the docstring or comment, and not from the name and code? When you can put the
+    same fact in a name or a type, make the change and cut the docstring or comment. If the reader doesn't
+    learn more, cut the docstring or comment.
   (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
 
 - **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
@@ -728,8 +731,8 @@ def readRateTable(self) -> RateTable:
   way: `manifest: Where the text came from, for the rejection message.` Do not write
   `path: The file to read.`
 
-  A section that duplicates the module docstring is worse than an absent one. When the exit codes
-  are already in the module docstring, leave them out of the docstring of `main()`.
+  A section that duplicates the module docstring is worse than an absent one. When exit codes are
+  already in the module docstring, leave them out of the docstring of `main()`.
 
 - Don't write a fact in a docstring that the code doesn't do, or a consequence that an earlier
   sentence already implies. (Q05)
@@ -738,7 +741,7 @@ def readRateTable(self) -> RateTable:
   be the only place something happens, and do not count callers. `only this module imports
   sqlite3` and `this is the one place that builds it` are claims that the tools don't check,
   and that the next commit can make false. Name another module only where a reader of *this* file needs
-  the name in order to use this file. (R9-02)
+  the name to use this file. (R9-02)
 
 - Where semantics vary by implementation (file moves, copies, path manipulation), **show a
   concrete before/after example** in place of prose. (R3a-11)
@@ -750,8 +753,8 @@ for the rule.
 
 ### Library facts
 
-For a fact about the Python standard library, read the source or the Python documentation and check
-the fact. (R11-rewrite-from-code)
+Check a fact about the Python standard library against the source or the Python documentation.
+(R11-rewrite-from-code)
 
 ### Source facts
 
@@ -819,7 +822,7 @@ in **Data at boundaries**. (R11-findings)
 
 ### Pages
 
-`agentverbs.py` is the seventh check of `verify.py`. Name each page to `verify.py`:
+`verify.py` runs `agentverbs.py` as the last check. Name each page to `verify.py`:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/verify.py" README.md docs/report.html
@@ -855,7 +858,7 @@ uv pip install --python $env:LOCALAPPDATA\narrative\lintenv\Scripts\python.exe -
 When an update of the skill changes `requirements-lock.txt`, run the `uv pip install` line again.
 `install.sh` and a plugin update copy the new lock file but don't install a package.
 `verify.py` uses this venv by default, and when the venv is missing `verify.py` prints these two
-commands for the current machine. Pass `--venv` for a venv at another path. On Windows, run the
+commands for the current machine. Pass `--venv` for a venv at another path. On Windows, run
 scripts with `py` or `python` wherever `python3` appears in this document.
 
 Once per project, merge `pyproject-snippet.toml` into the project's `pyproject.toml`, or copy
@@ -865,7 +868,7 @@ exits 2.
 
 ### Verify
 
-Run `verify.py`. Do not call the tools by hand.
+Run `verify.py`. Do not call tools by hand.
 
 ```
 python3 "${CLAUDE_SKILL_DIR}/verify.py" .
@@ -875,9 +878,9 @@ python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 Pass `verify.py` any path. Every Python file below that path is checked. Run `verify.py` from the
 project root, because the default `--config` is `./pyproject.toml`. `verify.py` rewrites files with
 `checks.py --rewrap`, `ruff check --fix`, and `ruff format`, unless you pass `--no-fix`. For each
-tool that fails, `verify.py` prints that tool's output. `--cache-dir DIR` puts
-`.narrative_cache` in DIR, such as a directory outside a checkout that the agent may not write. A path of `-` is a
-page read from stdin, such as a draft that is not in a file yet.
+tool that fails, `verify.py` prints that tool's output. `--cache-dir DIR` puts `.narrative_cache`
+in DIR, such as a directory outside a checkout that the agent may not write. A path of `-` is a
+page read from stdin, such as an unsaved draft.
 
 **To check only what changed, pass `--since` with the commit before your edits**, in any repository: `--since HEAD`
 for uncommitted edits, or `--since main` on a branch. In a repository with no commits, name the changed files as
@@ -889,11 +892,12 @@ some of these rules, and a finding on a line the diff does not touch is not the 
 the lines that the diff against `merge-base(HEAD, base)` adds or changes are reported, and every
 line of an untracked file. A finding on a `def` or `class` line counts for every line of the
 definition, and a finding in a comment or docstring counts for every line of the passage. When
-`--since` is given, `verify.py` applies a fix of `ruff check` only when the fix edits a changed line, and
-`ruff format` formats only the changed lines. When the project's `pyproject.toml` is not a Narrative
-config, pass `--config` with a copy of `pyproject-snippet.toml` named `pyproject.toml`, outside the
-project. List each finding that was already on the base branch under `upstream findings kept`, and ask the user once
-whether to fix those findings. (R11-upstream-ask) (R11-since, R11-same-workflow)
+`--since` is given, `verify.py` applies a fix of `ruff check` only when the fix edits a changed
+line, and `ruff format` formats only changed lines. When the project's `pyproject.toml` is not a
+Narrative config, pass `--config` with a copy of `pyproject-snippet.toml` named `pyproject.toml`,
+outside the project. List each finding that was already on the base branch under
+`upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
+(R11-since, R11-same-workflow)
 
 **For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines, the comment
 words and the docstring words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`,
@@ -928,19 +932,19 @@ review**:
   body with the shape of another body, with the names, strings and numbers left out: the refactor candidates of step 1
   of **Cleaning up comments** in `nar:core` (R15-refactor-first)
 
-The file and the number of entries in each list are on the last line of the output. When `--since` is given, the lists cover only the changed lines of the code
-and the pages. Otherwise each list stops after 1000 entries, with the command for the next 1000.
-`verify.py` keeps the spaCy results of each comment in `.narrative_cache/` in the current
-directory, so a run after a small change parses only the changed comments. (R11-lists-on-failure,
-R11-page-inventory, R11-list-pages, R11-prose-cache)
+The file and number of entries in each list are on the last line of the output. When `--since` is
+given, the lists cover only changed lines of code and pages. Otherwise each list stops after 1000
+entries, with the command for the next 1000. `verify.py` keeps spaCy results of each comment in
+`.narrative_cache/` in the current directory, so a run after a small change parses only changed
+comments. (R11-lists-on-failure, R11-page-inventory, R11-list-pages, R11-prose-cache)
 
 | exit | meaning |
 |---|---|
 | 0 | every tool passed |
 | 1 | at least one tool had a finding |
-| 2 | the toolchain or the config is missing, so `verify.py` didn't check a file, or the review lists could not be written |
+| 2 | toolchain or config is missing, so `verify.py` didn't check a file, or review lists could not be written |
 
 The job of each layer, and the tool defaults that break rules of this skill, are in `tooling.md`. For
 example, `ruff check --fix` collapses blank lines after imports, and the `SIM114` fix merges branches
-and loses type narrowing. Read `tooling.md` before you change config.
+and loses type narrowing. Open `tooling.md` before you change config.
 

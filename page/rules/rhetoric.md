@@ -7,8 +7,8 @@ that is left as the sentence.
 a reader didn't think X. Write Y. `NAR024` flags `X, not Y` and `not merely`, and this rule covers
 the other forms too. When a reader is likely to assume X, write the fact about X in a separate
 sentence, with the reason X is wrong.
-- `The oven isn't the bottleneck, the proofing is` → `The oven waits on the proofing. Each tray is
-  proofed before the oven is free.`
+- `Ovens aren't the bottleneck, proofing is` → `Ovens wait on proofing. Each tray is proofed before
+  an oven is free.`
 
 **Leave out a setup question before an answer.** (R13-question-setup) `The result?`, `Why does this
 matter?` and `The catch?` are such questions. Write the answer. A question belongs on a page only as

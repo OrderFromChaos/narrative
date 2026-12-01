@@ -57,7 +57,7 @@ PRAGMA = re.compile(
 # `==========`
 DIVIDER = re.compile(r'^[-=#~*/]{4,}$')
 # a text block, a string or character literal, a // comment, or a /* comment. The literals are matched so that a // or
-# /* inside one is not read as a comment
+# /* inside one isn't parsed as a comment
 # matches:
 # `"""` then a text block then `"""`
 # `"a // b"`

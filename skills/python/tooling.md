@@ -19,12 +19,12 @@ requires, and spaCy with spaCy's `en_core_web_md` model for `agentverbs.py`.
 |---|---|
 | `ruff format` | all whitespace, line breaking, quote normalisation |
 | `ruff check` | imports, annotations presence, bugbear, quotes, banned APIs, bare except |
-| `pylint` (naming only) | `mixedCase` functions. **The other linters can't require this** |
+| `pylint` (naming only) | `mixedCase` functions. **Other linters can't require this** |
 | `mypy --strict` | type correctness |
-| `checks.py` | the residual rules no tool implements. It uses only the standard library, so it runs alone with any `python3` at 3.11 or later: `python3 checks.py src/ --select NAR001`. `checks.py --summaries` and `--refactor-candidates` print the sixth and the seventh review list |
+| `checks.py` | residual rules no tool implements. It uses only the standard library, so it runs alone with any `python3` at 3.11 or later: `python3 checks.py src/ --select NAR001`. `checks.py --summaries` and `--refactor-candidates` print the sixth and seventh review lists |
 | `agentverbs.py` | `NAR017`, an agent verb on a subject that cannot act, `NAR020`, a clause with no subject before `, so`, `NAR021`, a clause joined by `as` or `, where`, and `NAR022`, `it` or `its` after two or more singular nouns in one sentence, from a spaCy parse. `agentverbs.py --review` and `--pronouns` print a review list instead |
-| `prose.py` | the passages of a Markdown, HTML, or plain text file, for `checks.py` and `agentverbs.py` |
-| `rewrap.py` | the re-wrap of every language: the paragraphs of a comment or docstring, filled up to column 120. `checks.py --rewrap` runs it, and `NAR125` flags a paragraph that the re-wrap would change |
+| `prose.py` | passages of a Markdown, HTML, or plain text file, for `checks.py` and `agentverbs.py` |
+| `rewrap.py` | re-wrap of every language: paragraphs of a comment or docstring, filled up to column 120. `checks.py --rewrap` runs it, and `NAR125` flags a paragraph that the re-wrap would change |
 | `verify.py` | running all of the above correctly, with the toolchain and config guards |
 
 Run order matters: `checks.py --rewrap`, `ruff check --fix`, then `ruff format`, then `pylint`,
@@ -35,11 +35,11 @@ A Markdown, HTML or plain text file named to `verify.py` gets the wording checks
 `agentverbs.py` only. A directory expands to its Python files. In a page, `<!-- noqa: NAR017 -->`
 silences a code on the same line.
 
-## The config
+## Config
 
-**`pyproject-snippet.toml` is the config. Read the file rather than this section for the settings
-themselves**, because a second copy of them drifts. Below is *why* each non-obvious
-setting is there.
+**`pyproject-snippet.toml` is the config. Open the file rather than this section for the settings
+themselves**, because a second copy of them drifts. Below is *why* each non-obvious setting is
+there.
 
 `disallow_any_explicit` is not part of `strict`, so a false value is the default. It is in the
 snippet to record the decision.
@@ -70,10 +70,11 @@ def loadConfig(data: dict[str, int]) -> None:
     SAMPLE_CONFIG['x'] = 1       # module state changed
 ```
 
-The sample mutates module state without a `global`, and Python doesn't raise an error. Verified: **neither `ruff check --select ALL` nor
-`pylint --enable=all` has a finding for the undeclared mutation.** Both have findings for other
-things in the file, such as a missing docstring and a non-conforming function name. That gap is
-`NAR001`, and `NAR001` is the highest-value check in the set.
+The sample mutates module state without a `global`, and Python accepts the mutation. Verified:
+**neither `ruff check --select ALL` nor `pylint --enable=all` has a finding for the undeclared
+mutation.** Both have findings for other things in the file, such as a missing docstring and a
+non-conforming function name. That gap is `NAR001`, and `NAR001` is the highest-value check in the
+set.
 
 `NAR006` covers the adjacent bug. A bare `NAME = x` that shadows a module-level name creates a
 local, so the module value silently never changes.
@@ -109,9 +110,9 @@ formatter. Here `COM812` is the mechanism that makes the rule stick.
 4-arg signature written on one line under 120 columns. That is `NAR003` in `checks.py`.
 
 **`multiline-quotes = 'single'` conflicts with the formatter.** Ruff prints a warning, and the
-formatter writes double quotes regardless. Set it to `'double'`. The change doesn't cost anything. The style
-doesn't use `"""` for data strings anyway (implicit concatenation in parens instead, Q03), so multiline quotes
-only ever appear in docstrings.
+formatter writes double quotes regardless. Set it to `'double'`. The change is free. The style
+doesn't use `"""` for data strings anyway (implicit concatenation in parens instead, Q03), so
+multiline quotes only ever appear in docstrings.
 
 **`ruff format` deletes the blank line between `class X:` and the first method**, and collapses two
 blank lines between methods to one. Take the formatter defaults: 2 blank
@@ -179,7 +180,7 @@ The result is semantically correct, because `and` binds tighter than `or`. But t
 apply operator precedence to recover two cases that were plainly separate before. That is the rote
 parsing the no-diffing principle (R2b-P0) exists to eliminate.
 
-Explicit parentheses fix the readability and **lose type narrowing**. That is the stronger
+Explicit parentheses fix readability and **lose type narrowing**. That is the stronger
 objection. **The loss happens only when the merged branches narrow the same attribute access to
 different types.** Here `node.name` is `str` on an `ast.FunctionDef` and
 `str | None` on an `ast.ExceptHandler`, so merging widens `node` back to a union and the attribute
@@ -191,7 +192,7 @@ error: Argument 1 to "add" of "set" has incompatible type "str | None"; expected
 
 Two separate `elif` branches each narrow `node` to one type, so `node.name` is `str`. Merge only
 where mypy narrows the merged branch the same way. Where it does not, narrowing wins (R2b-B5).
-`NAR007` enforces the parentheses for the cases where merging is fine.
+`NAR007` enforces the parentheses for cases where merging is fine.
 
 **`ruff format` puts one item per line in any collection literal that does not fit on one line**,
 with or without a trailing comma.

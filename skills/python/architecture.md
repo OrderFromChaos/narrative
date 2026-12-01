@@ -2,8 +2,9 @@
 
 `SKILL.md` applies to one file. This document applies to several.
 
-Read this when the program spans more than one module, or imports a third-party package. Skip this
-document for a single-file program. The rules here don't apply to one file, and reading them costs context.
+Open this document when the program spans more than one module, or imports a third-party package.
+Skip this document for a single-file program. The rules here don't apply to one file, and loading
+them costs context.
 
 The reason for each rule is in the rule's text. The ids are provenance and resolve in
 `benchmark/decisions.jsonl` in the source repository. That repository does not ship with the skill. A rule that
@@ -62,8 +63,8 @@ answer in this one rule:
   in one module and read in three crosses. A round report built in one module and returned to the
   entry point crosses. The modules then contain functions and constants, and the glossary contains
   every type passed between them. A module of types alone **doesn't take a `### vocabulary`
-  divider**, because the divider separates types from the code above them, and that module doesn't
-  have code.
+  divider**, because the divider separates types from the code above them, and that module has only
+  types.
 
 - **A log field set belongs to whatever emits the record.** Keep the set out of the formatter. A flat shared list
   is fine while one module produces the records, and is a smell once two producers need different
@@ -77,7 +78,7 @@ answer in this one rule:
   def canonicaliseRegion(region: RegionName, reconcile_rules: ReconcileRules) -> RegionName:
       return reconcile_rules.region_aliases.get(region, region)
 
-  # Yes. The pattern and the fold are the PEP 503 rule. A reader learns that from the name.
+  # Yes. The pattern and fold are the PEP 503 rule. A reader learns that from the name.
   def normalizeName(name: PackageName) -> PackageName:
       return _NAME_SEPARATORS.sub('-', name.strip().lower())
   ```
@@ -97,7 +98,7 @@ answer in this one rule:
   positives in seven.
 
 **Two participants that must agree on a byte layout share one module, beside them.** (`R7-A05`) A
-copy on each side is the worst option, because drift between the copies is a bug that a type
+copy on each side is the worst option, because drift between copies is a bug that a type
 checker or a linter doesn't report.
 
 ## Which module imports which
@@ -121,10 +122,10 @@ caller has to destructure the shared type.**
 **The qualifier is not part of the function name.** `store.insertReading` reads well because
 `insertReading` reads well without the prefix. Behind a module qualifier, a shorter and vaguer function
 name looks fine. That name breaks `SKILL.md`'s naming rules. The name must make sense to a reader who has never
-opened the module. Note also that the import uses up the name `store` at module scope, so a
-local of that type becomes `results_store: Store`. (`R9-03`, `R8-B06-Q11`)
+opened the module. The import also uses up the name `store` at module scope, so a local of that
+type becomes `results_store: Store`. (`R9-03`, `R8-B06-Q11`)
 
-## Where the cuts go
+## Where cuts go
 
 **A coherent concern earns a module. Line count is not the criterion**, in either direction. A
 28-line concern earns a separate file, and a 340-line file with six concerns becomes six.
@@ -201,7 +202,8 @@ once two of that thing can exist at once. One object, one implementation, and a 
 answer.
 
 **One coordinator calls the stages in turn.** (`R7-C03`) When code doesn't reuse a stage alone,
-the stage doesn't call the next stage. One function calls them in turn, with the intermediates in the function's local variables.
+the stage doesn't call the next stage. One function calls them in turn, with intermediates in the
+function's local variables.
 
 **A pure core earns its place by the number of decisions in the core.** (`R7-C06`, `R7-C07`) Four
 routing rules and three effects earn one. Compute a plan, then apply the plan. One f-string does
@@ -233,10 +235,11 @@ file.
 consumers re-derive a local version, and each version is new surface. There is one config for the whole
 program. Unlike every other bundle, the config doesn't get a wrapping class with behaviour.
 
-**The config object is a module-level singleton.** Don't pass the config object as a
-parameter. (`R8-D09-resolved`) Parse the
-config once at import into a frozen record and import that name where that name is needed. A frozen config isn't closed, so the singleton rule above already allows a frozen config. Not allowed
-under that rule: a *hardcoded default* invented in a module. A default belongs in the config file.
+**The config object is a module-level singleton.** Don't pass the config object as a parameter.
+(`R8-D09-resolved`) Parse the config once at import into a frozen record and import that name where
+that name is needed. A frozen config isn't closed, so the singleton rule above already allows a
+frozen config. Not allowed under that rule: a *hardcoded default* invented in a module. A default
+belongs in the config file.
 The singleton is **assigned once and never rebound.** A function that reassigns it mutates module
 state and owes a `global`, and fails `NAR001`.
 
@@ -257,16 +260,15 @@ Two steps, often mistaken for one.
 
 **Take the dependency when it is simpler at the call site.** (`R7-D02`) **The dependency must be
 simpler there.** `json`, `struct`, `sqlite3`, `pathlib`, and `dataclasses` already read well, and a
-package doesn't improve on them. When the ergonomics are equal, use the standard library, because the
+package doesn't improve on them. When ergonomics are equal, use the standard library, because the
 standard library is free to install. (`R7-D02-stdlib`)
 
 **Then contain it.** (`R7-D03`, `R7-D01`) One module imports the library. Everything downstream gets
 a domain type.
 
-**Contain handles, and let values cross.** (`R7-D01-D03-containment`) **A handle is a thing that must be
-closed:** a connection, a client, a socket, an open file. (`R7-D01-D03-handle`) `datetime`,
-`Decimal`, and an array cross freely, because a wrapper adds a conversion at every boundary
-and doesn't add anything else.
+**Contain handles, and let values cross.** (`R7-D01-D03-containment`) **A handle is a thing that
+must be closed:** a connection, a client, a socket, an open file. (`R7-D01-D03-handle`) `datetime`,
+`Decimal`, and an array cross freely, because a wrapper adds only a conversion at every boundary.
 
 **Depend rather than vendor or reimplement**, weighted by adoption: downloads, age, dependents.
 (`R7-D05`, `R7-D05-trust`) Reimplement when you must change the thing wholesale. Vendor only when
@@ -303,7 +305,7 @@ rule. Real dependencies in tests (`R2-02`, `R7-C08`) don't need an adjustment at
 
 ## Comments
 
-The comment rules are in `SKILL.md`, **Comments**, including the ban on decision citations
+Comment rules are in `SKILL.md`, **Comments**, including the ban on decision citations
 (`NAR012`).
 
 A program may contain the name of a rule that the program **implements**. `checks.py` has the
@@ -331,7 +333,7 @@ Stated plainly, as `SKILL.md` does for constant placement.
 
 - **Dependency direction.** There isn't a layer table or a directory rule. (`R7-A05-levels`)
 - **Where a fact belongs.** Ownership is a judgement about meaning. (`R7-A05-property`)
-- **The split axis, and whether a concern is coherent.** (`R7-B02`, `R7-B01-B03-criterion`)
+- **Split axis, and whether a concern is coherent.** (`R7-B02`, `R7-B01-B03-criterion`)
 - **Whether a bundle is a real thing.** (`R7-C05-naming`)
 
 Four more are checkable in principle and **the tools don't have a checker for them**, so they are review

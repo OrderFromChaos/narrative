@@ -15,7 +15,7 @@ jump to the code and read what the name stands for. (R11-pointer-wording, J1-F10
 
 ### Library facts
 
-For a fact about vanilla Minecraft or Forge, read the source and check the fact.
+Check a fact about vanilla Minecraft or Forge against the source.
 (R11-rewrite-from-code)
 
 ### Source facts

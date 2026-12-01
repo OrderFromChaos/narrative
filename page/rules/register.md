@@ -4,8 +4,8 @@ An LLM tends to write marketing copy in technical documentation. A writer who kn
 still write marketing copy. Apply **Reader** and **Scope** to choose the content of the page, and
 these rules to choose the wording.
 
-**Report the facts, and leave the persuasion out.** (R13-report) Replace an evaluative word with the
-measurement or the fact behind the word, or remove the word.
+**Report facts, and leave persuasion out.** (R13-report) Replace an evaluative word with the
+measurement or fact behind the word, or remove the word.
 - `fast` → `arrives within 2 minutes of the timetable`
 - `robust` → the failure that the code handles
 

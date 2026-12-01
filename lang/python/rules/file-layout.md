@@ -21,14 +21,14 @@ def main() -> int:                   # FIRST. A reader starts here
     ...
 
 
-def stepOne(...) -> ...:             # the workflow functions follow, in first-call order
+def stepOne(...) -> ...:             # workflow functions follow, in first-call order
 def stepTwo(...) -> ...:
 def leafHelper(...) -> ...:
 
 
 ### vocabulary #########################################################################
 
-ScanId = NewType('ScanId', int)      # the types go LAST, after the high-level design
+ScanId = NewType('ScanId', int)      # types go LAST, after the high-level design
 class Outcome(Enum): ...
 class ConfigError(RuntimeError): ...
 @dataclass(frozen=True)
@@ -46,8 +46,8 @@ class ScanHeader: ...
   legal in `### vocabulary` immediately after that Enum, and that is the constant's only legal
   module-level position. Do not contort around it. (R4-03)
 
-- Order constants by concern. Constants a dev would look for at the same moment go together. All the `_S`
-  durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
+- Order constants by concern. Constants a dev would look for at the same moment go together. All
+  `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
   correlates, and concern decides. No blank lines inside the block. (R3a-16, R3a-15)
 
 - 120 columns. Absolute imports only. Single quotes, and double quotes for docstrings and multiline strings.
@@ -56,7 +56,7 @@ class ScanHeader: ...
   only meaning here. Short guards written as a group stay grouped, and two adjacent two-line
   `if ...: raise` checks belong together. No blank line after a docstring. (R3a-01)
 
-  **`verify.py` doesn't check the blank lines.**
+  **`verify.py` doesn't check blank lines.**
   Place a blank line by these five rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
   - **don't put a blank line in a body of 8 lines or under**

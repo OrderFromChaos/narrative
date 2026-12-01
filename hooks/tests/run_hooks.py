@@ -72,7 +72,7 @@ ALLOWED_COMMANDS = [
 
 
 def main() -> int:
-    cases = [*commandCases(), *sessionCases()]
+    cases = [*commandCases(), *sessionCases(), *pullRequestCases()]
     wrong = [case.name for case in cases if not passes(case)]
     if not coreSuffixesEqual():
         wrong.append('the core suffixes of narrative_hooks.py and the suffixes of codeprose.py differ')
@@ -269,6 +269,37 @@ def coreSuffixesEqual() -> bool:
     return set(hooks.CHECKED_SUFFIXES_OF_FOLDER['core']) == set(codeprose.LANGUAGE_OF_SUFFIX)
 
 
+def pullRequestCases() -> list[Case]:
+    """List the cases of `gh pr create` and `gh pr edit` after nar:pr is loaded."""
+    body = '.narrative_cache/pr-body.md'
+    create = bash(f'gh pr create --title "Fix the harvester" --body-file {body}')
+    check = bash(f'python3 /x/skills/page/verify.py {body} --pr-body --no-fix')
+    return [
+        Case('nar:pr: refuse an inline --body', [PR_LOAD, bash('gh pr create --title t --body "text"')], 'deny'),
+        Case('nar:pr: refuse an inline -b', [PR_LOAD, bash('cd mod && gh pr edit 12 -b text')], 'deny'),
+        Case('nar:python: allow an inline --body', [SKILL_LOAD, bash('gh pr create --body "text"')], None),
+        Case('nar:pr: refuse a body file with no verify run', [PR_LOAD, create], 'deny'),
+        Case('nar:pr: edit, verify, create: allow', [PR_LOAD, edit(body), check, create], None),
+        Case('nar:pr: verify, edit, create: refuse', [PR_LOAD, check, edit(body), create], 'deny'),
+        Case(
+            'nar:pr: verify of another page: refuse',
+            [PR_LOAD, bash('python3 /x/skills/page/verify.py README.md'), create],
+            'deny',
+        ),
+        Case(
+            'nar:pr: cd, verify, create from the parent: allow',
+            [
+                PR_LOAD,
+                bash('cd sub && python3 /x/skills/page/verify.py body.md --pr-body'),
+                bash('gh pr create -F sub/body.md'),
+            ],
+            None,
+        ),
+        Case('nar:pr: allow gh pr view', [PR_LOAD, bash('gh pr view 12 --json body')], None),
+        Case('nar:pr: allow a title edit', [PR_LOAD, bash('gh pr edit 12 --title "Fix the harvester"')], None),
+    ]
+
+
 def passes(case: Case) -> bool:
     """Run the calls of a case in a new project and data directory, and compare the last reply with the expected one.
 
@@ -422,6 +453,7 @@ class Case:
 
 
 SKILL_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:python'}})
+PR_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:pr'}})
 PAGE_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:page'}})
 STOP = Call('stop', {'stop_hook_active': False})
 STOP_AGAIN = Call('stop', {'stop_hook_active': True})

@@ -147,6 +147,14 @@ modules = [
 ]
 requires = ["page"]
 
+[pr]
+description = "Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table of three rows or fewer, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core."
+modules = [
+    "page/categories/load-page.md",
+    "page/categories/pr.md",
+]
+requires = ["page"]
+
 [repo]
 description = "The Narrative rules for a change in a code repository, such as a change to code, comments, docstrings, error messages or a README. The rules cover the scope of a change, and apply to the lines you changed, checked with verify.py --since. nar:python and nar:gtnh load this skill between nar:core and the rules of the language. For C, C++, JavaScript, TypeScript, or Verilog, load this skill directly, and run the verify.py of nar:core."
 modules = [

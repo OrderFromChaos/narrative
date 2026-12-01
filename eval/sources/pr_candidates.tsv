@@ -1,0 +1,64 @@
+url	slot	verdict	note
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/2593	T1	keep	flaw: open task list
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/7044	T1	keep	flaw: many tables
+https://github.com/GTNewHorizons/NotEnoughItems/pull/196	T2	keep	
+https://github.com/GTNewHorizons/Realistic-World-Gen-2/pull/3	T2	keep	
+https://github.com/GTNewHorizons/Angelica/pull/575	T2	keep	
+https://github.com/astral-sh/ruff/pull/11115	T2	keep	
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/2270	T3	keep	flaw: long, chatty
+https://github.com/godotengine/godot/pull/122849	T3	keep	
+https://github.com/PrismLauncher/PrismLauncher/pull/1324	T3	keep	flaw: "got lazy lol"
+https://github.com/GTNewHorizons/CropsNH/pull/284	T4	keep	
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/878	T4	keep	flaw: wall of text, 515 words without a heading and a paragraph of 178 words (ruling of 2026-11-30)
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/7996	T4	keep	
+https://github.com/GTNewHorizons/NewHorizonsCoreMod/pull/347	T4	keep	
+https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/pull/10802	T4	keep	flaw: wall of text, 454 words without a heading and a paragraph of 139 words (ruling of 2026-11-30)
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/3508	T5	keep	flaw: the break is in the last paragraph
+https://github.com/GTNewHorizons/Realistic-World-Gen/pull/4	T5	keep	flaw: no advice on which value suits which world
+https://github.com/GTNewHorizons/MalisisDoors/pull/9	T5	keep	flaw: no breaking marker in the title
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/7725	T5	keep	flaw: does not say players must rebuild
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/8322	T6	keep	
+https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/pull/27012	T6	keep	
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/1699	T6	keep	flaw: how-to-draw detail
+https://github.com/bevyengine/bevy/pull/12218	T6 T11	keep	
+https://github.com/GTNewHorizons/Hodgepodge/pull/60	T7	keep	
+https://github.com/GTNewHorizons/GT-New-Horizons-Modpack/pull/26526	T7	keep	
+https://github.com/BurntSushi/ripgrep/pull/2692	T7	keep	flaw: no repro in the body
+https://github.com/CaffeineMC/sodium/pull/2477	T8	keep	flaw: title typo
+https://github.com/GTNewHorizons/Botania/pull/49	T9	keep	
+https://github.com/PathOfBuildingCommunity/PathOfBuilding/pull/4041	T9	keep	
+https://github.com/GTNewHorizons/NotEnoughItems/pull/154	T10	keep	
+https://github.com/FabricMC/fabric-api/pull/3558	T10	keep	
+https://github.com/bevyengine/bevy/pull/11741	T11	keep	
+https://github.com/GTNewHorizons/Hodgepodge/pull/351	T12	keep	
+https://github.com/GTNewHorizons/TooMuchLoot/pull/4	T12	keep	
+https://github.com/GTNewHorizons/PlanNH/pull/61	undecided	none	11-row test matrix: gold, or too much detail?
+https://github.com/GTNewHorizons/PlanNH/pull/29	undecided	none	30-line change list
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/4072	contrast	rewrite	class or API inventory
+https://github.com/CaffeineMC/sodium/pull/3818	contrast	rewrite	class or API inventory
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/2345	contrast	rewrite	class or API inventory: a commit list
+https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/pull/1210	contrast	rewrite	slop headings and bold labels
+https://github.com/astral-sh/ruff/pull/21980	contrast	rewrite	slop headings and bold labels
+https://github.com/PathOfBuildingCommunity/PathOfBuilding/pull/10385	contrast	rewrite	slop headings and bold labels
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/3312	contrast	rewrite	break buried
+https://github.com/godotengine/godot/pull/123411	contrast	rewrite	break buried
+https://github.com/helix-editor/helix/pull/15857	contrast	rewrite	break buried
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/6153	contrast	rewrite	too terse
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/6740	contrast	rewrite	too terse
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/7812	contrast	rewrite	too terse
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/8221	contrast	rewrite	too much detail
+https://github.com/sharkdp/bat/pull/4122	contrast	rewrite	too much detail
+https://github.com/GTNewHorizons/NotEnoughItems/pull/485	contrast	rewrite	too much detail: a user manual, not a review
+https://github.com/GTNewHorizons/NotEnoughItems/pull/719	contrast	rewrite	too much detail: a user manual, not a review
+https://github.com/GTNewHorizons/Applied-Energistics-2-Unofficial/pull/139	contrast	rewrite	screenshot wall
+https://github.com/GTNewHorizons/NotEnoughItems/pull/240	contrast	rewrite	screenshot wall
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/7029	contrast	rewrite	screenshot wall
+https://github.com/GTNewHorizons/Angelica/pull/2050	contrast	rewrite	known slop: flagged by the Angelica maintainer
+https://github.com/GTNewHorizons/Angelica/pull/1930	contrast	rewrite	known slop: flagged by the Angelica maintainer
+https://github.com/GTNewHorizons/Angelica/pull/1929	contrast	rewrite	known slop: flagged by the Angelica maintainer
+https://github.com/GTNewHorizons/Angelica/pull/1928	contrast	rewrite	known slop: flagged by the Angelica maintainer
+https://github.com/GTNewHorizons/Angelica/pull/1887	contrast	rewrite	known slop: flagged by the Angelica maintainer
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/7500	contrast	rewrite	known slop: written with an LLM (Eldrinn-Elantey)
+https://github.com/GTNewHorizons/GT5-Unofficial/pull/8571	contrast	rewrite	known slop: written with an LLM (Eldrinn-Elantey)
+https://github.com/GTNewHorizons/Et-Futurum-Requiem/pull/145	contrast	rewrite	known slop: written with an LLM (Eldrinn-Elantey)
+https://github.com/GTNewHorizons/GTNHLib/pull/266	contrast	rewrite	known slop: written with an LLM (Eldrinn-Elantey)

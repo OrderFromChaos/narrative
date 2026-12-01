@@ -25,18 +25,18 @@ even when a looser form is more flexible. The type checker here is javac. (R3-P2
 **Take these steps in order.** (R11-steps-summary) The details are in **Procedures**, the last section.
 1. Load `nar:core` and this skill before you plan a change, not only before you edit.
 2. Make a batch of edits, then run `verify.py` once for the batch.
-3. Read the findings and the review lists of that run. Do not filter the output with `grep`, `head`, or
+3. Open the output and the review lists of that run in full. Do not filter the output with `grep`, `head`, or
    `tail`.
 4. Fix every finding and answer every list entry from that one run, then run `verify.py` once more.
-5. In the report, say how many entries of each list you read, such as `read 212 of 212 sentences`.
+5. In the report, say how many entries of each list you checked, such as `checked 212 of 212 sentences`.
 
 **This document applies to every file, however many there are.** `architecture.md` adds what happens
 **between** packages: which package may use which, where a shared type belongs, when one class
-becomes several, and how a mod contains an optional mod. Read it when the change spans more than one
+becomes several, and how a mod contains an optional mod. Open `architecture.md` when the change spans more than one
 package or touches another mod. `tooling.md` has the job of each tool and the defaults that break a
-rule here. Read it before you change a config.
+rule here. Open `tooling.md` before you change a config.
 
-The reason for each rule is in the rule's text, so read the rule and not the id after the rule. The
+The reason for each rule is in the rule's text, so follow the rule and not the id after the rule. The
 ids are provenance. They resolve in `benchmark/decisions.jsonl` in the source repository,
 `github.com/OrderFromChaos/narrative`. That repository does not ship with the skill. **A rule without an id or a check behind the rule does not belong here.**
 
@@ -683,8 +683,7 @@ not earn its place.** (R9-09)
 **Cut a sentence when any of these is true:**
 
 - **It is visible in the file.** `final` is on the line above. `@Nullable` is in the signature.
-- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't ship.** Negate the
-  sentence and read it back. **Assume the reader expects competent code, and document only the
+- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't ship.** Negate the sentence, and check whether the negation is a bug, an absurdity, or code that a developer wouldn't ship. **Assume the reader expects competent code, and document only the
   departures.**
 - **It is a language feature, explained.**
 - **It goes stale and the tools don't check it**, unless it is a sample you accept that cost for.
@@ -748,7 +747,7 @@ jump to the code and read what the name stands for. (R11-pointer-wording, J1-F10
 
 ### Library facts
 
-For a fact about vanilla Minecraft or Forge, read the source and check the fact.
+Check a fact about vanilla Minecraft or Forge against the source.
 (R11-rewrite-from-code)
 
 ### Source facts
@@ -943,7 +942,7 @@ entries, with the command for the next 1000. (J1-F01, J1-F09, J1-F14, J1-F15, J1
 | 2 | the toolchain, `gradle.properties`, `gradlew`, or a report is missing, `enableModernJavaSyntax` or `forceToolchainVersion` has a value without a level in **Scope**, `--since` doesn't name a commit, the diff doesn't change a line, `javachecks.py` stopped before the count line of the findings, or the review lists could not be written |
 
 Pass `--max-workers 1` on a busy machine. The job of each tool, the code table, and the tool defaults
-that break rules of this skill are in `tooling.md`. Read it before you change a config.
+that break rules of this skill are in `tooling.md`. Open `tooling.md` before you change a config.
 
 **After an edit of comments or pages only, pass `--prose-only`.** Gradle does not run, so the run
 takes seconds: the re-wrap, the prose checks and the review lists. Spotless, javac, Checkstyle, and

@@ -7,11 +7,12 @@
 - Handle each failure mode narrowly and separately. Never one `try` around the whole operation with
   a tuple of unrelated exception types. (Q19)
 
-- **Related means the handling is the same.** A shared base class doesn't make two failures related. Where two failures
-  produce one outcome, one `except (A, B)` arm is correct and two identical arms are the
-  rote diffing banned by the top principle. But check the premise first. Two arms that look
-  identical usually should not be. A timeout and an unreachable host are different facts and deserve
-  different words, and writing the same string twice is how that gets lost. (R8-D24-resolved)
+- **Related means the handling is the same.** A shared base class doesn't make two failures
+  related. Where two failures produce one outcome, one `except (A, B)` arm is correct and two
+  identical arms are the rote diffing banned by the top principle. But check the premise first. Two
+  arms that look identical usually should differ. A timeout and an unreachable host are different
+  facts and deserve different words, and writing the same string twice is how that gets lost.
+  (R8-D24-resolved)
 
 - `raise NewError(...) from exc`, **and** log it. Both. (Q21)
 

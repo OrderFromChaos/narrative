@@ -5,8 +5,8 @@ for the rule.
 
 ### Library facts
 
-For a fact about the Python standard library, read the source or the Python documentation and check
-the fact. (R11-rewrite-from-code)
+Check a fact about the Python standard library against the source or the Python documentation.
+(R11-rewrite-from-code)
 
 ### Source facts
 
@@ -74,7 +74,7 @@ in **Data at boundaries**. (R11-findings)
 
 ### Pages
 
-`agentverbs.py` is the seventh check of `verify.py`. Name each page to `verify.py`:
+`verify.py` runs `agentverbs.py` as the last check. Name each page to `verify.py`:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/verify.py" README.md docs/report.html

@@ -32,6 +32,9 @@ Build `eval/import_pr.py` and `eval/import_transcripts.py` on the schema in `eva
   The comment and javadoc units of the added lines, and the sentences of the PR body, are bronze
   `cut`. Comments that maintainers added in merged PRs of the same repository are bronze `keep`, so
   specificity can be measured. Later PRs are picked by hand.
+  Whole PR bodies, one unit per PR, are silver units of `eval/import_pr.py`, in
+  `eval-private/pr/`. The importer of the sentence units of the Angelica PRs is not in the
+  repository. The output of that importer is `eval-private/bronze/angelica.jsonl`.
 - **Transcripts.** Units of Write and Edit tool calls in `~/.claude/projects/`. A session before
   2026-08-12 that never loads narrative is pre-narrative. A session where the user reminds the agent
   to use narrative after code was written has bronze candidates before that message. Never label a
@@ -116,9 +119,8 @@ that session's notes, then measure each candidate with `eval/run.py --skill A --
 
 ## 6. Roadmap, designed only
 
-- **Modes.** `nar:prose` for docs, READMEs and reports, from `core/` alone. `nar:pr` for a PR
-  title, body and commit messages: the core prose rules and the `--since` scope, with units imported
-  from real PRs.
+- **Modes.** `nar:prose` for docs, READMEs and reports, from `core/` alone. `nar:pr` is built: see
+  section 11. Commit messages stay with the human author.
 - **Long-horizon eval** (`validation/longrun/`). The roles run in this order:
   1. A requirements agent reads commits k to k+N of a real codebase, N about 100, and writes each
      requirement as behaviour, with no module, class or function name.
@@ -207,6 +209,100 @@ The arms, the units and the scoring scripts are in `~/.local/share/narrative/eva
 `Args:` entry. The user isn't sure that such labels are good, and asked for a closer look before a rule covers them. A
 start: sample the labels that `sentencePassages()` of `agentverbs.py` leaves out in GT5-Unofficial and PlanNH, and put
 the sample to the user as keep, cut or rewrite.
+
+## 11. `nar:pr` version 1 and the de-poisoning pass
+
+State on 2026-12-01: the work of this section is uncommitted in the main checkout, on master
+`b9fa9ab`. The worktree `.claude/worktrees/nar-pr-variant-b6014d` has the same files. The diff on
+`b9fa9ab` is in `~/.local/share/narrative/backups/nar-pr-on-b9fa9ab-2026-12-01.patch`, with the
+list of new files in `nar-pr-untracked.txt` of the same folder.
+
+**What is in the skill files.**
+- `nar:pr`: `page/categories/pr.md`, the `[pr]` table of `skills.toml`, scoped to GTNH mod and
+  modpack repositories. The hooks in `hooks/narrative_hooks.py` refuse `gh pr create` or `gh pr edit`
+  with an inline `--body`, or with a `--body-file` without a `verify.py` run after the last edit.
+- New rules of `nar:page`: `R14-announce-inference` (`reader.md`), `R14-short-phrase` and
+  `R14-name-cases` (`terms.md`), `R14-row-order` (`tables.md`), and `R13-one-view` over
+  paragraphs and code blocks too (`structure.md`).
+- New rules of `nar:core` in `core/rules/published-prose.md`: `R12-no-perception-verb` (wider),
+  `R14-needless-the` with the list case, and `R14-positive-form`. `R14-parse-not-read` is in
+  `comments.md`.
+- `R14-show-diff` of `nar:proposal`: a change to a text as the passage before and after, deleted
+  words in `~~strikethrough~~`, added words in `*italics*`. The file pane of the Claude app doesn't
+  render `<ins>`. The Markdown reader of `core/tools/prose.py` drops `~~`, `*`, `<ins>`, `<del>`,
+  `<u>` and `<s>` before the checks.
+- Each rule has a record in `benchmark/decisions.jsonl`, dated 2026-11-29 to 2026-11-30.
+
+**Where the history is.** `benchmark/NAR_PR_ROUND2.md` has proposals P1 to P48 with each flag of the
+project owner, all applied but P2, P3 and P28. `benchmark/NAR_PR_FAILURE_CHECK.md` has P21 to P26.
+The datasets of the two tested rules are `benchmark/THE_UNITS.md` and `benchmark/READ_VERB_UNITS.md`.
+The blind trial bodies are private, in `~/.local/share/narrative/eval-private/pr/`:
+`trials/round*/` for GT5-Unofficial #3312, `trials/round14/SCORES.md` for the three-run scores, and
+`heldout/v1/compare_*.md` for the held-out test. The flags of the project owner are in the two
+Claudish inboxes.
+
+**Held-out result of version 1.** The held-out test had one blind run each of GT5-Unofficial #8322,
+Angelica #575 and Hodgepodge #60: 198 to 319 words against 137 to 210 in the human bodies, 4.6 to 6.1 `the` per 100
+words against 3.8 to 5.1, and 4 to 7 headings against 0 to 2. The project owner: good enough for a
+merge.
+
+**De-poisoning pass, done on 2026-12-01.** Four agents rewrote the prose of `core/rules`,
+`page/rules`, `page/categories` and `lang/python` by the new rules, mainly `R14-needless-the`: about
+180 `the` out, and a few rewrites by `R14-positive-form` and `R14-short-phrase`. The meaning of each
+rule is the same after each change other than a deleted `the`. The checks of section 2 of
+`self-consistency-narrative`, `verify_docs.py` and the three test suites pass, and both agent-verb
+gold sets score as at `abe9de6`. The rule files went from 9.4 to 8.7 `the` per 100 words
+(`benchmark/nar_pr/therate_before_depoison.txt`, then `python3 benchmark/nar_pr/therate.py`).
+
+### Open work, in order
+
+1. The Fence example `deleting an item shifts later indices. Walk backwards` of
+   `core/rules/comments.md:120` is a Claudish flag of 2026-12-01: a problem, then a short fragment
+   as the fix. The project owner approved the example for the two removals. The form is the topic of the
+   session `Narrative refactoring over comments`.
+2. The mypy command of section 2 of `self-consistency-narrative` fails as written: `core/tools`
+   and `lang/python/tools` both have a `codeprose.py` since `abe9de6`, and `lang/python/tools`
+   imports `prose`, `rewrap` and `wording` of `core/tools`. mypy passes on the built folders
+   `skills/python` and `skills/page`, each alone. Name the built folders in the command of the skill.
+3. Checker gaps, each a tool fix:
+   - NAR017 doesn't flag `items wait`.
+   - NAR017 flags `is missing` (`subject missing`, `venv missing`) and a positive verb such as `GregTech ignores`. An agent then goes back to the negative form.
+   - NAR021 doesn't flag `, where` in a page.
+   - The `verify.py` check of P20: a finding on `the` before each of three or more nouns of one
+     list.
+4. Headings of a small PR body: version 1 writes 4 to 7 headed sections where a human body of 137
+   to 210 words has 0 to 2.
+5. Images: each trial prompt rules out a build of the game, so a screenshot is untested.
+   `R13-pr-ask-facts` asks for one.
+6. Master commit `8183b89` has part of the uncommitted work of the worktree
+   `narrative-refactor-comments-f76ee5`, whose branch is still at `abe9de6`. A merge of that worktree
+   meets `8183b89` in `core/rules/comments.md`, `intro.md`, `prose-review.md`,
+   `lang/python/rules/docstring-rules.md`, `lang/python/tooling.md` and `benchmark/round15/`.
+
+### Decisions already made
+
+- The summary of a PR body is out of the repeat check, because a summary has the facts of the sections again. The summary
+  has a count, and the value of each item goes in a table after the summary.
+- No ping, no line for each kind of reader, no impact statement, no request to the reviewer.
+- The state before the PR in the past tense, the state after in the present tense. Each switch has
+  `Before this PR,` or `After this PR,`, or each state has a separate section.
+- `Closes issues` is the heading of the closed issues, in the present tense.
+- A range of a percentage stays in the options table (P28 withdrawn). An `After` column of `30%,
+  shared` in each row is fine. Exact sizes of the builds that break are fine.
+- After a change of rules, one smoke run, then three runs that score how often each flag comes back.
+  A fix closes at least 75% of the gap to the human baseline.
+
+### Lessons that cost time
+
+- One blind run is too little evidence for a verdict on one rule. In three runs of one skill, the length moved by
+  about 60 words, and `the` per 100 words moved by 2.5.
+- Flags came back because the final check covered only the `nar:page` checklist and `pr.md`. Each
+  rule in the body of `nar:page` and of **Published prose** has to be on the final check.
+- A trial agent can match the closed issues by the close time of each issue, which is the merge
+  time.
+- zsh doesn't split `$FILES` into words. Run a file list through `bash -c`.
+- The scratchpad is cleared at each restart, with the trial skill copies `roundNskill/`. The skill
+  files have version 1, and `benchmark/nar_pr/score_flags.py` scores the flags of a trial body.
 
 ## 10. For the user
 

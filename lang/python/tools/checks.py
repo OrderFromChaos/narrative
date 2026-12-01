@@ -23,6 +23,9 @@ list.
 --prose lists every sentence of every comment, docstring, and page. The list stops after 1000 sentences, and the last
 line is the command for the next 1000. --since removes the limit.
 
+--pr-body marks each named page as the body of a pull request. The content of a PR body is a change, so NAR015 doesn't
+run on the page.
+
 tooling.md has the job of each other tool.
 
 Usage:
@@ -30,6 +33,7 @@ Usage:
     $ python3 checks.py src/loader.py src/report.py
     $ python3 checks.py README.md docs/report.html
     $ python3 checks.py src/ --select NAR001 --select NAR006
+    $ python3 checks.py pr-body.md --pr-body
     $ python3 checks.py src/ --since origin/main
     $ python3 checks.py src/ README.md --prose --from-sentence 1001
     $ python3 checks.py src/ --rewrap --since origin/main
@@ -148,6 +152,7 @@ def main() -> int:
     parser.add_argument('--all-sentences', action='store_true', help='with --prose, list every sentence')
     parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
     parser.add_argument('--rewrap', action='store_true', help='fill the comments and docstrings again, in place')
+    parser.add_argument('--pr-body', action='store_true', help='skip NAR015 on the pages, as PR bodies')
     parser.add_argument(
         '--summaries',
         action='store_true',
@@ -233,6 +238,8 @@ def main() -> int:
         findings.extend(found)
     if args.select:
         findings = [f for f in findings if f.code in args.select]
+    if args.pr_body:
+        findings = [f for f in findings if not (f.code == 'NAR015' and isPage(f.checked_file))]
 
     for finding in sorted(findings, key=lambda f: (str(f.checked_file), f.line)):
         print(f'{finding}: {RULES.get(finding.code, "")}')

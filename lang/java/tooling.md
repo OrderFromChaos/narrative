@@ -91,7 +91,7 @@ A PMD rule or a Checkstyle check with no entry in `PMD_CODES` or `CHECKSTYLE_COD
 
 ## The configs
 
-`pmd-ruleset.xml` and `checkstyle.xml` are the configs. Read the files for the settings themselves.
+`pmd-ruleset.xml` and `checkstyle.xml` are the configs. Open the files for the settings themselves.
 Below is *why* each non-obvious setting is there.
 
 - **SRG and MCP names.** An override of a Minecraft method has names such as `func_145825_b`,

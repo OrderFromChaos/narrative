@@ -17,9 +17,9 @@ outcome, and no repeats. The reader needs each shape the module can emit, once.
 **A sample goes stale, and `verify.py` doesn't check the sample.** Keep it small, and re-paste the sample when
 the output changes.
 
-**Expect it to cost lines.** The sample is there for exactness. A reader learns
-the column order, the units and the alignment from three rows of a table and cannot learn them from
-a sentence about the table having columns.
+**Expect it to cost lines.** The sample is there for exactness. A reader learns the column order,
+units and alignment from three rows of a table and cannot learn them from a sentence about the table
+having columns.
 
 ```python
 """Format the result of a reconciliation as a table for a terminal.

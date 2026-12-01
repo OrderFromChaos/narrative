@@ -10,7 +10,7 @@ These rules cover each text a user reads too:
 - help text
 - localisation files
 
- `verify.py` lists comments and docstrings only, so read messages, help text and
+ `verify.py` lists comments and docstrings only, so check messages, help text and
 localisation files by hand. (R10-docstrings, R10-message-scope)
 
 **Comments are not thinking traces.** While writing, you reasoned through edge cases, alternatives,
@@ -30,10 +30,10 @@ fits.** (R10-cleanup-rewrite)
 
 1. List the facts in the existing comment.
 2. Check each fact against its source where you can: the code for a fact about the code, and the
-   documentation of the language or the library, a spec, or a vendor's documentation for a fact from
+   documentation of the language or library, a spec, or a vendor's documentation for a fact from
    outside the code. You can't check the source of some facts, such as a business decision. Keep
    those facts.
-3. Drop a fact when you find the fact false, when a code change can state the fact, or when the fact fails the comment
+3. Drop a fact when you find the fact false, when you can put the fact in the code, or when the fact fails the comment
    kinds. (R15-drop-fact) When you find the fact false, and at the same source you find the correct answer to the same
    question, keep the correct answer in place of the false fact. For `the config is read once, at startup`, where the
    code reads the config on each request, keep `the config is read on each request`. (J1-F11)
@@ -56,35 +56,36 @@ A term that passes neither test gets a plainer word or a definition at the term'
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 
 An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of
-thing is a descriptive word too, such as `helpers` in `the read helpers`. Each descriptive word is a claim.
-`parsed` is a claim that the config is parsed, and `helpers` with `read` is a claim that the helpers
-only read. Check each descriptive word against its source by step 2 of the rewrite. Keep the word
-only when the word is true of everything the term names. `parsed` is false for the defaults:
-`loadConfig()` returns them without parsing. When a word is false, use the domain's word or an
-identifier instead. Don't add words to cover the other cases: `parsed or default config` is neither
-the domain's word nor an identifier.
+thing is a descriptive word too, such as `helpers` in `the read helpers`. Each descriptive word is a
+claim. `parsed` is a claim that the config is parsed, and `helpers` with `read` is a claim that the
+helpers only read. Check each descriptive word against its source by step 2 of the rewrite. Keep
+the word only when the word is true of everything the term names. `parsed` is false for the
+defaults: `loadConfig()` returns them without parsing. When a word is false, use the domain's word
+or an identifier instead. Don't add words to cover other cases: `parsed or default config` is
+neither the domain's word nor an identifier.
 
-When the reader needs a fact about a library, and you can't read the library's source or find the
+When the reader needs a fact about a library, and you can't open the library's source or find the
 fact in the library's documentation, write what your code does at the call. Not `the SDK retries on
 timeout`, but `fetchInvoice() calls the SDK once and catches a timeout`. Don't add `with no
 retry` or a similar phrase at the end. `with no retry` makes the same claim about the SDK.
 
 **Don't describe what a function's callers do.** (R11-callers)
 
-A developer who changes a caller doesn't have a reason to read this comment, so a sentence about what the
-callers do becomes false when they change. When the reader needs the reason for a requirement, state
-a fact about what the function returns or changes. Not `Return a frozen mapping. The pricing
+A developer who changes a caller doesn't have a reason to read this comment, so a sentence about
+what callers do becomes false when they change. When the reader needs the reason for a requirement,
+state a fact about what the function returns or changes. Not `Return a frozen mapping. The pricing
 functions call this on each request`, but `Return a frozen mapping: the rates don't change while the
 process runs`. That docstring is on a method that subclasses override, and the developer of each
 override reads the docstring to learn what to return. Don't write a docstring for a function of
-one line. `NAR023` flags a docstring or a javadoc on a function of one line (R12-one-line-function). A requirement on the callers is part of the function's contract, such as
+one line. `NAR023` flags a docstring or a javadoc on a function of one line
+(R12-one-line-function). A requirement on callers is part of the function's contract, such as
 `Call only from the main thread`. A fact about a function that this function calls is allowed. That
 call should be in the code below the comment.
 
 **Don't describe what a function's callers do** is about the code of the callers. A fact about a
 value from outside the code, such as a value from a library, a framework, another program, or data
 that an earlier version saved, is a **Source** fact, even when a caller passes the value to the
-function. Write such a fact only above the code for the value. The examples are under **Source
+function. Write such a fact only above the code for the value. Examples are under **Source
 facts** in **Comments in <language>**, in the skill `nar:<language>`.
 (J1-F12)
 
@@ -114,18 +115,18 @@ changes. (J1-pr-base-comments)
   cosmetic difference doesn't count, and neither does adding a feature. Name the step the code takes
   because of the fact. (R10-Q20, R10-Q42, R10-Q44, R10-Q45, R10-Q50, R10-Q53, R10-Q55,
   R10-fence-consequence)
-  - `the API returns 200 with an error body for a bad key` → `the API returns 200 with an error
-    body for a bad key. Check the body too`
+  - `API returns 200 with an error body for a bad key` → `API returns 200 with an error body for
+    a bad key. Check the body too`
   - `constant-time comparison to avoid timing attacks`
-  - `we want to make sure deleting an item doesn't shift the unvisited indices. Therefore, walk
-    backwards`
+  - `deleting an item shifts later indices. Walk backwards`
   - `migrate before load. load reads the account_id column`
   - `file can change between calls, so not cached` isn't a Fence. A cache is a feature, and the
     test of a Fence is about a simplification
-- **Decoding aid** is a line that a smart reader would need docs or a worked example to read. A line
-  passes the test when you would read the docs for the line. State the intent, and leave out the mechanism. A decoding aid is about a construct of the
-  code, so the examples are under **Decoding aids** in **Comments in <language>**, in the skill
-  `nar:<language>`. (R10-Q42, R10-Q46)
+- **Decoding aid** is a line that a smart reader would need docs or a worked example to read. A
+  line passes the test when a developer needs docs to learn what the line does. State the intent,
+  and leave out the mechanism. A decoding aid is about a construct of the code, so examples are
+  under **Decoding aids** in **Comments in <language>**, in the skill `nar:<language>`. (R10-Q42,
+  R10-Q46)
   - a regex gets a string the regex matches, and one the regex rejects where the boundary is
     unclear. Put each literal in backticks, one per line, so the match boundary is visible and a
     developer can paste the literal into regex101. A description such as `any single character`
@@ -138,7 +139,7 @@ changes. (J1-pr-base-comments)
   - a stated assumption: `vendor doesn't document an encoding, UTF-8 assumed`
   - a label on a block of at least 4 lines, ideally 6 or more: `parse data` (R10-block-label-size)
   - a rule a developer must enforce, with capitals scaled to the cost of breaking the rule:
-    `NEVER write to the audited readings`
+    `NEVER write to audited readings`
 
 **Never, even when a kind's test passes:**
 - what the next line or a single call does (R10-Q01, R10-Q06, R10-Q39, R10-Q47, R10-Q54)
@@ -149,8 +150,8 @@ changes. (J1-pr-base-comments)
   sentence:
   - `a cache of 64 entries once evicted the hot keys under load` → no comment
   A story of a bug in the present tense is still a changelog. Search for the past tense and for
-  `once` in a sentence about the code or the users. When the code depends on a fact behind the
-  bug, write the fact as a Fence. The form of a Fence is in **Sentence form**. Keep a Source fact
+  `once` in a sentence about the code or users. When the code depends on a fact behind the bug,
+  write the fact as a Fence. The form of a Fence is in **Sentence form**. Keep a Source fact
   about old data: `databases written before 2025/04/03 lack the account_id column`. (R10-Q04,
   R10-Q08, R10-Q52, R12-no-changelog, `NAR015`)
 - the value of a constant. The value is in the declaration of the constant, and a comment with the
@@ -179,18 +180,18 @@ changes. (J1-pr-base-comments)
   the contract obvious. (R10-return-contract, `NAR019`)
 
 **Depth:** in proportion to the idea's difficulty for the reader. `signed error` on a rolling
-mean, more on a novel method. When the reader needs the consequence or the action as well as the
+mean, more on a novel method. When the reader needs the consequence or action as well as the
 fact, write a second sentence, as a block of full sentences. The example is under **Depth** in
-**Comments in <language>**, in the skill `nar:<language>`.
-A one-line comment stays one clause, or two short sentences. (R10-Q16, R10-seed-2, R10-depth-sentences,
-R10-depth-example, R10-period-join)
+**Comments in <language>**, in the skill `nar:<language>`. A one-line comment stays one clause, or
+two short sentences. (R10-Q16, R10-seed-2, R10-depth-sentences, R10-depth-example,
+R10-period-join)
 
 **Sentence form:**
 - a one-line comment has a lowercase start, and doesn't end with a period. Several lines, and every docstring, are sentences. (R10-Q26, R10-Q35, R10-docstrings)
 - two sentences over a connective such as `which`, `since`, `as`, or `, where`. A reader can attach
   the clause after a connective to the wrong noun. `migrate before load, which reads the
   account_id column` → `migrate before load. load reads the account_id column`. Write the fact in place of
-  a comparison with `as` to other code: `totals are floats, as in the parser` → `the parser computes in float
+  a comparison with `as` to other code: `totals are floats, as in the parser` → `parser computes in float
   too`. `NAR021` flags `as in`, a sentence that opens with `As` and doesn't have a verb, `as the X verbs
   it`, and `, where` (R10-period-join, R11-connective-as-where)
 - no free modifier. A free modifier is a phrase without a verb that follows a comma. Each of these
@@ -206,7 +207,7 @@ R10-depth-example, R10-period-join)
   - `export() stops at the first bad row, with the row number in the error` → `export() stops at
     the first bad row. The row number is in the error message`
   The fourth review list of `verify.py` has every sentence with a free modifier (R12-no-free-modifier)
-- terse. Drop an article when the meaning stays the same. Keep the subject and the verb (R10-seed-10,
+- terse. Drop an article when the meaning stays the same. Keep the subject and verb (R10-seed-10,
   R10-terse-narrow)
 - every clause has a subject and a verb. A label for the thing is fine: `least recently used
   first`, `Exact, case-sensitive comparison.` A predicate with the subject cut is not:
@@ -260,13 +261,13 @@ R10-depth-example, R10-period-join)
   R12-every, R12-only)
 - the full term when a short form is ambiguous: `zone` → `timezone` (R10-clipped-terms)
 - contractions and the imperative (R10-Q28, R10-Q29, R10-we)
-- a negation is on the verb, such as `doesn't`, `isn't`, or `can't`. Don't put `no`, `nothing`, or `none` on
-  the subject or the object of a verb, or after `is`:
+- a negation is on the verb, such as `doesn't`, `isn't`, or `can't`. Don't put `no`, `nothing`, or
+  `none` on the subject or object of a verb, or after `is`:
   - `exportMonth() writes nothing for an empty month` → `exportMonth() doesn't write a file for an
     empty month`
   - `a draft invoice is no proof of payment` → `a draft invoice isn't proof of payment`
   - `no invoice is sent twice` → `an invoice isn't sent twice`
-  - `the fields that no parser reads` → `the fields that parseInvoice() doesn't read`
+  - `fields that no parser reads` → `fields that parseInvoice() doesn't read`
   `NAR025` flags this form (R12-negate-verb)
 - a condition as a clause after `when` or `if`. The clause has a subject and a verb. Don't write
   the condition as a phrase after `at`, `with`, `beside`, `against`, `on`, or `for` at the start of
@@ -296,9 +297,11 @@ R10-depth-example, R10-period-join)
   a label too:
   - `` {@link #addVertices} adds a small square in the middle of the block `` on `SQUARE` →
     `A small square in the middle of an untinted block.`
-  When the fact fits in the name, rename the field. `NAR029` flags a sentence without a verb in the
+  When the fact fits in the name, rename the field. `NAR029` flags a sentence without a verb in
   other places. (R12-no-name-phrase, R12-label-constant, R14-verbless)
 - callables as `name()`, and no article before an identifier (R10-Q30, R10-Q35)
+- `parses` for code that parses text: `a date without a zone is read as local time` →
+  `parseDate() parses a date without a zone as local time` (R14-parse-not-read)
 - only names the reader can resolve from the comment's position (R10-Q22, R10-Q21)
 - only verbs for what code literally does, when the subject is code or an abstract noun. These verbs
   are fine:
@@ -347,15 +350,15 @@ R10-depth-example, R10-period-join)
 - a comment line over the line limit is wrapped onto the next line. Never change the wording to fit (R11-wrap-not-reword)
 - **re-wrap with `verify.py`.** Before the checks, `verify.py` fills each paragraph of a
   comment or doc comment up to column 120, in every language, and under `--since` only a paragraph
-  with a changed line. The line breaks of a blank comment line, a list item, a block tag, a sample,
-  and the strings under `matches:` stay as written. When `--no-fix` is given, `NAR125` flags
-  each paragraph that the re-wrap would change. The re-wrap moves line breaks only, never words (R11-rewrap-fill)
+  with a changed line. Line breaks of a blank comment line, a list item, a block tag, a sample, and
+  strings under `matches:` stay as written. When `--no-fix` is given, `NAR125` flags each paragraph
+  that the re-wrap would change. The re-wrap moves line breaks only, never words (R11-rewrap-fill)
 - a Fence is the fact the code depends on, then the step the code takes because of that fact:
   `the vendor rounds tax per line. Round each line before the sum`. Write `X would`
   only when X is an alternative the code does not use, such as a read of the whole file into
   memory, when the code below the comment streams the file line by line. When the code under the
   comment does X, state the problem X is there for: `without the retry, the first request after
-  idle time fails` → `the endpoint drops the first request after idle time. Retry once`. The
+  idle time fails` → `endpoint drops the first request after idle time. Retry once`. The
   `X would` form in full is under **Fence** in **Comments in <language>**, in the skill
   `nar:<language>`. (R10-fence-form, R10-fence-fact, R10-fence-alternative)
 - a comment on one branch of a `match`, `switch` or `if` chain is about what only that branch does. A reason
@@ -387,8 +390,8 @@ It comes from `agentverbs.py`, which `verify.py` runs. The check parses each sen
 some noun compounds and participles are flagged by mistake. (R10-agentverb-check,
 R10-agentverb-agency)
 
-To fix a `NAR017` finding, make the subject the person or the program that does the act, and keep
-the verb: `the invoice tells the customer the due date` → `billing service prints the due date on
+To fix a `NAR017` finding, make the subject the person or program that does the act, and keep the
+verb: `the invoice tells the customer the due date` → `billing service prints the due date on
 the invoice`. Don't turn the verb into a noun, such as `the payment's arrival` or `first
 receipt`. Don't swap in a verb of little content, such as `gets`, `is`, `becomes`, `stays`, or
 `fills`, and don't give a time as `X is the moment of Y` or `X is when Y`:
@@ -408,9 +411,9 @@ connective rule is in **Sentence form**. (R11-connective-as-where)
 `NAR022`, from the same check, is `it` or `its` after two or more singular nouns in one sentence.
 The referent rule is in **Sentence form**. (R11-pronoun-grammar)
 
-**A finding is information.** (R15-finding-fix) Read the sentence again, and the code below the sentence. When a code
-change makes the sentence unnecessary, make the change and delete the sentence. Otherwise rewrite or delete the
-sentence, except in three cases:
+**A finding is information.** (R15-finding-fix) Check the sentence against the rule of the finding
+and against the code below the sentence. When a code change makes the sentence unnecessary, make the
+change and delete the sentence. Otherwise rewrite or delete the sentence, except in three cases:
 
 1. **A misparse.** The flagged words are not the subject and verb, or not one clause, in what you
    wrote. Leave the sentence.
@@ -425,8 +428,8 @@ Do not drop a finding from the output, with `grep -v` or otherwise. A finding th
 tool error goes in your report with the file and line. When the user decides to keep a finding, keep
 only that finding, and only in that pass. (R11-no-filter)
 
-**Never add a `noqa` yourself.** The exceptions are under **noqa** in **Comments in <language>**, in
+**Never add a `noqa` yourself.** Exceptions are under **noqa** in **Comments in <language>**, in
 the skill `nar:<language>`. For a sentence left under case 1, 2 or 3, don't add a `noqa`: leave the
-sentence and the finding, and list the sentence in your report. Rewrite a sentence from a review
-list only when the sentence fails a step of **Prose review**. (R11-findings, R11-noqa-leave)
+sentence and finding, and list the sentence in your report. Rewrite a sentence from a review list
+only when the sentence fails a step of **Prose review**. (R11-findings, R11-noqa-leave)
 

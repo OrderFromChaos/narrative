@@ -288,7 +288,7 @@ C = Language(
     markup=DOXYGEN,
     pragma=PRAGMA,
 )
-# a `.h` file is read as C++. The two lexers differ only at a raw string such as `R"(x)"`
+# ccomments.py lexes a `.h` file as C++. The two lexers differ only at a raw string such as `R"(x)"`
 CPP = Language(
     name='C++',
     # fmt: off

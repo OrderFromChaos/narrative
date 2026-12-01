@@ -19,7 +19,10 @@ ends are refused:
   of the turn grew, the end of the turn is refused once, with the background of the rule. The second end is allowed, so
   the agent can keep a growth and give the reason in the report
 - at the end of a subagent: the same tests, over the events of that subagent only
-- after compaction: a reminder to load the Narrative skills again, because the summary doesn't have the rules
+- after nar:pr is loaded, before `gh pr create` or `gh pr edit`: a body given inline with --body, and a --body-file
+  without a `verify.py` run on the file after the last edit of the file. verify.py reads a file, so an inline body is
+  never checked
+- after compaction: a reminder to load the Narrative skills again, because the summary has no rules
 
 A `verify.py` run is a Python run of the `verify.py` in the folder of a Narrative skill. A script of the project named
 verify.py, and a read of a file named verify.py, are neither a run nor a refusal. The same rule covers `checks.py`,
@@ -51,6 +54,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 import time
 from dataclasses import dataclass
@@ -61,8 +65,8 @@ from pathlib import Path
 
 # the skill names of the plugin `nar` and of install.sh
 NARRATIVE_SKILL = re.compile(
-    r'^(?:nar:(?:python|gtnh|core|code|repo|page|proposal|brief|runbook)'
-    r'|narrative-(?:python|java|gtnh|core|repo|page|proposal|brief|runbook))$',
+    r'^(?:nar:(?:python|gtnh|core|code|repo|page|proposal|brief|runbook|pr)'
+    r'|narrative-(?:python|java|gtnh|core|repo|page|proposal|brief|runbook|pr))$',
 )
 # the suffixes of the source files that the verify.py of each skill folder checks. The suffixes of `core` are the keys
 # of LANGUAGE_OF_SUFFIX in codeprose.py of nar:core, and hooks/tests/run_hooks.py fails when the two lists differ
@@ -82,6 +86,10 @@ CHECKED_SUFFIXES_OF_FOLDER = {
 }
 # fmt: on
 CHECKED_SUFFIXES = frozenset(suffix for suffixes in CHECKED_SUFFIXES_OF_FOLDER.values() for suffix in suffixes)
+# skill names of nar:pr
+PR_SKILL = re.compile(r'^(?:nar:pr|narrative-pr)$')
+# suffixes of a page that the verify.py of nar:page checks
+PAGE_SUFFIXES = frozenset({'.md', '.html', '.htm', '.txt'})
 # the files at the root of the narrative repository
 NARRATIVE_SOURCE_FILES = ('skills.toml', 'assemble.py', 'build_skills.py')
 # the data directory when Claude Code sets no CLAUDE_PLUGIN_DATA, such as a hook in settings.json
@@ -160,6 +168,23 @@ LINTER = re.compile(
 GRADLE_CHECK = re.compile(r'gradlew\S*\s[^;&|\n]*\b(?P<task>spotless\w*|checkstyle\w*|pmd\w*)\b')
 ALLOWED_FLAGS = re.compile(r'--(?:rewrap|help)\b')
 CLEANUP_FLAG = re.compile(r'--cleanup\b')
+# matches:
+# `gh pr create --title "Fix the harvester" --body-file .narrative_cache/pr-body.md`
+# `cd mod && gh pr edit 12 --body "text"`
+# rejects:
+# `gh pr view 12`
+GH_PR_WRITE = re.compile(r'\bgh\s+pr\s+(?:create|edit)\b(?P<rest>[^;&|\n]*)')
+# matches:
+# `--body "text"`
+# `--body=text`
+# `-b text`
+# rejects:
+# `--body-file pr-body.md`
+INLINE_BODY = re.compile(r'(?:^|\s)(?:--body(?:=|\s)|-b\s)')
+# matches:
+# `--body-file .narrative_cache/pr-body.md`
+# `-F "pr body.md"`
+BODY_FILE = re.compile(r'(?:^|\s)(?:--body-file[\s=]+|-F\s+)' + PATH_ARGUMENT)
 
 PIPE_REASON = (
     'Narrative: run verify.py without a pipe. The findings are on stdout, and the file of the three review lists is'
@@ -229,6 +254,15 @@ LISTS_REASON = (
     ' last line of the output, take the steps of Prose review, and say in your report how many entries of each list'
     ' you read.'
 )
+INLINE_BODY_REASON = (
+    'Narrative: write the PR body into a file, such as .narrative_cache/pr-body.md, run the verify.py of nar:page on'
+    ' the file with --pr-body, and pass the file with --body-file. verify.py reads a file, so an inline --body is'
+    ' never checked.'
+)
+UNVERIFIED_BODY_REASON = (
+    'Narrative: {path} changed after the last verify.py run on the file, or verify.py never ran on the file. Run the'
+    ' verify.py of nar:page on {path} with --pr-body, read the review lists, then run this command again.'
+)
 COMPACT_CONTEXT = (
     'Before compaction, this session loaded the Narrative skills {skills}. The summary has no rules of those skills.'
     ' Load each skill again with the Skill tool before the next edit or verify.py run.'
@@ -293,7 +327,10 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
     if tool != 'Bash':
         return None
     command = str(tool_input.get('command', ''))
+    cwd = Path(str(hook_input.get('cwd') or '.'))
     reason = refusalOf(command)
+    if reason is None and any(PR_SKILL.match(name) for name in session.skills()):
+        reason = bodyRefusalOf(session, command, cwd)
     if reason is not None:
         return {
             'hookSpecificOutput': {
@@ -305,7 +342,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
     joined = STREAM_REDIRECT.sub(' ', command)
     run = VERIFY_RUN.search(joined)
     if run is not None:
-        lists_path = listsPathOf(joined, run.start(), Path(str(hook_input.get('cwd') or '.')))
+        directory = runDirectoryOf(joined, run.start(), cwd)
+        lists_path = listsPathOf(joined, run.start(), cwd)
         arguments = re.match(r'[^;&|\n]*', joined[run.end() :])
         prose_only = bool(arguments and PROSE_ONLY.search(arguments.group(0)))
         session.record(
@@ -316,6 +354,7 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
                 'checks': [] if prose_only else checkedSuffixesOf(run.group('folder')),
                 'prose_only': prose_only,
                 'cleanup': bool(arguments and CLEANUP_FLAG.search(arguments.group(0))),
+                'pages': pagesOf(arguments.group(0) if arguments else '', directory),
             },
         )
     if LISTS_NAME in command:
@@ -343,15 +382,72 @@ def refusalOf(command: str) -> str | None:
     return None
 
 
+def bodyRefusalOf(session: Session, command: str, cwd: Path) -> str | None:
+    """Return the reason to refuse `gh pr create` or `gh pr edit` with an unchecked body, or None.
+
+    A body given inline is never checked. A --body-file passes when a `verify.py` run after the last edit of the file
+    had the file as an argument. The log has an edit of the file only from Edit, Write, MultiEdit and NotebookEdit. For
+    a body from a shell command, such as a heredoc, any earlier run on the file counts.
+    """
+    joined = STREAM_REDIRECT.sub(' ', command)
+    gh = GH_PR_WRITE.search(joined)
+    if gh is None:
+        return None
+    if INLINE_BODY.search(gh.group('rest')):
+        return INLINE_BODY_REASON
+    body = BODY_FILE.search(gh.group('rest'))
+    if body is None:
+        return None
+    shown = body.group(1).strip('"\'')
+    body_path = str((runDirectoryOf(joined, gh.start(), cwd) / Path(shown).expanduser()).resolve())
+    events = session.events()
+    runs = [
+        index for index, entry in enumerate(events) if entry.get('event') == 'verify' and namesPage(entry, body_path)
+    ]
+    edits = [
+        index
+        for index, entry in enumerate(events)
+        if entry.get('event') == 'page-edit' and entry.get('path') == body_path
+    ]
+    if not runs or (edits and edits[-1] > runs[-1]):
+        return UNVERIFIED_BODY_REASON.format(path=shown)
+    return None
+
+
+def namesPage(verify: dict[str, object], page_path: str) -> bool:
+    """Decide whether a `verify.py` run had a page as an argument. The record of the run has the resolved page paths."""
+    pages = verify.get('pages')
+    return isinstance(pages, list) and page_path in pages
+
+
+def pagesOf(arguments: str, directory: Path) -> list[str]:
+    """Return the resolved path of each page among the arguments of a `verify.py` run."""
+    try:
+        words = shlex.split(arguments)
+    except ValueError:
+        words = arguments.split()
+    return [
+        str((directory / Path(word).expanduser()).resolve())
+        for word in words
+        if not word.startswith('-') and Path(word).suffix.lower() in PAGE_SUFFIXES
+    ]
+
+
+def runDirectoryOf(command: str, start: int, cwd: Path) -> Path:
+    """Return the directory of a command at an offset of a shell line: the last `cd` before the offset, else `cwd`."""
+    directory = cwd
+    for found in CD.finditer(command[:start]):
+        directory = directory / Path(found.group(1).strip('"\'')).expanduser()
+    return directory
+
+
 def listsPathOf(command: str, run_start: int, cwd: Path) -> Path:
     """Find the review-lists.txt that a `verify.py` run writes: in the cache directory, in the directory of the run.
 
     The directory of the run is the last `cd` before the run, else the session's directory. The cache directory is the
     argument of --cache-dir, else `.narrative_cache`.
     """
-    directory = cwd
-    for found in CD.finditer(command[:run_start]):
-        directory = directory / Path(found.group(1).strip('"\'')).expanduser()
+    directory = runDirectoryOf(command, run_start, cwd)
     cache = CACHE_DIR.search(command[run_start:])
     cache_dir = Path(cache.group(1).strip('"\'')).expanduser() if cache else Path(DEFAULT_CACHE_DIR)
     return directory / cache_dir / LISTS_NAME
@@ -364,7 +460,7 @@ def checkedSuffixesOf(folder: str) -> list[str]:
 
 
 def postTool(session: Session, hook_input: dict[str, object]) -> None:
-    """Record an edit of a checked source file of the project, after the edit succeeded."""
+    """Record an edit of a checked source file of the project, or of a page, after the edit succeeded."""
     tool_input = hook_input.get('tool_input')
     if not session.skills() or not isinstance(tool_input, dict):
         return
@@ -375,6 +471,8 @@ def postTool(session: Session, hook_input: dict[str, object]) -> None:
     project = Path(os.environ.get('CLAUDE_PROJECT_DIR') or str(hook_input.get('cwd') or '.'))
     if path.suffix in CHECKED_SUFFIXES and path.resolve().is_relative_to(project.resolve()):
         session.record({'event': 'edit', 'path': edited})
+    elif path.suffix.lower() in PAGE_SUFFIXES:
+        session.record({'event': 'page-edit', 'path': str(path.resolve())})
 
 
 def stop(session: Session, hook_input: dict[str, object], *, agent: str | None = None) -> dict[str, object] | None:

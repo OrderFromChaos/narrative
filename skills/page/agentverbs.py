@@ -948,9 +948,9 @@ class SentenceReader:
             )
             command = any(token.dep_ == 'ROOT' and token.tag_ == 'VB' for token in sentence)
             opener = words[0].text[:1].isupper() and (words[0].tag_ in ('VB', 'VBZ', 'VBP') or self._isVerb(words[0]))
-            # a one-line comment starts in lowercase, and the parse can read a command such as `retry on a timeout` or
-            # `sort by date` as an adjective or an adverb. A noun before `of`, such as `cache of the rows`, isn't a
-            # command
+            # a one-line comment starts in lowercase, so in the spaCy parse, a command such as `retry on a timeout` or
+            # `sort by date` can have the tag of an adjective or an adverb. A noun before `of`, such as
+            # `cache of the rows`, isn't a command
             following = words[0].nbor(1) if words[0].i + 1 < sentence.end else None
             opener = opener or (
                 words[0].i == sentence.start

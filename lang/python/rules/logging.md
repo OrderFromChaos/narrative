@@ -13,7 +13,7 @@ In a program, configure logging once, in `main()`, and don't add a NullHandler. 
 R8-D23-resolved)
 
 - **A service, or any program whose logs are collected, logs JSONL.** Always import JSONL logging from a
-  shared module. Don't vendor the JSONL logging.
+  shared module. Don't vendor JSONL logging.
 
 - **A single-file tool run by hand uses the short field formatter below.**
 

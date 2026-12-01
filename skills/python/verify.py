@@ -27,6 +27,8 @@ the next 1000. --since removes the limit.
 changed file and of the change against the same base, marks each total that grew, and writes the numbers to cleanup.json
 in the cache directory. Pass --cleanup when the user asks for a cleanup of a page or of comments.
 
+--pr-body marks each named page as the body of a pull request, and checks.py doesn't run NAR015 on the page.
+
 --since REF limits the findings and the list entries to lines that the diff against merge-base(HEAD, REF) adds or
 changes. A finding on a `def` or `class` line counts for every line of the definition, and a finding in a comment,
 docstring or page counts for every line of the passage. --since also limits the fixes of `ruff check` to fixes that edit
@@ -48,6 +50,7 @@ Usage:
     $ python3 verify.py . --venv .lintenv    # a venv other than the shared one (SHARED_VENV)
     $ python3 verify.py README.md docs/report.html
     $ python3 verify.py README.md --no-fix --cleanup     # and the words of README.md against HEAD
+    $ python3 verify.py .narrative_cache/pr-body.md --pr-body --no-fix
     $ python3 verify.py . --since origin/main     # only lines changed since merge-base(HEAD, origin/main)
     $ printf '%s\n' "$DRAFT" | python3 verify.py - --cache-dir /tmp/narrative     # a page from stdin
 
@@ -139,6 +142,7 @@ def main() -> int:
     )
     parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
     parser.add_argument('--cache-dir', type=Path, default=CACHE_DIR, help=f'the cache directory (default: {CACHE_DIR})')
+    parser.add_argument('--pr-body', action='store_true', help='skip NAR015 on the pages, as PR bodies')
     parser.add_argument('--stdin-suffix', default='.md', help='the suffix of a page read from stdin (default: .md)')
     parser.add_argument(
         '--cleanup',
@@ -197,7 +201,8 @@ def main() -> int:
             return EXIT_NO_TOOLCHAIN
 
     prose_targets = [str(p) for p in [*code, *pages]]
-    results.append(gradeChecks(run([sys.executable, str(checker), *prose_targets, *since])))
+    pr_body = ['--pr-body'] if args.pr_body else []
+    results.append(gradeChecks(run([sys.executable, str(checker), *prose_targets, *since, *pr_body])))
     if code:
         vermin_cmd = [toolchain.paths['vermin'], '--no-tips', f'-t={PYTHON_FLOOR}-', '--violations']
         results.append(gradeVermin(run([*vermin_cmd, *[str(p) for p in code]])))

@@ -1,0 +1,5 @@
+core          5266 words    9.6 the/100
+page          4422 words   10.5 the/100
+categories    3256 words   11.8 the/100
+python       10044 words    8.0 the/100
+all          22988 words    9.4 the/100

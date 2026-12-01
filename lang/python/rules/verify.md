@@ -1,6 +1,6 @@
 ### Verify
 
-Run `verify.py`. Do not call the tools by hand.
+Run `verify.py`. Do not call tools by hand.
 
 ```
 python3 "${CLAUDE_SKILL_DIR}/verify.py" .
@@ -10,9 +10,9 @@ python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 Pass `verify.py` any path. Every Python file below that path is checked. Run `verify.py` from the
 project root, because the default `--config` is `./pyproject.toml`. `verify.py` rewrites files with
 `checks.py --rewrap`, `ruff check --fix`, and `ruff format`, unless you pass `--no-fix`. For each
-tool that fails, `verify.py` prints that tool's output. `--cache-dir DIR` puts
-`.narrative_cache` in DIR, such as a directory outside a checkout that the agent may not write. A path of `-` is a
-page read from stdin, such as a draft that is not in a file yet.
+tool that fails, `verify.py` prints that tool's output. `--cache-dir DIR` puts `.narrative_cache`
+in DIR, such as a directory outside a checkout that the agent may not write. A path of `-` is a
+page read from stdin, such as an unsaved draft.
 
 **To check only what changed, pass `--since` with the commit before your edits**, in any repository: `--since HEAD`
 for uncommitted edits, or `--since main` on a branch. In a repository with no commits, name the changed files as
@@ -24,11 +24,12 @@ some of these rules, and a finding on a line the diff does not touch is not the 
 the lines that the diff against `merge-base(HEAD, base)` adds or changes are reported, and every
 line of an untracked file. A finding on a `def` or `class` line counts for every line of the
 definition, and a finding in a comment or docstring counts for every line of the passage. When
-`--since` is given, `verify.py` applies a fix of `ruff check` only when the fix edits a changed line, and
-`ruff format` formats only the changed lines. When the project's `pyproject.toml` is not a Narrative
-config, pass `--config` with a copy of `pyproject-snippet.toml` named `pyproject.toml`, outside the
-project. List each finding that was already on the base branch under `upstream findings kept`, and ask the user once
-whether to fix those findings. (R11-upstream-ask) (R11-since, R11-same-workflow)
+`--since` is given, `verify.py` applies a fix of `ruff check` only when the fix edits a changed
+line, and `ruff format` formats only changed lines. When the project's `pyproject.toml` is not a
+Narrative config, pass `--config` with a copy of `pyproject-snippet.toml` named `pyproject.toml`,
+outside the project. List each finding that was already on the base branch under
+`upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
+(R11-since, R11-same-workflow)
 
 **For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first) `verify.py` prints the code lines, the comment
 words and the docstring words of each changed file against HEAD, or against merge-base(HEAD, REF) with `--since REF`,
@@ -63,19 +64,19 @@ review**:
   body with the shape of another body, with the names, strings and numbers left out: the refactor candidates of step 1
   of **Cleaning up comments** in `nar:core` (R15-refactor-first)
 
-The file and the number of entries in each list are on the last line of the output. When `--since` is given, the lists cover only the changed lines of the code
-and the pages. Otherwise each list stops after 1000 entries, with the command for the next 1000.
-`verify.py` keeps the spaCy results of each comment in `.narrative_cache/` in the current
-directory, so a run after a small change parses only the changed comments. (R11-lists-on-failure,
-R11-page-inventory, R11-list-pages, R11-prose-cache)
+The file and number of entries in each list are on the last line of the output. When `--since` is
+given, the lists cover only changed lines of code and pages. Otherwise each list stops after 1000
+entries, with the command for the next 1000. `verify.py` keeps spaCy results of each comment in
+`.narrative_cache/` in the current directory, so a run after a small change parses only changed
+comments. (R11-lists-on-failure, R11-page-inventory, R11-list-pages, R11-prose-cache)
 
 | exit | meaning |
 |---|---|
 | 0 | every tool passed |
 | 1 | at least one tool had a finding |
-| 2 | the toolchain or the config is missing, so `verify.py` didn't check a file, or the review lists could not be written |
+| 2 | toolchain or config is missing, so `verify.py` didn't check a file, or review lists could not be written |
 
 The job of each layer, and the tool defaults that break rules of this skill, are in `tooling.md`. For
 example, `ruff check --fix` collapses blank lines after imports, and the `SIM114` fix merges branches
-and loses type narrowing. Read `tooling.md` before you change config.
+and loses type narrowing. Open `tooling.md` before you change config.
 

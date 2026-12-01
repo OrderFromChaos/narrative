@@ -54,7 +54,7 @@ entries, with the command for the next 1000. (J1-F01, J1-F09, J1-F14, J1-F15, J1
 | 2 | the toolchain, `gradle.properties`, `gradlew`, or a report is missing, `enableModernJavaSyntax` or `forceToolchainVersion` has a value without a level in **Scope**, `--since` doesn't name a commit, the diff doesn't change a line, `javachecks.py` stopped before the count line of the findings, or the review lists could not be written |
 
 Pass `--max-workers 1` on a busy machine. The job of each tool, the code table, and the tool defaults
-that break rules of this skill are in `tooling.md`. Read it before you change a config.
+that break rules of this skill are in `tooling.md`. Open `tooling.md` before you change a config.
 
 **After an edit of comments or pages only, pass `--prose-only`.** Gradle does not run, so the run
 takes seconds: the re-wrap, the prose checks and the review lists. Spotless, javac, Checkstyle, and

@@ -6,19 +6,19 @@ the boxes` on a page without such a note, or `the manager's check` in a process 
 Don't refer to the session of the page, such as `as before` or `the previous candidate`.
 
 **Keep to the question of the page.** (R13-on-question) Delete or narrow a section without an answer
-to the question. A comparison with a rival bakery's prices doesn't belong on a page about the
-delivery routes. Cite a text only for a claim in the text. A food-labelling rule for packaged bread
-doesn't require a label on each delivery crate. Leave out a case with a cause outside the question.
-When a page is about the delays from road works, leave out the one late delivery of 42 that followed
-an urgent phone call to the driver.
+to the question. A comparison with a rival bakery's prices doesn't belong on a page about delivery
+routes. Cite a text only for a claim in the text. A food-labelling rule for packaged bread doesn't
+require a label on each delivery crate. Leave out a case with a cause outside the question. When a
+page is about delays from road works, leave out the one late delivery of 42 that followed an urgent
+phone call to the driver.
 
 **Check each claim.** (R13-check-claims) Don't copy a value from an earlier document without
 checking the value. Label a claim without data as a hypothesis, or delete the claim. Name an
 assumption as an assumption. A spike at 08:30 may be the school run and unrelated to the timetable
 change.
 
-**Replace each relative time with a release or a date from the history of the project.** (R14-dated) `Exports before
-this version don't have a route column` → `Exports before 1.1.0 don't have a route column`. Do the same for `older bundles`,
+**Replace each relative time with a release or a date from the history of the project.** (R14-dated) `Exports from
+this version on have a route column` → `Exports from 1.1.0 on have a route column`. Do the same for `older bundles`,
 `recently`, `(current)` and `found later`.
 
 **Don't claim more than the data shows.** (R13-no-overclaim) When a pattern has a simpler cause,
@@ -34,7 +34,7 @@ decision is the same without the detail.
 
 **Keep each finding that the user called important.** (R13-keep-important) Keep the finding as the
 conclusion, and leave out the working. Before you delete such a finding, ask the user. In a pruning
-pass on a page about late buses, the agent deleted the section on the drivers' break times, which
-the user had called very important. The agent restored the section as two sentences in the table of
+pass on a page about late buses, the agent deleted the section on drivers' break times, which the
+user had called very important. The agent restored the section as two sentences in the table of
 unanswered questions, and left out the two tables of shifts.
 

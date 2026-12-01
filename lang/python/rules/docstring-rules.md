@@ -19,12 +19,13 @@ def readRateTable(self) -> RateTable:
 
 - **It is visible in the file.** `frozen=True` is on the line above. `| None` is in the signature.
   A reader who has the file open does not need either restated.
-- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't ship.** Negate the
-  sentence and read it back. `the field is never set to a value missing from the file` negates to a bug.
-  `An empty line doesn't have a value` negates to an absurdity. `Other files are skipped, so the quota file
-  can share the directory` negates to a scanner that dies on a stray file. A developer wouldn't ship that scanner.
-  All three are free sentences and all three go. **Assume the reader expects competent code, and
-  document only the departures.**
+- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't
+  ship.** Negate the sentence, and check whether the negation is a bug, an absurdity, or code that a
+  developer wouldn't ship. `the field is never set to a value missing from the file` negates to a
+  bug. `An empty line doesn't have a value` negates to an absurdity. `Other files are skipped, so
+  the quota file can share the directory` negates to a scanner that dies on a stray file. A
+  developer wouldn't ship that scanner. All three are free sentences and all three go. **Assume the
+  reader expects competent code, and document only the departures.**
 - **It is a language feature, explained.** `Such a field can be None` repeats what optional means.
 - **It goes stale and the tools don't check it**, unless it is a sample you accept that cost for.
 
@@ -33,7 +34,7 @@ def readRateTable(self) -> RateTable:
 - **Name the property, do not explain it.** `Rows are keyed on team, total and quota, so runs are
   idempotent` replaces three sentences about idempotence.
 - **State an ordering as its sort key.** In prose, a multi-level sort is ambiguous between one
-  composite key and two separate sorts. `Teams sort by (-over, -used, team). The paths inside a team
+  composite key and two separate sorts. `Teams sort by (-over, -used, team). Paths inside a team
   sort by (-size, path)` settles that, and the tie-break on `team` is visibly ascending while the
   numbers run descending. In prose, the same information is longer than the key.
 - **In the summary line, use the real name of what the code produces.** `Read the quota file, and
@@ -57,12 +58,12 @@ def readRateTable(self) -> RateTable:
 
 - **A function gets a docstring when a reader can't learn from the name of the function and the comments of the body
   what the function does.** Answer one question for each entry of the `NAR116` review list of `verify.py`:
-  - a function without a docstring: can a reader learn from the name of the function and the comments of the body what
-    the function does? If not, write a docstring.
-  - a docstring or a comment on a class, a function, a module constant, or a class field: what does a reader learn from
-    the docstring or the comment, and not from the name and the code? When a rename or a type can say the same, make
-    the change and cut the docstring or the comment. If the reader doesn't learn more, cut the docstring or the
-    comment.
+  - a function without a docstring: can a reader learn what the function does from the function name
+    and the comments of the body? If not, write a docstring.
+  - a docstring or a comment on a class, a function, a module constant, or a class field: what does
+    a reader learn from the docstring or comment, and not from the name and code? When you can put the
+    same fact in a name or a type, make the change and cut the docstring or comment. If the reader doesn't
+    learn more, cut the docstring or comment.
   (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
 
 - **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
@@ -76,8 +77,8 @@ def readRateTable(self) -> RateTable:
   way: `manifest: Where the text came from, for the rejection message.` Do not write
   `path: The file to read.`
 
-  A section that duplicates the module docstring is worse than an absent one. When the exit codes
-  are already in the module docstring, leave them out of the docstring of `main()`.
+  A section that duplicates the module docstring is worse than an absent one. When exit codes are
+  already in the module docstring, leave them out of the docstring of `main()`.
 
 - Don't write a fact in a docstring that the code doesn't do, or a consequence that an earlier
   sentence already implies. (Q05)
@@ -86,7 +87,7 @@ def readRateTable(self) -> RateTable:
   be the only place something happens, and do not count callers. `only this module imports
   sqlite3` and `this is the one place that builds it` are claims that the tools don't check,
   and that the next commit can make false. Name another module only where a reader of *this* file needs
-  the name in order to use this file. (R9-02)
+  the name to use this file. (R9-02)
 
 - Where semantics vary by implementation (file moves, copies, path manipulation), **show a
   concrete before/after example** in place of prose. (R3a-11)
