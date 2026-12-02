@@ -200,6 +200,32 @@ def pointerProblems() -> list[str]:
     return problems
 
 
+def manifestProblems() -> list[str]:
+    """Report each skill of skills.toml that the plugin manifest leaves out, and each listed skill without a table.
+
+    The plugin installs each folder of skills/, and Claude Code offers only the skills in the `skills` list of
+    .claude-plugin/marketplace.json.
+    """
+    # matches:
+    # `[pr]`
+    # rejects:
+    # `[pr.hooks]`
+    table = re.compile(r'^\[(?P<name>[a-z]+)\]$', re.MULTILINE)
+    built = {f'./skills/{name}' for name in table.findall((ROOT / 'skills.toml').read_text())}
+    manifest = json.loads((ROOT / '.claude-plugin/marketplace.json').read_text())
+    listed = {path for plugin in manifest['plugins'] for path in plugin.get('skills', [])}
+    return [
+        *(
+            f'.claude-plugin/marketplace.json: leaves out {path}, a skill of skills.toml'
+            for path in sorted(built - listed)
+        ),
+        *(
+            f'.claude-plugin/marketplace.json: lists {path}, which skills.toml has no table for'
+            for path in sorted(listed - built)
+        ),
+    ]
+
+
 def declarationPrefix(relative: Path) -> str:
     """Return the decision-id prefix a round directory is allowed to name before any answer exists.
 
@@ -300,6 +326,7 @@ def main() -> int:
         problems.append(f'README claims {claimed.group(1)} decisions, decisions.jsonl has {len(decision_ids)}')
 
     problems.extend(pointerProblems())
+    problems.extend(manifestProblems())
 
     print(f'checked {len(docs)} documents, {len(cited_ids)} distinct decision citations, {blocks} python blocks')
     print(f'decisions.jsonl: {len(decision_ids)} ids;  checks.py: {len(rule_codes)} rule codes, {len(retired)} retired')

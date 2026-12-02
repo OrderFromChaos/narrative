@@ -24,7 +24,8 @@
         "./skills/page",
         "./skills/proposal",
         "./skills/brief",
-        "./skills/runbook"
+        "./skills/runbook",
+        "./skills/pr"
       ]
     }
   ]
