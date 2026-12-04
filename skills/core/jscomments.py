@@ -675,6 +675,7 @@ JAVASCRIPT = Language(
     doc_openers=frozenset({'/**'}),
     markup=JSDOC,
     pragma=PRAGMA,
+    type_keywords=frozenset({'class'}),
 )
 TYPESCRIPT = Language(
     name='TypeScript',
@@ -683,6 +684,7 @@ TYPESCRIPT = Language(
     doc_openers=frozenset({'/**'}),
     markup=JSDOC,
     pragma=PRAGMA,
+    type_keywords=frozenset({'class', 'interface'}),
 )
 JSX = Language(
     name='JSX',
@@ -691,6 +693,7 @@ JSX = Language(
     doc_openers=frozenset({'/**'}),
     markup=JSDOC,
     pragma=PRAGMA,
+    type_keywords=frozenset({'class'}),
 )
 TSX = Language(
     name='TSX',
@@ -699,5 +702,6 @@ TSX = Language(
     doc_openers=frozenset({'/**'}),
     markup=JSDOC,
     pragma=PRAGMA,
+    type_keywords=frozenset({'class', 'interface'}),
 )
 LANGUAGES: tuple[Language, ...] = (JAVASCRIPT, TYPESCRIPT, JSX, TSX)

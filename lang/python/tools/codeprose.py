@@ -2,17 +2,18 @@
 
 Each language of Narrative has a module named codeprose.py, and the language's skill directory has that module beside
 agentverbs.py and wording.py. The prose checks read source files only through the names below, so the checks run on any
-language with a codeprose.py.
+language with a codeprose.py. verifycore.py has the names and their types in `CommentReader`, and verify.py exits when a
+name is missing. The second argument of each function is the suffix of the file, for a codeprose.py that reads several
+languages.
 
 - `GIT_PATTERNS`: the git pathspecs of the source files of the language
-- `passages()`: the comments and doc comments of one source file, as passages. The second argument is the suffix of the
-  file, for a codeprose.py that reads several languages
 - `NOQA`: the comment that silences a finding on one line
-- `changeSpans()`: the lines that count for --since, by line
-- `commentBlocks()`: the comments and doc comments of one source file, as blocks of lines for the re-wrap of rewrap.py.
-  The second argument is the suffix, as for `passages()`
-- `proseSize()`: the code lines, the comment words and the docstring words of one source file. The second argument is
-  the suffix, as for `passages()`
+- `readCommentPassages()`: the comments and docstrings of one source file, as passages
+- `readCommentBlocks()`: the comments and docstrings of one source file, as blocks of lines for the re-wrap of rewrap.py
+- `mapChangeSpans()`: the lines that count for --since, by line
+- `measureSource()`: the code lines, the comment words and the docstring words of one source file
+- `listRepeatableSentences()`: the sentences of the comments and docstrings, for the refactor candidates of verify.py. A
+  section of a docstring, such as `Args:`, isn't listed
 
 In a Python file, a passage is a run of whole-line comments at one column, one trailing comment, or a run of docstring
 lines. A block for the re-wrap is a run of whole-line comments at one column, or one docstring. A trailing comment is
@@ -20,7 +21,7 @@ never re-wrapped.
 
 Usage, from a script in this directory:
     import codeprose
-    passages = codeprose.passages(Path('loader.py').read_text(encoding='utf-8'))
+    passages = codeprose.readCommentPassages(Path('loader.py').read_text(encoding='utf-8'), '.py')
 """
 
 from __future__ import annotations
@@ -31,6 +32,7 @@ import re
 import tokenize
 from pathlib import Path
 
+import refactors
 from prose import Passage
 from rewrap import Line
 from wording import ProseSize, Spans
@@ -55,7 +57,7 @@ SECTION_HEADER = re.compile(r'(?:Args|Arguments|Returns|Yields|Raises|Attributes
 NAMED_SECTION = re.compile(r'(?:Args|Arguments|Raises|Attributes):$')
 
 
-def passages(source: str, _suffix: str = '.py') -> list[Passage]:
+def readCommentPassages(source: str, _suffix: str = '.py') -> list[Passage]:
     """Read every comment passage and every docstring passage of one Python file.
 
     For a file that does not parse, such as a file in the middle of an edit, the list has only the comment passages.
@@ -68,7 +70,7 @@ def passages(source: str, _suffix: str = '.py') -> list[Passage]:
     return [*comments, *docstringPassages(tree)]
 
 
-def proseSize(source: str, _suffix: str = '.py') -> ProseSize:
+def measureSource(source: str, _suffix: str = '.py') -> ProseSize:
     """Count the code lines, the comment words and the docstring words of one Python file.
 
     A code line is a line outside a docstring with a token other than a comment. A word is a run of characters between
@@ -94,27 +96,26 @@ def proseSize(source: str, _suffix: str = '.py') -> ProseSize:
     return ProseSize(len(code_lines), comment_words, docstring_words)
 
 
-def codeShape(source: str, _suffix: str = '.py') -> str:
-    """Write the syntax tree of one Python file without the docstrings and the text of each string. Two files with the
-    same shape differ only in comments, docstrings, strings and layout. A string is prose for the rules of nar:core,
-    such as an error message or help text. The shape of a file that doesn't parse is the source of the file.
+def listRepeatableSentences(source: str, _suffix: str = '.py') -> list[tuple[int, str]]:
+    """List the sentences of the comment passages, and of the docstrings outside a section such as `Raises:`. A sentence
+    of a comment has the first line of the passage, and a sentence of a docstring has the first line of the docstring.
+
+    Returns:
+        The sentences, the comments first, or nothing for a file that doesn't parse.
     """
     try:
         tree = ast.parse(source)
     except SyntaxError:
-        return source
-    literals = {id(literal) for literal in docstringLiterals(tree)}
-    for node in ast.walk(tree):
-        if isinstance(node, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
-            node.body = [
-                statement
-                for statement in node.body
-                if not (isinstance(statement, ast.Expr) and id(statement.value) in literals)
-            ]
-    for node in ast.walk(tree):
-        if isinstance(node, ast.Constant) and isinstance(node.value, str):
-            node.value = ''
-    return ast.dump(tree)
+        return []
+    found: list[tuple[int, str]] = []
+    for passage in commentPassages(source):
+        found.extend((passage.lines[0], sentence) for sentence in refactors.splitSentences(' '.join(passage.texts)))
+    for literal in docstringLiterals(tree):
+        for paragraph in str(literal.value).split('\n\n'):
+            if SECTION_HEADER.match(paragraph.strip().split('\n')[0]):
+                continue
+            found.extend((literal.lineno, sentence) for sentence in refactors.splitSentences(paragraph))
+    return found
 
 
 def commentPassages(source: str) -> list[Passage]:
@@ -224,7 +225,7 @@ def proseLines(docstring: str) -> list[tuple[int, str]]:
     return picked
 
 
-def changeSpans(checked_file: Path) -> Spans:
+def mapChangeSpans(checked_file: Path) -> Spans:
     """Map a line of a Python file to the lines that count for --since when a finding is on that line.
 
     A finding on the line of a `def` or `class` counts for every line of the definition. A finding on a line of a
@@ -249,7 +250,7 @@ def changeSpans(checked_file: Path) -> Spans:
     return spans
 
 
-def commentBlocks(source: str, _suffix: str = '.py') -> list[list[Line]]:
+def readCommentBlocks(source: str, _suffix: str = '.py') -> list[list[Line]]:
     """Read the comments and docstrings of one Python file as blocks of lines, for the re-wrap.
 
     For a file that does not parse, the list has only the comment blocks.

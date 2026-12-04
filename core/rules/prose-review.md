@@ -15,9 +15,17 @@ R10-closing-review, R11-pronoun-list, R11-literal-review):
   and the comments of the body.
 - In Python, for each docstring summary line of the summary list, name what a reader learns from
   the summary and not from the code. Cut a summary line without such a fact.
-- In Python, for each entry of the list of refactor candidates, name the code change that makes
-  the comment unnecessary or the code simpler, such as a name, a type, a shared function, or a
-  constant.
+- For each entry of the list of refactor candidates, name the code change that makes the comment
+  unnecessary or the code simpler, such as a name, a type, a shared function, or a constant.
+
+  The list has these entries:
+  - each comment on a field, with up to 5 lines of the code that use the field
+  - each sentence of 5 or more words at two or more places in the comments and docstrings, except in a docstring
+    section such as `Args:` or a block tag of a doc comment such as `@param`
+  - each function body of 3 or more top-level statements that matches another body after `verify.py` blanks each
+    literal and each name, except a name after `.`
+
+  In Verilog, the list has only the sentences at two or more places.
 
 Check a sentence with a javadoc `{@link}`, `{@linkplain}`, or `{@code}` tag with the bare name in place of each tag.
 When a reader of the bare sentence can't tell the argument or the result of a call, write the call and the result:

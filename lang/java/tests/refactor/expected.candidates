@@ -1,0 +1,7 @@
+Fields.java:7: field comment: the invoice that this credit note was issued for
+    Fields.java:28: return creditFor;
+Fields.java:10: field comment: the amount in cents of the currency of the invoice
+    Fields.java:32: return amountCents;
+Fields.java:24: field comment: the label of the kind on the invoice
+Repeats.java:7: at 2 places (also Repeats.java:14): Read the plan from the plan file of the machines.
+Shapes.java:8: same shape as Shapes.java:17 totalWeight(): totalCents()

@@ -20,31 +20,38 @@ page read from stdin, Markdown, or the suffix given with --stdin-suffix. The pag
 `stdin` with that suffix, and each finding is reported at the path of the saved page.
 
 --prose-only skips the Gradle run, so spotless, javac, Checkstyle, and PMD don't run. After a re-wrap, javachecks.py
-checks the comments and the pages, and verify.py writes the review lists. A run after an edit of comments only takes
+checks the comments and the pages, and verifycore.py writes the review lists. A run after an edit of comments only takes
 seconds instead of a Gradle run. The checks of Gradle still have to pass in a run without --prose-only before the change
 is done.
 
 --project DIR is the project directory. Each named path is read from the current directory.
 
-After the checks, verify.py writes the review lists over the Java sources and the pages to review-lists.txt in the cache
-directory, .narrative_cache, or the directory given with --cache-dir:
+After the checks, verifycore.py writes the review lists over the Java sources and the pages to review-lists.txt in the
+cache directory, .narrative_cache, or the directory given with --cache-dir:
 - every sentence
 - every subject that cannot act, paired with the subject's verb
 - every sentence with a pronoun
 - every sentence with a free modifier
-- when a page was named, each section of each page with the section's words and lines
 - every declaration with a javadoc or a comment, and every method over 20 body lines (NAR116)
 - every method and constructor with more than 3 parameters (NAR131)
+- the refactor candidates: each comment on a field, each sentence at two or more places, and each method body with the
+  shape of another body
+- when a page was named, each section of each page with the section's words and lines
 
-The last two lists are from the PMD and the Checkstyle reports, so a run with --prose-only or with pages only doesn't
-have them. The path of the file and the number of entries in each list are on the last line of the output, so `tail -1`
-shows them. verify.py doesn't write the lists on exit 2, or after a Gradle failure. Each list stops after 1000 entries,
-and the last line of the list is the command for the next 1000. --since removes the limit. --since also limits the
-checks and the lists to passages with a changed line.
+The NAR116 and NAR131 lists are from the PMD and the Checkstyle reports, so a run with --prose-only, with pages only, or
+after a Gradle failure doesn't have them. The path of the file and the number of entries in each list are on the last
+line of the output, so `tail -1` shows them. verify.py doesn't write the lists on exit 2. Each list stops after 1000
+entries, and the last line of the list is the command for the next 1000. --since removes the limit. --since also limits
+the checks and the lists to passages with a changed line.
 
---cleanup prints the words of each named page, and the words of the page in the snapshot of the session. The hooks of
-the nar plugin take the snapshot at the first load of a Narrative skill. When the session doesn't have a snapshot,
---cleanup measures against HEAD and names the cause. Pass --cleanup when the user asks for a cleanup of a page.
+--cleanup prints the words of each named page, and the words of the page in the snapshot of the session. For the Java
+sources, --cleanup prints the code lines, the comment words and the docstring words of each changed file and of the
+change against the snapshot, marks each total that grew, and writes the numbers to cleanup.json in the cache directory.
+The words of a javadoc are docstring words. The hooks of the nar plugin take the snapshot at the first load of a
+Narrative skill. When the run has --since REF, a second line has the whole change since merge-base(HEAD, REF), such as
+the change of a PR. --cleanup-base REF measures against the commit REF in place of the snapshot. When the session
+doesn't have a snapshot, --cleanup measures against HEAD and names the cause. --triage FILE checks each line of the
+triage file of a cleanup, and a line with a fault is a finding of the check `triage`.
 
 --keep FILE:LINE:CODE adds the finding to the keep-list and doesn't run a check. A kept finding isn't printed in later
 runs. The keep-list is described in the docstring of javachecks.py.
@@ -56,9 +63,10 @@ Usage:
     $ python3 verify.py src/main/java/com/example/gui
     $ python3 verify.py README.md docs/page.html
     $ python3 verify.py README.md --cleanup                 # and the words of README.md against the snapshot
+    $ python3 verify.py --cleanup --since origin/dev        # and the code lines and the words against the snapshot
     $ python3 verify.py --prose-only --since origin/dev     # comments and pages only, with no Gradle run
     $ python3 verify.py --project ../MyMod --cache-dir /tmp/narrative     # a mod in another directory
-    $ printf '%s\n' "$DRAFT" | python3 verify.py - --cache-dir /tmp/narrative      # a page from stdin
+    $ printf '%s\\n' "$DRAFT" | python3 verify.py - --cache-dir /tmp/narrative      # a page from stdin
     $ python3 verify.py --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
 
 Exit codes:
@@ -66,7 +74,7 @@ Exit codes:
     1  at least one finding, or the code does not compile or is not formatted
     2  the toolchain, gradle.properties, gradlew or a report is missing, enableModernJavaSyntax or
        forceToolchainVersion has a value without a level in Scope of SKILL.md, verify.py didn't check a file,
-       javachecks.py stopped before its count line, or javachecks.py --prose failed and didn't write a review list
+       javachecks.py stopped before its count line, or a review list could not be written
 """
 
 from __future__ import annotations
@@ -80,26 +88,16 @@ from dataclasses import dataclass
 from enum import Enum
 from pathlib import Path
 
-from wording import countEntries, describeMissing, pageSize, readCleanupBase
+import codeprose
+import verifycore
+from prose import PROSE_SUFFIXES
+from verifycore import Result, ReviewList, VerifyRun
 
 
 SKILL_DIR = Path(__file__).resolve().parent
-PROSE_SUFFIXES = frozenset({'.md', '.markdown', '.html', '.htm', '.txt'})
-# agentverbs.py imports these, so the venv's interpreter must import them
-PARSER_MODULES = ('spacy', 'en_core_web_md')
-# %LOCALAPPDATA% on Windows. $XDG_DATA_HOME, or ~/.local/share, on Linux and macOS
-DATA_HOME = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-# the lint venv of every language skill, one per machine
-SHARED_VENV = DATA_HOME / 'narrative' / 'lintenv'
-VENV_PYTHON = Path('Scripts/python.exe') if sys.platform == 'win32' else Path('bin/python')
 GRADLEW = 'gradlew.bat' if sys.platform == 'win32' else 'gradlew'
 REPORT_DIR = Path('build/narrative')
 CHECK_TASKS = ('narrativeCheckstyle', 'narrativePmd')
-PASS_NOTE = 'These lint checks cover only some of the rules. Check the other rules by hand.'
-# the default cache directory: the spaCy results of a run without Gradle, a page read from stdin, and the review lists
-# of the last run, for Prose review
-CACHE_DIR = Path('.narrative_cache')
-LISTS_NAME = 'review-lists.txt'
 # the NAR116 review list that javachecks.py writes: each declaration with a javadoc or a comment, and each method over
 # 20 body lines
 METHODS_NAME = 'methods.txt'
@@ -114,13 +112,6 @@ PARAMETERS_HEADING = (
     '--- each method and constructor with more than 3 parameters (NAR131). Is this a group of values that belongs in a'
     " record or a builder, or are these the method's real inputs? ---"
 )
-# the command-line path of a page read from stdin
-STDIN_PATH = Path('-')
-# the units of the four lists of javachecks.py --prose, in the order javachecks.py prints them
-LIST_UNITS = ('sentences', 'pairs', 'pronoun sentences', 'free modifier sentences')
-EXIT_SUCCESS = 0
-EXIT_FINDINGS = 1
-EXIT_NO_TOOLCHAIN = 2
 
 
 def main() -> int:
@@ -132,20 +123,11 @@ def main() -> int:
         type=Path,
         help='Java source dirs or files (default: every src/*/java), or pages for the prose checks',
     )
-    parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
     parser.add_argument('--no-fix', action='store_true', help='no re-wrap, and spotlessCheck in place of spotlessApply')
-    parser.add_argument('--venv', type=Path, default=SHARED_VENV, help=f'the lint venv (default: {SHARED_VENV})')
     parser.add_argument('--gradle', help='the Gradle command, in place of ./gradlew')
     parser.add_argument('--max-workers', type=int, default=2, help='the Gradle worker limit (default: 2)')
-    parser.add_argument(
-        '--all-sentences',
-        action='store_true',
-        help='list every entry of the review lists, not the first 1000 of each',
-    )
     parser.add_argument('--prose-only', action='store_true', help='check comments and pages only, with no Gradle run')
     parser.add_argument('--project', type=Path, help='the mod directory (default: the current directory)')
-    parser.add_argument('--cache-dir', type=Path, default=CACHE_DIR, help=f'the cache directory (default: {CACHE_DIR})')
-    parser.add_argument('--stdin-suffix', default='.md', help='the suffix of a page read from stdin (default: .md)')
     parser.add_argument(
         '--keep',
         action='append',
@@ -153,19 +135,15 @@ def main() -> int:
         help='add a finding that the user chose to keep to the keep-list, check nothing, and exit',
     )
     parser.add_argument('--reason', help='with --keep, the reason, as a # line above the entry')
-    parser.add_argument(
-        '--cleanup',
-        action='store_true',
-        help='print the words of each page, and the words in the snapshot of the session',
-    )
+    verifycore.addArguments(parser)
     args = parser.parse_args()
-    print(f'narrative-gtnh skill: {readInstalledVersion()}', flush=True)
+    print(f'narrative-gtnh skill: {verifycore.readInstalledVersion()}', flush=True)
 
-    venv_python = (args.venv / VENV_PYTHON).absolute()
-    if missing := missingVenvModules(venv_python):
+    venv_python = (args.venv / verifycore.VENV_PYTHON).absolute()
+    if missing := verifycore.findMissingParserModules(venv_python):
         print(f'verify.py: {", ".join(missing)} missing from {args.venv}. Set the venv up with:', file=sys.stderr)
         print(setupCommands(args.venv), file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
     if args.keep:
         keep_arguments = [f'--keep={keep}' for keep in args.keep]
@@ -173,275 +151,184 @@ def main() -> int:
         command = [str(venv_python), str(SKILL_DIR / 'javachecks.py'), *keep_arguments, *reason]
         return subprocess.run(command, check=False).returncode
 
-    cache_dir = prepareCache(args.cache_dir.absolute())
-    paths = [readStdinPage(cache_dir, args.stdin_suffix) if path == STDIN_PATH else path for path in args.paths]
     if args.project is not None:
         # the named paths are relative to the directory of the command, and the project is the directory of the run
-        paths = [path.absolute() for path in paths]
+        args.cache_dir = args.cache_dir.absolute()
+        args.paths = [path if path == verifycore.STDIN_PATH else path.absolute() for path in args.paths]
         os.chdir(args.project)
-    pages = [path for path in paths if path.suffix.lower() in PROSE_SUFFIXES]
-    java_sources = [path for path in paths if path.suffix.lower() not in PROSE_SUFFIXES]
-    since = ['--since', args.since] if args.since else []
-    if args.cleanup:
-        base = readCleanupBase(cache_dir, None)
-        print(*describeMissing(base), sep='\n', flush=True)
-        for page in pages:
-            print(pageSize(page, base), flush=True)
-    if pages and not java_sources:
+    page_command = ['verify.py', '--prose-only', '--no-fix']
+    try:
+        run = verifycore.prepareRun(args, venv_python, discoverSources, page_command=page_command)
+    except verifycore.RunSetupError as exc:
+        print(f'verify.py: {exc}', file=sys.stderr)
+        return verifycore.EXIT_NO_TOOLCHAIN
+
+    if not run.sources:
         if Path('gradle.properties').is_file():
             print('verify.py: only pages are named, so no Java source is checked. Name src/main/java too', flush=True)
-        page_arguments = [*map(str, pages), *since, '--cache', str(cache_dir / 'prose-cache.json')]
-        return reportFindings(venv_python, page_arguments, page_arguments, cache_dir, all_sentences=args.all_sentences)
-
-    project_dir = Path.cwd()
-    sources = java_sources or sorted((project_dir / 'src').glob('*/java')) or [project_dir / 'src' / 'main' / 'java']
+        checked = runJavachecks(run, [str(page) for page in run.pages])
+        return checked if isinstance(checked, int) else verifycore.finishRun(run, [checked])
+    roots = listSourceRoots(list(run.paths))
     if args.prose_only:
-        if not args.no_fix:
-            print(f'rewrap         {rewrapComments(venv_python, sources, args.since)}', flush=True)
-        print('gradle         not run: --prose-only. Run verify.py without --prose-only before the change is done')
-        prose_arguments = [*map(str, [*sources, *pages]), *since, '--cache', str(cache_dir / 'prose-cache.json')]
-        return reportFindings(
-            venv_python,
-            prose_arguments,
-            prose_arguments,
-            cache_dir,
-            all_sentences=args.all_sentences,
-        )
+        return checkProse(run, roots, fix=not args.no_fix)
+    return checkProject(run, roots, gradle=args.gradle, max_workers=args.max_workers, fix=not args.no_fix)
 
+
+def discoverSources(paths: list[Path]) -> list[Path]:
+    return codeprose.discoverJava(listSourceRoots(paths))
+
+
+def listSourceRoots(paths: list[Path]) -> list[Path]:
+    """List the Java sources and the source directories of the named paths: each path that isn't a page, or each
+    `src/*/java` of the project. When only pages are named, the list is empty.
+    """
+    named = [path for path in paths if path != verifycore.STDIN_PATH and path.suffix.lower() not in PROSE_SUFFIXES]
+    if named or paths:
+        return named
+    project_dir = Path.cwd()
+    return sorted((project_dir / 'src').glob('*/java')) or [project_dir / 'src' / 'main' / 'java']
+
+
+def checkProse(run: VerifyRun, roots: list[Path], *, fix: bool) -> int:
+    """Re-wrap the comments unless `fix` is False, run javachecks.py without the reports of Gradle, and finish the run.
+
+    Returns:
+        The exit code of the run.
+    """
+    results: list[Result] = []
+    if fix:
+        results.append(rewrapComments(run, roots))
+    note = 'not run: --prose-only. Run verify.py without --prose-only before the change is done'
+    results.append(Result('gradle', True, note, ''))
+    checked = runJavachecks(run, [str(path) for path in [*roots, *run.pages]])
+    if isinstance(checked, int):
+        return checked
+    return verifycore.finishRun(run, [*results, checked])
+
+
+def checkProject(run: VerifyRun, roots: list[Path], *, gradle: str | None, max_workers: int, fix: bool) -> int:
+    """Re-wrap the comments, run Gradle with the init script, run javachecks.py on Gradle's reports, and finish the run.
+
+    After a Gradle failure, the run writes the review lists without the NAR116 and NAR131 lists, and javachecks.py
+    doesn't run.
+
+    Returns:
+        The exit code of the run.
+    """
+    project_dir = Path.cwd()
     try:
         settings = readGradleProperties(project_dir / 'gradle.properties')
-        gradle_command = args.gradle.split() if args.gradle else findGradlew(project_dir)
+        gradle_command = gradle.split() if gradle else findGradlew(project_dir)
     except PrerequisiteError as exc:
         print(f'verify.py: {exc}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
     print(f'level          {settings.level.summary}', flush=True)
     report_dir = project_dir / REPORT_DIR
-    try:
-        changed_files = readChangedFiles(args.since, project_dir) if args.since else None
-    except PrerequisiteError as exc:
-        print(f'verify.py: {exc}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
-
-    if changed_files is not None and not changed_files:
-        print(f'verify.py: no line changed since {args.since}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
-
+    changed_files = None if run.changed is None else sorted(path for path in run.changed if path.suffix == '.java')
+    results: list[Result] = []
     # before Gradle, because splitting a // comment moves every later line of the file, and Gradle must read the final
     # lines
-    if not args.no_fix:
-        print(f'rewrap         {rewrapComments(venv_python, sources, args.since)}', flush=True)
+    if fix:
+        results.append(rewrapComments(run, roots))
 
-    ruleset_path = writeRuleset(sources, report_dir, settings.level)
+    ruleset_path = writeRuleset(roots, report_dir, settings.level)
     gradle_run = runGradle(
         gradle_command,
         settings,
         report_dir,
         ruleset_path,
         changed_files,
-        fix=not args.no_fix,
-        max_workers=args.max_workers,
+        fix=fix,
+        max_workers=max_workers,
     )
-    print(gradle_run.summary(), flush=True)
     if gradle_run.missing_jdk:
         print(f'verify.py: Gradle found no JDK for the build: {gradle_run.missing_jdk}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
-    # verify.py doesn't print the review lists here. javachecks.py has not read the comments yet, so the comments can
-    # still have prose findings, and the sentences of the lists change with each fix of a prose finding
     if gradle_run.failed_tasks:
-        print(gradle_run.output_tail)
-        return EXIT_FINDINGS
+        failed = Result('gradle', False, f'failed: {", ".join(gradle_run.failed_tasks)}', gradle_run.output_tail)
+        return verifycore.finishRun(run, [*results, failed])
 
     if gradle_run.missing_tasks:
         print(f'verify.py: Gradle did not run {", ".join(gradle_run.missing_tasks)}', file=sys.stderr)
         print(gradle_run.output_tail, file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
     reports = [report_dir / 'pmd.xml', report_dir / 'checkstyle.xml', report_dir / 'javac.log']
     if missing_reports := [str(report) for report in reports if not report.is_file()]:
         print(f'verify.py: Gradle wrote no {", ".join(missing_reports)}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
-    targets = [str(path) for path in [*sources, *pages]]
-    since.extend(['--cache', str(report_dir / 'prose-cache.json')])
-    report_arguments = ['--pmd', str(reports[0]), '--checkstyle', str(reports[1]), '--javac', str(reports[2])]
-    return reportFindings(
-        venv_python,
-        [*targets, *report_arguments, *since],
-        [*targets, *since],
-        cache_dir,
-        all_sentences=args.all_sentences,
-    )
-
-
-def readStdinPage(cache_dir: Path, suffix: str) -> Path:
-    """Save the page on stdin in the cache directory, so the checks can read the page as a file.
-
-    Returns:
-        The path of the saved page.
-    """
-    page_path = cache_dir / f'stdin{suffix}'
-    page_path.write_text(sys.stdin.read(), encoding='utf-8')
-    return page_path
+    results.append(Result('gradle', True, 'spotless, compileJava, narrativeCheckstyle and narrativePmd ran', ''))
+    methods_path = run.cache_dir / METHODS_NAME
+    parameters_path = run.cache_dir / PARAMETERS_NAME
+    report_arguments = [
+        *('--pmd', str(reports[0]), '--checkstyle', str(reports[1]), '--javac', str(reports[2])),
+        *('--method-list', str(methods_path), '--parameter-list', str(parameters_path)),
+    ]
+    checked = runJavachecks(run, [*(str(path) for path in [*roots, *run.pages]), *report_arguments])
+    if isinstance(checked, int):
+        return checked
+    extra_lists = [
+        ReviewList('declarations', METHODS_HEADING, readListFile(methods_path)),
+        ReviewList('methods with more than 3 parameters', PARAMETERS_HEADING, readListFile(parameters_path)),
+    ]
+    return verifycore.finishRun(run, [*results, checked], extra_lists=extra_lists)
 
 
-def reportFindings(
-    venv_python: Path,
-    check_arguments: list[str],
-    list_arguments: list[str],
-    cache_dir: Path,
-    *,
-    all_sentences: bool,
-) -> int:
-    """Print the findings of javachecks.py, then write the review lists to LISTS_NAME in the cache directory.
-
-    The path of the lists and the number of entries in each list are on the last line. When the run has findings, the
-    count line of javachecks.py comes before the last line.
+def runJavachecks(run: VerifyRun, arguments: list[str]) -> Result | int:
+    """Run the prose checks and the merge of the reports of javachecks.py.
 
     Returns:
-        The exit code of javachecks.py, or 2 when javachecks.py didn't print a count line, as after a Python exception.
+        The result of javachecks.py, with the count line as the summary. The exit code of javachecks.py when the code is
+        2, or 2 when javachecks.py didn't print a count line, as after a Python exception.
     """
-    methods_path = cache_dir / METHODS_NAME
-    methods_path.unlink(missing_ok=True)
-    parameters_path = cache_dir / PARAMETERS_NAME
-    parameters_path.unlink(missing_ok=True)
-    list_files = ['--method-list', str(methods_path), '--parameter-list', str(parameters_path)]
-    checked = subprocess.run(
-        [str(venv_python), str(SKILL_DIR / 'javachecks.py'), *check_arguments, *list_files],
-        stdout=subprocess.PIPE,
-        text=True,
-        check=False,
-    )
-    print(checked.stdout, end='')
-    if checked.returncode not in {EXIT_SUCCESS, EXIT_FINDINGS}:
+    since = ['--since', run.since] if run.since else []
+    cache = ['--cache', str(run.cache_dir / 'prose-cache.json')]
+    command = [str(run.python), str(SKILL_DIR / 'javachecks.py'), *arguments, *since, *cache]
+    checked = subprocess.run(command, stdout=subprocess.PIPE, text=True, check=False)
+    if checked.returncode not in {verifycore.EXIT_SUCCESS, verifycore.EXIT_FINDINGS}:
+        print(checked.stdout, end='')
         return checked.returncode
 
     # javachecks.py prints the count line last in every run that checked. A Python exception is also exit 1, but with no
     # count line
     # matches:
     # `4 findings, 0 warnings, 1 kept over 226 files`
-    if not re.search(r'^\d+ findings, \d+ warnings, \d+ kept over \d+ files$', checked.stdout, re.MULTILINE):
+    COUNT_LINE = re.compile(r'^\d+ findings, \d+ warnings, \d+ kept over \d+ files$', re.MULTILINE)
+    count_line = COUNT_LINE.search(checked.stdout)
+    if count_line is None:
+        print(checked.stdout, end='')
         print('verify.py: javachecks.py stopped before the count line of its findings', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
-    if checked.returncode == EXIT_SUCCESS:
-        print(PASS_NOTE, flush=True)
-    lists_path = cache_dir / LISTS_NAME
-    counts = writeReviewLists(venv_python, list_arguments, lists_path, all_sentences=all_sentences)
-    if counts is None:
-        print("verify.py: javachecks.py --prose failed, so verify.py didn't write the review lists", file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
-
-    methods = methods_path.read_text(encoding='utf-8').splitlines() if methods_path.is_file() else []
-    parameters = parameters_path.read_text(encoding='utf-8').splitlines() if parameters_path.is_file() else []
-    with lists_path.open('a', encoding='utf-8') as lists_file:
-        lists_file.write(METHODS_HEADING + '\n' + ''.join(f'{method}\n' for method in methods))
-        lists_file.write(PARAMETERS_HEADING + '\n' + ''.join(f'{method}\n' for method in parameters))
-    counts = f'{counts}, {len(methods)} declarations and {len(parameters)} methods with more than 3 parameters'
-    if checked.returncode == EXIT_SUCCESS:
-        print(f'Prose review: read the {counts} in {lists_path}')
-        return EXIT_SUCCESS
-
-    # the lists are the same with or without findings. After the fix of a finding, the sentences and the lists differ
-    print(f'Review lists of this failing run: {counts} in {lists_path}. Take Prose review from the next run.')
-    return EXIT_FINDINGS
+    findings = checked.stdout[: count_line.start()].rstrip()
+    if checked.returncode == verifycore.EXIT_SUCCESS:
+        # a warning of a passing run is in the note, because the detail of a check is printed only on a failure
+        return Result('javachecks.py', True, count_line[0], '', note=findings)
+    return Result('javachecks.py', False, count_line[0], findings)
 
 
-def writeReviewLists(venv_python: Path, arguments: list[str], lists_path: Path, *, all_sentences: bool) -> str | None:
-    """Write the lists for Prose review in SKILL.md to `lists_path`, with javachecks.py --prose.
-
-    Args:
-        venv_python: The interpreter of the lint venv, with spaCy.
-        arguments: The Java sources and pages, then the --since and --cache arguments of this run.
-        lists_path: The file for the lists, in the cache directory.
-        all_sentences: List every entry, not only the first 1000 of each list.
-
-    Returns:
-        The number of entries in each list, such as
-        `12 sentences, 3 pairs, 1 pronoun sentences, 2 free modifier sentences`, and the sections when a page was named.
-        None when javachecks.py --prose fails or prints fewer lists than LIST_UNITS.
-    """
-    every = ['--all-sentences'] if all_sentences else []
-    listed = subprocess.run(
-        [str(venv_python), str(SKILL_DIR / 'javachecks.py'), *arguments, '--prose', *every],
-        stdout=subprocess.PIPE,
-        text=True,
-        check=False,
-    )
-    # each list starts at a heading line such as `--- every sentence of every comment ... ---`
-    sections: list[list[str]] = []
-    for line in listed.stdout.splitlines():
-        if line.startswith('--- ') and line.endswith(' ---'):
-            sections.append([])
-        elif sections:
-            sections[-1].append(line)
-    # javachecks.py adds the section list when a page was named
-    units = LIST_UNITS if len(sections) == len(LIST_UNITS) else (*LIST_UNITS, 'sections')
-    if listed.returncode != EXIT_SUCCESS or len(sections) != len(units):
-        return None
-
-    lists_path.write_text(listed.stdout, encoding='utf-8')
-    return ', '.join(f'{countEntries(entries)} {unit}' for entries, unit in zip(sections, units, strict=True))
-
-
-def prepareCache(cache_dir: Path) -> Path:
-    """Create the cache directory with a .gitignore of `*`, so git leaves the cache out.
-
-    Returns:
-        The cache directory.
-    """
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    ignore_path = cache_dir / '.gitignore'
-    if not ignore_path.exists():
-        ignore_path.write_text('*\n', encoding='utf-8')
-    return cache_dir
-
-
-def rewrapComments(venv_python: Path, sources: list[Path], since: str | None) -> str:
-    """Fill the javadoc and // comments again up to column 120 in place, with javachecks.py --rewrap.
-
-    Returns:
-        A summary: the number of files re-wrapped, or the error of javachecks.py.
-    """
-    since_arguments = ['--since', since] if since else []
-    command = [str(venv_python), str(SKILL_DIR / 'javachecks.py'), '--rewrap', *map(str, sources), *since_arguments]
+def rewrapComments(run: VerifyRun, roots: list[Path]) -> Result:
+    """Fill the javadoc and // comments again up to column 120 in place, with javachecks.py --rewrap."""
+    since = ['--since', run.since] if run.since else []
+    command = [str(run.python), str(SKILL_DIR / 'javachecks.py'), '--rewrap', *map(str, roots), *since]
     result = subprocess.run(command, capture_output=True, text=True, check=False)
-    if result.returncode != EXIT_SUCCESS:
-        return f'not run: {result.stderr.strip()}'
-    return f'{len(result.stdout.splitlines())} files re-wrapped'
+    if result.returncode != verifycore.EXIT_SUCCESS:
+        return Result('rewrap', False, 'not run', result.stderr.strip())
+    return Result('rewrap', True, f'{len(result.stdout.splitlines())} files re-wrapped', '')
 
 
-def readInstalledVersion() -> str:
-    """Name the installed version: the plugin and the plugin commit, the stamp of install.sh, or the directory.
+def readListFile(list_path: Path) -> tuple[str, ...]:
+    return tuple(list_path.read_text(encoding='utf-8').splitlines()) if list_path.is_file() else ()
 
-    Each version in the plugin cache is at `<cache>/<marketplace>/<plugin>/<commit>/skills/<skill>/`.
-    """
-    in_cache = len(SKILL_DIR.parents) > 4 and SKILL_DIR.parents[4].name == 'cache' and SKILL_DIR.parent.name == 'skills'
-    if in_cache:
-        plugin_root = SKILL_DIR.parents[1]
-        return f'plugin {plugin_root.parent.name}@{plugin_root.parents[1].name} at {plugin_root.name}'
-    try:
-        return (SKILL_DIR / 'INSTALLED').read_text(encoding='utf-8').strip()
-    except FileNotFoundError:
-        return f'running from {SKILL_DIR}'
-
-
-def missingVenvModules(venv_python: Path) -> list[str]:
-    if not venv_python.is_file():
-        return [str(venv_python)]
-
-    missing: list[str] = []
-    for module in PARSER_MODULES:
-        probe = subprocess.run([str(venv_python), '-c', f'import {module}'], capture_output=True, check=False)
-        if probe.returncode != 0:
-            missing.append(module)
-    return missing
 
 
 def setupCommands(venv: Path) -> str:
     lock_path = SKILL_DIR / 'requirements-lock.txt'
-    return f'    uv venv --python 3.11 {venv}\n    uv pip install --python {venv / VENV_PYTHON} -r {lock_path}'
+    install = f'uv pip install --python {venv / verifycore.VENV_PYTHON} -r {lock_path}'
+    return f'    uv venv --python {verifycore.PYTHON_FLOOR} {venv}\n    {install}'
 
 
 def readGradleProperties(properties_path: Path) -> GradleSettings:
@@ -537,33 +424,6 @@ def writeRuleset(source_paths: list[Path], report_dir: Path, level: JavaLevel) -
     ruleset_path = report_dir / 'pmd-ruleset.xml'
     ruleset_path.write_text(ruleset, encoding='utf-8')
     return ruleset_path
-
-
-def readChangedFiles(since: str, project_dir: Path) -> list[Path]:
-    """List the Java source files with lines added or changed since merge-base(HEAD, since), and the untracked ones.
-
-    Raises:
-        PrerequisiteError: git fails, or the commit `since` doesn't exist.
-    """
-    root = Path(runGit(['rev-parse', '--show-toplevel'], project_dir).strip())
-    base = runGit(['merge-base', 'HEAD', since], root).strip()
-    names = [
-        *runGit(['diff', '-M', '--name-only', '--diff-filter=d', base, '--', '*.java'], root).splitlines(),
-        *runGit(['ls-files', '--others', '--exclude-standard', '--', '*.java'], root).splitlines(),
-    ]
-    return sorted({(root / name).resolve() for name in names})
-
-
-def runGit(arguments: list[str], repo_path: Path) -> str:
-    """Run one git command in the repository.
-
-    Raises:
-        PrerequisiteError: git exits nonzero.
-    """
-    result = subprocess.run(['git', '-C', str(repo_path), *arguments], capture_output=True, text=True, check=False)
-    if result.returncode != 0:
-        raise PrerequisiteError(f'git {" ".join(arguments)} failed: {result.stderr.strip()}')
-    return result.stdout
 
 
 def runGradle(
@@ -700,11 +560,6 @@ class GradleRun:
     missing_tasks: list[str]
     output_tail: str
     missing_jdk: str
-
-    def summary(self) -> str:
-        if self.failed_tasks:
-            return f'gradle         failed: {", ".join(self.failed_tasks)}'
-        return 'gradle         spotless, compileJava, narrativeCheckstyle and narrativePmd ran'
 
 
 if __name__ == '__main__':

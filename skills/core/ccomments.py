@@ -287,6 +287,7 @@ C = Language(
     doc_openers=DOC_OPENERS,
     markup=DOXYGEN,
     pragma=PRAGMA,
+    type_keywords=frozenset({'struct', 'union'}),
 )
 # ccomments.py lexes a `.h` file as C++. The two lexers differ only at a raw string such as `R"(x)"`
 CPP = Language(
@@ -317,5 +318,6 @@ CPP = Language(
     doc_openers=DOC_OPENERS,
     markup=DOXYGEN,
     pragma=PRAGMA,
+    type_keywords=frozenset({'class', 'struct', 'union'}),
 )
 LANGUAGES = (C, CPP)

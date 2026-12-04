@@ -19,7 +19,7 @@ Three kinds of line end a paragraph:
 Usage, from a script in this directory:
     import codeprose
     import rewrap
-    source = rewrap.rewrapSource(source, codeprose.commentBlocks(source), changed_lines=None)
+    source = rewrap.rewrapSource(source, codeprose.readCommentBlocks(source, suffix), changed_lines=None)
 """
 
 from __future__ import annotations

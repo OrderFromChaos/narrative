@@ -1,0 +1,8 @@
+fields.py:11: field comment: the invoice that this credit note was issued for
+    fields.py:25: return CreditNote(credit_for=12, amount=300)
+    fields.py:17: return note.credit_for
+fields.py:12: field comment: the amount in cents of the currency of the invoice
+    fields.py:25: return CreditNote(credit_for=12, amount=300)
+    fields.py:21: return f'{note.label}: {note.amount}'
+repeats.py:9: at 2 places (also repeats.py:18): Read the plan from the plan file of the machines.
+shapes.py:6: same shape as shapes.py:13 totalWeight(): totalCents()

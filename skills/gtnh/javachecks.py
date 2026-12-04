@@ -16,11 +16,7 @@ Usage:
     $ python3 javachecks.py src/main/java --pmd build/narrative/pmd.xml --checkstyle build/narrative/checkstyle.xml
     $ python3 javachecks.py src/main/java --pmd build/narrative/pmd.xml --method-list .narrative_cache/methods.txt
     $ python3 javachecks.py src/main --checkstyle build/narrative/checkstyle.xml --parameter-list .narrative_cache/p.txt
-    $ python3 javachecks.py src/main/java --prose
-    $ python3 javachecks.py src/main/java --prose --from-sentence 1001
-    $ python3 javachecks.py src/main/java --prose --from-pair 1001
     $ python3 javachecks.py src/main/java README.md docs/page.html
-    $ python3 javachecks.py src/main/java README.md docs/page.html --prose
     $ python3 javachecks.py src/main/java --cache build/narrative/prose-cache.json
     $ python3 javachecks.py src/main/java --rewrap --since origin/dev
     $ python3 javachecks.py --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
@@ -38,13 +34,9 @@ for a finding on a type, the line of the type's declaration.
 agentverbs.py, words.json, spaCy, or the spaCy model changes, and spaCy is loaded only when a passage is not in the
 cache.
 
-A Markdown, HTML or plain text page named on the command line gets the prose checks, and --prose adds the page to the
-lists. --since limits the checks and the lists of a page to passages with a changed line.
-
---prose prints four lists: the sentences, the subject-verb pairs, the pronoun sentences, and the free modifiers. Each
-list stops after 1000 entries, and the last line of the list is the command for the next 1000. --from-sentence,
---from-pair, --from-pronoun, and --from-modifier print only the list they name, from the given entry. --since and
---all-sentences remove the limit.
+A Markdown, HTML or plain text page named on the command line gets the prose checks. --since limits the checks of a page
+to passages with a changed line. The review lists of the sentences, the pairs, the pronouns and the free modifiers come
+from verifycore.py and agentverbs.py.
 
 NAR116 isn't a finding. --method-list PATH writes the NAR116 review list to PATH: each type, field, enum constant, and
 method with a javadoc or a comment, and each method over 20 body lines without a javadoc. A method with a body of one
@@ -72,8 +64,6 @@ Exit codes:
 from __future__ import annotations
 
 import argparse
-import bisect
-import itertools
 import os
 import re
 import sys
@@ -86,11 +76,19 @@ from pathlib import Path
 import agentverbs
 import rewrap
 import wording
-from codeprose import JAVA_TOKEN, Comment, CommentKind, blockPassages, commentBlocks, groupBlocks, lexComments
-from prose import PROSE_SUFFIXES, Passage, readPassages
+from codeprose import (
+    JAVA_TOKEN,
+    Comment,
+    CommentKind,
+    blockPassages,
+    discoverJava,
+    groupBlocks,
+    lexComments,
+    readCommentBlocks,
+)
+from prose import PROSE_SUFFIXES, Passage
 
 
-SKIPPED_DIRS = frozenset({'.git', '.gradle', 'build', 'run', 'out', 'bin'})
 # matches:
 # `NAR017`
 # `NAR113-gtnh`
@@ -131,17 +129,6 @@ def main() -> int:
     parser.add_argument('--checkstyle', type=Path, help='the XML report of the narrativeCheckstyle task')
     parser.add_argument('--javac', type=Path, help='the Gradle output of the compileJava run')
     parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
-    parser.add_argument(
-        '--prose',
-        action='store_true',
-        help='list every sentence of every comment, javadoc and page, and the review lists',
-    )
-    paging = parser.add_mutually_exclusive_group()
-    paging.add_argument('--from-sentence', type=int, help='with --prose, list only the sentences, from this one')
-    paging.add_argument('--from-pair', type=int, help='with --prose, list only the subject-verb pairs, from this one')
-    paging.add_argument('--from-pronoun', type=int, help='with --prose, list only the pronoun sentences, from this one')
-    paging.add_argument('--from-modifier', type=int, help='with --prose, list only the free modifiers, from this one')
-    parser.add_argument('--all-sentences', action='store_true', help='with --prose, list every entry of every list')
     parser.add_argument('--cache', type=Path, help='a file that keeps the spaCy results between runs')
     parser.add_argument(
         '--method-list',
@@ -198,32 +185,13 @@ def main() -> int:
         for java_path in java_paths:
             source = java_path.read_text(encoding='utf-8')
             changed_lines = changed[java_path.resolve()] if changed is not None else None
-            rewrapped = rewrap.rewrapSource(source, commentBlocks(source), changed_lines)
+            rewrapped = rewrap.rewrapSource(source, readCommentBlocks(source), changed_lines)
             if rewrapped != source:
                 java_path.write_text(rewrapped, encoding='utf-8')
                 print(f'{java_path}: re-wrapped')
         return EXIT_SUCCESS
 
     reader = agentverbs.CachedReader.open(args.cache)
-    if args.prose:
-        starts = {
-            '--from-sentence': args.from_sentence,
-            '--from-pair': args.from_pair,
-            '--from-pronoun': args.from_pronoun,
-            '--from-modifier': args.from_modifier,
-        }
-        flag, first = next(((flag, first) for flag, first in starts.items() if first is not None), (None, 1))
-        cache = ['--cache', str(args.cache)] if args.cache else []
-        list_page = (
-            None
-            if changed is not None or args.all_sentences
-            else ListPage(flag, first, [*map(str, args.paths), *cache])
-        )
-        for line in proseInventory(reader, java_paths, page_paths, changed, list_page):
-            print(line)
-        reader.save()
-        return EXIT_SUCCESS
-
     try:
         keep_list = readKeepList((java_paths or page_paths)[0], args.keep_list)
     except ReportError as exc:
@@ -299,14 +267,6 @@ def addKeptFindings(keeps: list[str], reason: str | None, keep_list_path: Path |
                 keep_file.write(f'{entry.path}\t{entry.code}\t{entry.text}\n')
         print(f'kept {java_path}:{line} {entry.code} in {path}')
     return EXIT_SUCCESS
-
-
-def discoverJava(paths: list[Path]) -> list[Path]:
-    found: list[Path] = []
-    for target in paths:
-        candidates = wording.findFiles(target, '*.java') if target.is_dir() else [target]
-        found.extend(path for path in candidates if path.suffix == '.java' and not SKIPPED_DIRS & set(path.parts))
-    return found
 
 
 def readToolReports(pmd_path: Path | None, checkstyle_path: Path | None, javac_path: Path | None) -> ToolFindings:
@@ -409,105 +369,6 @@ def parseReport(report_path: Path) -> ElementTree.Element:
 
 def rejectReport(report_path: Path, reason: str) -> ReportError:
     return ReportError(f'{report_path}: {reason}')
-
-
-def proseInventory(
-    reader: agentverbs.CachedReader,
-    java_paths: list[Path],
-    page_paths: list[Path],
-    changed: ChangedLines | None,
-    list_page: ListPage | None,
-) -> list[str]:
-    """List every sentence of every comment and page, the review pairs that aren't a NAR017 finding, the pronouns, the
-    free modifiers, and each section of each page.
-
-    `list_page` stops each list after wording.LIST_PAGE entries, and the last line of the list is the command for the
-    next entries. `changed` limits the lists to passages with a changed line.
-    """
-    sentences: list[str] = []
-    pairs: list[str] = []
-    pronouns: list[str] = []
-    modifiers: list[str] = []
-    readings = [
-        (path, readComments(path.read_text(encoding='utf-8', errors='replace')).passages) for path in java_paths
-    ]
-    readings.extend((path, readPassages(path)) for path in page_paths)
-    for file_path, passages in readings:
-        for passage in passages:
-            if inChange(changed, file_path, set(passage.lines)):
-                sentences.extend(f'{file_path}:{line}: {sentence}' for line, sentence in passage.sentences())
-                pairs.extend(
-                    f'{file_path}:{passage.lineOf(pair)}: {pair!r}' for pair in reader.reviewPairs(passage.text)
-                )
-                pronouns.extend(
-                    f'{file_path}:{sentenceLine(passage, sentence)}: {pronoun_words}: {sentence!r}'
-                    + (f' after {previous!r}' if previous else '')
-                    for pronoun_words, sentence, previous in reader.pronounSentences(passage.text)
-                )
-                modifiers.extend(
-                    f'{file_path}:{passage.lineOf(phrase.lstrip(", "))}: {phrase!r}: {sentence!r}'
-                    for phrase, sentence in reader.freeModifiers(passage.text)
-                )
-    review_lists = [
-        ReviewList(
-            '--from-sentence',
-            'sentences',
-            '--- every sentence of every comment, javadoc and page: read each against SKILL.md, Comments ---',
-            sentences,
-        ),
-        ReviewList(
-            '--from-pair',
-            'pairs',
-            '--- every subject that cannot act, with its verb: can that subject perform that verb? ---',
-            pairs,
-        ),
-        ReviewList(
-            '--from-pronoun',
-            'pronoun sentences',
-            '--- every sentence with a pronoun, after the one before it: which noun does each pronoun stand for? ---',
-            pronouns,
-        ),
-        ReviewList(
-            '--from-modifier',
-            'free modifier sentences',
-            '--- every sentence with a free modifier, a phrase without a verb after a comma: write the phrase as a'
-            ' clause or a separate sentence, or cut the phrase ---',
-            modifiers,
-        ),
-    ]
-    if page_paths:
-        sections = [
-            entry
-            for page_path in page_paths
-            for entry in wording.listSections(page_path, wording.changedLinesOf(changed, page_path))
-        ]
-        # the section list is short, so listPage() doesn't cut the list, and javachecks.py has a --from option for the
-        # other lists only
-        review_lists.append(ReviewList(None, 'sections', wording.SECTIONS_HEADING, sections))
-    listed: list[str] = []
-    for review_list in review_lists:
-        if list_page is not None and list_page.flag not in {None, review_list.flag}:
-            continue
-        shown = review_list.entries
-        if list_page is not None and review_list.flag is not None:
-            first = list_page.first if list_page.flag == review_list.flag else 1
-            option = ['javachecks.py', '--prose', review_list.flag]
-            shown = wording.listPage(
-                review_list.entries,
-                first,
-                unit=review_list.unit,
-                option=option,
-                arguments=list_page.arguments,
-            )
-        listed.extend([review_list.heading, *(shown or ['(none)'])])
-    return listed
-
-
-def sentenceLine(passage: Passage, sentence: str) -> int:
-    """Find the line on which a sentence of a passage starts. `Passage.text` is the lines joined by single spaces."""
-    offset = max(passage.text.find(sentence), 0)
-    ends = list(itertools.accumulate(len(text) + 1 for text in passage.texts))
-    return passage.lines[min(bisect.bisect_right(ends, offset), len(passage.lines) - 1)]
 
 
 def checkPage(reader: agentverbs.CachedReader, page_path: Path, changed: ChangedLines | None) -> list[JavaFinding]:
@@ -778,7 +639,7 @@ def commentFindings(java_path: Path, lines: list[str], reading: CommentReading) 
             findings.append(JavaFinding(java_path, first.first_line, 'NAR120', detail))
 
     source = '\n'.join(lines)
-    for number in rewrap.unfilledLines(source, commentBlocks(source), None):
+    for number in rewrap.unfilledLines(source, readCommentBlocks(source), None):
         findings.append(JavaFinding(java_path, number, rewrap.RULE, rewrap.DETAIL))
     return findings
 
@@ -1119,30 +980,6 @@ class JavaFinding:
     def __str__(self) -> str:
         prefix = 'warning ' if self.warning else ''
         return f'{self.java_path}:{self.line}: {prefix}{self.code} {self.detail}'
-
-
-@dataclass(frozen=True)
-class ReviewList:
-    """One list of --prose. `flag` is the --from option of the list, or None for a list without the option."""
-
-    flag: str | None
-    # the entries in the plural, such as `sentences`, for the line on the entries left out
-    unit: str
-    heading: str
-    entries: list[str]
-
-
-@dataclass(frozen=True)
-class ListPage:
-    """A `ListPage` is the part of the lists that --prose prints.
-
-    `flag` is the option of the one list to print, from entry `first`, or None for every list from entry 1. The
-    arguments are the paths and the cache, for the command of the next entries.
-    """
-
-    flag: str | None
-    first: int
-    arguments: list[str]
 
 
 ToolFindings = dict[Path, list[ToolFinding]]

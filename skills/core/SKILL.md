@@ -29,15 +29,16 @@ Run the `verify.py` of this skill with this command:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the code
-lines, the comment words, and the docstring words of each changed file, at the base and now. Then `verify.py` prints the
-net LOC (the change of the lines of code) and the net word count (the change of the comment words and the docstring
-words) of the change. The base is the snapshot of the session. The hooks of the nar plugin take the snapshot at the
-first load of a Narrative skill in the session. When the cleanup started in an earlier session, pass the commit where
-the cleanup started with `--cleanup-base`, and that commit is the base. When the run has `--since REF`, `verify.py`
-prints the net LOC and the net word count since merge-base(HEAD, REF) on a second line, such as for a PR. Put both lines
-in the report. Pass each triage file with `--triage`. A triage file has a line with `cut` or `keep` and a reason for
-each fact of the comments, by step 2 of **Cleaning up comments** in this skill. (R15-triage-form)
+**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first,
+R15-cleanup-snapshot) `verify.py` prints the code lines, the comment words, and the docstring words of each changed
+file, at the base and now. Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count
+(the change of the comment words and the docstring words) of the change. The base is the snapshot of the session. The
+hooks of the nar plugin take the snapshot at the first load of a Narrative skill in the session. When the cleanup
+started in an earlier session, pass the commit where the cleanup started with `--cleanup-base`, and that commit is the
+base. When the run has `--since REF`, `verify.py` prints the net LOC and the net word count since merge-base(HEAD, REF)
+on a second line, such as for a PR. Put both lines in the report. Pass each triage file with `--triage`. A triage file
+has a line with `cut` or `keep` and a reason for each fact of the comments, by step 2 of **Cleaning up comments** in
+this skill. (R15-triage-form)
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section
 of `nar:<language>`.
@@ -719,9 +720,17 @@ R10-closing-review, R11-pronoun-list, R11-literal-review):
   and the comments of the body.
 - In Python, for each docstring summary line of the summary list, name what a reader learns from
   the summary and not from the code. Cut a summary line without such a fact.
-- In Python, for each entry of the list of refactor candidates, name the code change that makes
-  the comment unnecessary or the code simpler, such as a name, a type, a shared function, or a
-  constant.
+- For each entry of the list of refactor candidates, name the code change that makes the comment
+  unnecessary or the code simpler, such as a name, a type, a shared function, or a constant.
+
+  The list has these entries:
+  - each comment on a field, with up to 5 lines of the code that use the field
+  - each sentence of 5 or more words at two or more places in the comments and docstrings, except in a docstring
+    section such as `Args:` or a block tag of a doc comment such as `@param`
+  - each function body of 3 or more top-level statements that matches another body after `verify.py` blanks each
+    literal and each name, except a name after `.`
+
+  In Verilog, the list has only the sentences at two or more places.
 
 Check a sentence with a javadoc `{@link}`, `{@linkplain}`, or `{@code}` tag with the bare name in place of each tag.
 When a reader of the bare sentence can't tell the argument or the result of a call, write the call and the result:

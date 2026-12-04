@@ -1,0 +1,14 @@
+fields.cpp:8: field comment: the invoice that this credit note was issued for
+fields.cpp:9: field comment: the amount in cents of the currency of the invoice
+fields.cpp:14: field comment: the lines of the note, in cents
+    fields.cpp:12: int total(const std::vector<int>& lines) const;
+    fields.cpp:22: return note.lines.size();
+    fields.cpp:25: int totalCents(const std::vector<int>& lines) {
+    fields.cpp:27: for (int line : lines) {
+fields.cpp:25: same shape as fields.cpp:33 totalWeight(): totalCents()
+repeats.v:3: at 2 places (also repeats.v:7): Reset the counter when the machine stops.
+shapes.ts:4: field comment: the order that this refund was issued for
+    shapes.ts:13: return sum + this.refundFor;
+    shapes.ts:23: return weight + this.refundFor;
+shapes.ts:7: at 2 places (also shapes.ts:17): Read the plan from the plan file of the machines.
+shapes.ts:10: same shape as shapes.ts:20 totalWeight(): totalCents()

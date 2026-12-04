@@ -10,8 +10,8 @@ a date.
 For the section list of verify.py, listSections() lists each section of a page with the section's size. For verify.py
 --cleanup, readCleanupBase() reads the snapshot of the session that the hooks of the nar plugin took, and pageSize()
 compares the words of a page with the words of the page in the snapshot. compareProse() does the same for the code
-lines, the comment words and the docstring words of source files. The proseSize() of the language's codeprose.py counts
-them. For verify.py --triage, checkTriage() checks the form of the lines of a triage file.
+lines, the comment words and the docstring words of source files. The measureSource() of the language's codeprose.py
+counts them. For verify.py --triage, checkTriage() checks the form of the lines of a triage file.
 
 readChangedLines() lists the lines that the diff against a base branch adds or changes, for --since. pageSpans() maps
 each line of a page to the lines of the line's passage, for --since. countEntries() counts the entries of a review list,
@@ -229,7 +229,8 @@ def compareProse(
     The base is the snapshot of the session, a commit, or HEAD. A file that the change deleted below one of `roots`
     counts at the base and as empty now, and a file that the base doesn't have counts as empty at the base.
     `shape_source` writes the code of a file without the comments, the docstrings and the layout. A file whose shape
-    differs from the shape at the base has a code change.
+    differs from the shape at the base has a code change. git reads the base text only of a file that differs from the
+    base or that git doesn't track. The size of any other file is the same at the base and now.
 
     Raises:
         GitError: The files aren't in a git repository, or the base isn't a commit or a tree.
@@ -244,25 +245,72 @@ def compareProse(
         for name in runGit(['diff', '--name-only', '--diff-filter=D', base_id, '--', *patterns], repo_root).splitlines()
         if any((repo_root / name).is_relative_to(root) for root in resolved_roots)
     ]
+    sources = sorted({path.resolve() for path in checked_files} | set(deleted))
+    differing = {
+        *runGit(['diff', '--name-only', base_id, '--', *patterns], repo_root).splitlines(),
+        *runGit(['ls-files', '--others', '--exclude-standard', '--', *patterns], repo_root).splitlines(),
+    }
+    relatives = [source_path.relative_to(repo_root).as_posix() for source_path in sources]
+    base_texts = readBaseTexts(base_id, [relative for relative in relatives if relative in differing], repo_root)
     sizes: dict[str, tuple[ProseSize, ProseSize]] = {}
+    changed: list[str] = []
     code_changed: list[str] = []
-    for source_path in sorted({path.resolve() for path in checked_files} | set(deleted)):
-        relative = source_path.relative_to(repo_root).as_posix()
-        try:
-            base_text = runGit(['show', f'{base_id}:{relative}'], repo_root)
-        except GitError:
-            base_text = ''
+    for source_path, relative in zip(sources, relatives, strict=True):
         now_text = source_path.read_text(encoding='utf-8') if source_path.is_file() else ''
-        sizes[relative] = (measure_source(base_text, source_path.suffix), measure_source(now_text, source_path.suffix))
+        now_size = measure_source(now_text, source_path.suffix)
+        if relative not in differing:
+            sizes[relative] = (now_size, now_size)
+            continue
+        changed.append(relative)
+        base_text = base_texts.get(relative, '')
+        sizes[relative] = (measure_source(base_text, source_path.suffix), now_size)
         if shape_source(base_text, source_path.suffix) != shape_source(now_text, source_path.suffix):
             code_changed.append(relative)
     return ProseComparison(
         base=base_id,
         base_name=resolved.name,
         sizes=sizes,
+        changed=tuple(changed),
         code_changed=tuple(code_changed),
         missing=resolved.missing,
     )
+
+
+def readBaseTexts(base_id: str, relatives: list[str], repo_root: Path) -> dict[str, str]:
+    """Read the text of each file at the base with one `git cat-file --batch`.
+
+    Returns:
+        The text of each file by the path relative to the repository root. A file that the base doesn't have isn't in
+        the map.
+
+    Raises:
+        GitError: git exits nonzero.
+    """
+    requests = ''.join(f'{base_id}:{relative}\n' for relative in relatives).encode()
+    result = subprocess.run(
+        ['git', '-C', str(repo_root), 'cat-file', '--batch'],
+        input=requests,
+        capture_output=True,
+        check=False,
+    )
+    if result.returncode != 0:
+        raise GitError(f'git cat-file --batch failed: {result.stderr.decode(errors="replace").strip()}')
+
+    texts: dict[str, str] = {}
+    offset = 0
+    for relative in relatives:
+        header_end = result.stdout.index(b'\n', offset)
+        # a header is `5d1f0c2e9b blob 1423`, or `379d4bb:core/tools/gone.py missing` for a file that the base doesn't
+        # have
+        header = result.stdout[offset:header_end].split()
+        offset = header_end + 1
+        if header[-1] == b'missing':
+            continue
+        size = int(header[2])
+        texts[relative] = result.stdout[offset : offset + size].decode('utf-8', errors='replace')
+        # the content ends with a newline that git adds after each object
+        offset += size + 1
+    return texts
 
 
 def readCleanupBase(cache_dir: Path, cleanup_base: str | None) -> CleanupBase:
@@ -320,7 +368,9 @@ def describeComparison(comparison: ProseComparison) -> list[str]:
         if before != now:
             lines.append(f'  {relative}: {describeSizes(before, now)}')
     lines.append(f'change: {describeNet(*comparison.totals())}')
-    if not comparison.code_changed:
+    if not comparison.changed:
+        lines.append('No source file differs from the base.')
+    elif not comparison.code_changed:
         lines.append('The code is the same as at the base. The change is in comments, docstrings, strings and layout.')
     if comparison.grew():
         term = ' and the '.join(NET_TERMS[total] for total in comparison.grew())
@@ -342,7 +392,7 @@ def describeSizes(before: ProseSize, now: ProseSize) -> str:
 def describeNet(before: ProseSize, now: ProseSize) -> str:
     """Write the net LOC and the net word count of a change, with the sizes behind each.
 
-    A language without docstrings, such as Java with javadoc counted as comments, has 0 docstring words at the base and
+    A file without doc comments, such as a Verilog file without `/**` comments, has 0 docstring words at the base and
     now, and the line leaves the docstring words out.
     """
     words_before = before.comment_words + before.docstring_words
@@ -372,9 +422,19 @@ def writeComparison(comparison: ProseComparison, comparison_path: Path) -> None:
         'before': dict(zip(PROSE_MEASURES, before.counts(), strict=True)),
         'now': dict(zip(PROSE_MEASURES, now.counts(), strict=True)),
         'grew': comparison.grew(),
+        'changed': list(comparison.changed),
         'code_changed': list(comparison.code_changed),
         'missing': comparison.missing,
     }
+    comparison_path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
+
+
+def writePagesComparison(base: CleanupBase, comparison_path: Path) -> None:
+    """Write the record of a verify.py --cleanup run over pages only, without a source file. The record doesn't have
+    `changed`, `code_changed` or `grew`, so listRefusals() of narrative_hooks.py doesn't return a refusal for the
+    record.
+    """
+    record: dict[str, object] = {'base': base.ref, 'base_name': base.name, 'sources': [], 'missing': base.missing}
     comparison_path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
 
 
@@ -693,7 +753,7 @@ NET_TERMS = {'code lines': 'net LOC', 'comment and docstring words': 'net word c
 class ProseSize:
     code_lines: int
     comment_words: int
-    # doc comments of a language without docstrings, such as a javadoc, count as comment words
+    # the words of the docstrings, and of the doc comments of a language without docstrings, such as a javadoc
     docstring_words: int
 
     def counts(self) -> tuple[int, int, int]:
@@ -736,6 +796,8 @@ class ProseComparison:
     base_name: str
     # the size at the base and now. The key is the path of the file relative to the repository root
     sizes: dict[str, tuple[ProseSize, ProseSize]]
+    # the files that differ from the base, such as a file with a changed comment
+    changed: tuple[str, ...]
     # the files whose code differs from the base once comments, docstrings and layout are left out. For Python, the text
     # of each string is left out too
     code_changed: tuple[str, ...]

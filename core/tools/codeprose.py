@@ -5,12 +5,17 @@ and wording.py. The prose checks read source files only through the names below,
 a codeprose.py. Here the language of a file comes from the file's suffix, and the file is read through slashcomments.py
 and the module of the language: ccomments.py, jscomments.py or verilogcomments.py.
 
+verifycore.py has the names below and their types in `CommentReader`, and verify.py exits when a name is missing.
+
 - `GIT_PATTERNS`: the git pathspecs of the source files of the languages
-- `passages()`: the passages of the comments and doc comments of one source file
 - `NOQA`: the comment that silences a finding on one line
-- `changeSpans()`: for each line of a comment, the lines that count for --since
-- `commentBlocks()`: the comment lines of one source file in the blocks that rewrap.py fills
-- `proseSize()`: the code lines and the comment words of one source file
+- `readCommentPassages()`: the passages of the comments and doc comments of one source file
+- `readCommentBlocks()`: the comment lines of one source file in the blocks that rewrap.py fills
+- `mapChangeSpans()`: for each line of a comment, the lines that count for --since
+- `measureSource()`: the code lines, the comment words and the docstring words of one source file. The words of a doc
+  comment are docstring words
+- `listRepeatableSentences()`: the sentences of the comments, for the refactor candidates of verify.py. A passage of a
+  block tag of a doc comment, such as `@param`, isn't listed
 
 Usage:
     $ python3 codeprose.py src/engine.cpp                 # print each passage, as in the expected files of the tests
@@ -19,7 +24,7 @@ Usage:
 
 Usage, from a script in this directory:
     import codeprose
-    passages = codeprose.passages(Path('engine.cpp').read_text(encoding='utf-8'), '.cpp')
+    passages = codeprose.readCommentPassages(Path('engine.cpp').read_text(encoding='utf-8'), '.cpp')
 """
 
 from __future__ import annotations
@@ -30,6 +35,7 @@ from pathlib import Path
 
 import ccomments
 import jscomments
+import refactors
 import rewrap
 import slashcomments
 import verilogcomments
@@ -48,7 +54,16 @@ LANGUAGE_OF_SUFFIX = {
     for suffix in language.suffixes
 }
 GIT_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in LANGUAGE_OF_SUFFIX))
-__all__ = ['GIT_PATTERNS', 'NOQA', 'changeSpans', 'codeShape', 'commentBlocks', 'languageOf', 'passages', 'proseSize']
+__all__ = [
+    'GIT_PATTERNS',
+    'NOQA',
+    'languageOf',
+    'listRepeatableSentences',
+    'mapChangeSpans',
+    'measureSource',
+    'readCommentBlocks',
+    'readCommentPassages',
+]
 EXIT_SUCCESS = 0
 EXIT_UNKNOWN_SUFFIX = 2
 
@@ -79,34 +94,57 @@ def main() -> int:
     return EXIT_SUCCESS
 
 
-def passages(source: str, suffix: str) -> list[Passage]:
+def readCommentPassages(source: str, suffix: str) -> list[Passage]:
     return slashcomments.passages(source, languageOf(suffix))
 
 
-def commentBlocks(source: str, suffix: str) -> list[list[Line]]:
+def readCommentBlocks(source: str, suffix: str) -> list[list[Line]]:
     return slashcomments.commentBlocks(source, languageOf(suffix))
 
 
-def proseSize(source: str, suffix: str) -> ProseSize:
-    """Count the code lines and the comment words of one source file. A doc comment counts as comment words.
+def measureSource(source: str, suffix: str) -> ProseSize:
+    """Count the code lines, the comment words and the docstring words of one source file. The words of a doc comment,
+    such as `/** ... */` or `///`, are docstring words.
 
     A code line is a line that isn't blank once each comment is replaced by a space.
     """
-    comment_words = sum(len(passage.text.split()) for passage in passages(source, suffix))
-    stripped = slashcomments.strippedSource(source, languageOf(suffix))
+    language = languageOf(suffix)
+    comment_words = 0
+    docstring_words = 0
+    for block in slashcomments.groupBlocks(slashcomments.readComments(source, language)):
+        words = sum(len(passage.text.split()) for passage in slashcomments.blockPassages(block, language))
+        if block[0].doc:
+            docstring_words += words
+        else:
+            comment_words += words
+    stripped = slashcomments.strippedSource(source, language)
     code_lines = sum(1 for line in stripped.splitlines() if line.strip())
-    return ProseSize(code_lines, comment_words, 0)
+    return ProseSize(code_lines, comment_words, docstring_words)
 
 
-def codeShape(source: str, suffix: str) -> str:
-    """Write the code of one source file without the comments and the layout. Two files with the same shape differ only
-    in comments and layout.
+def listRepeatableSentences(source: str, suffix: str) -> list[tuple[int, str]]:
+    """List the sentences of the comments, each with the first line of the sentence's passage.
+
+    A passage that starts at a block tag of a doc comment, such as `@param` or `@return`, isn't listed. Two functions
+    often share the text of a tag for one parameter, and the shared text isn't a refactor candidate.
     """
-    stripped = slashcomments.strippedSource(source, languageOf(suffix))
-    return ' '.join(stripped.split())
+    language = languageOf(suffix)
+    tag_lines = {
+        number
+        for comment in slashcomments.readComments(source, language)
+        if comment.doc
+        for number, raw_text in comment.texts
+        if language.markup.block_tag.match(slashcomments.cleanStarLine(raw_text))
+    }
+    return [
+        (passage.lines[0], sentence)
+        for passage in readCommentPassages(source, suffix)
+        if passage.lines[0] not in tag_lines
+        for sentence in refactors.splitSentences(passage.text)
+    ]
 
 
-def changeSpans(checked_file: Path) -> Spans:
+def mapChangeSpans(checked_file: Path) -> Spans:
     """Map each line of a comment passage to every line of the passage. Those lines count for --since.
 
     Returns:
@@ -116,7 +154,7 @@ def changeSpans(checked_file: Path) -> Spans:
         source = checked_file.read_text(encoding='utf-8')
     except (OSError, UnicodeDecodeError):
         return {}
-    found = passages(source, checked_file.suffix)
+    found = readCommentPassages(source, checked_file.suffix)
     return {line: frozenset(passage.lines) for passage in found for line in passage.lines}
 
 

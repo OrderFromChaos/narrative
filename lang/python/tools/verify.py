@@ -11,16 +11,16 @@ required only when Python files are checked. A path of `-` is a page read from s
 --stdin-suffix. The page is saved in the cache directory as `stdin` with that suffix, and each finding is reported at
 the path of the saved page.
 
-When a file or a page was checked, verify.py writes seven review lists of the Python files and the pages to
+When a file or a page was checked, verifycore.py writes seven review lists of the Python files and the pages to
 review-lists.txt in the cache directory. The cache directory is .narrative_cache, or the directory given with
 --cache-dir. The lists have every sentence, every subject that cannot act paired with the subject's verb, every sentence
 with a pronoun, every sentence with a free modifier, each declaration with a docstring or a comment and each function
 over 20 body lines (NAR116), each docstring summary line whose words are all in the name of the function, the parameters
-or the first line of the body, each comment on a class field, each sentence at two or more places, and each function
-body with the shape of another body. When a page was named, an eighth list has each section of each page with the
-section's words and lines. The path of the file and the number of entries in each list are on the last line of the
-output, so `tail -1` shows them. Each list stops after 1000 entries, and the last line of the list is the command for
-the next 1000. --since removes the limit.
+or the first line of the body, and the refactor candidates: each comment on a class field, each sentence at two or more
+places, and each function body with the shape of another body. When a page was named, an eighth list has each section of
+each page with the section's words and lines. The path of the file and the number of entries in each list are on the
+last line of the output, so `tail -1` shows them. Each list stops after 1000 entries, and the last line of the list is
+the command for the next 1000. --since removes the limit.
 
 --cleanup prints the words of each named page, and the words of the page in the snapshot of the session. The hooks of
 the nar plugin take the snapshot at the first load of a Narrative skill, and write the snapshot to snapshot.json in the
@@ -73,7 +73,6 @@ import argparse
 import difflib
 import itertools
 import json
-import os
 import re
 import shutil
 import subprocess
@@ -83,58 +82,29 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-from codeprose import GIT_PATTERNS, changeSpans, codeShape, proseSize
+import codeprose
+import verifycore
 from prose import PROSE_SUFFIXES
-from wording import (
-    SECTIONS_HEADING,
-    ChangedLines,
-    CleanupBase,
-    GitError,
-    Spans,
-    changedLinesOf,
-    checkTriage,
-    compareProse,
-    countEntries,
-    describeComparison,
-    describeMissing,
-    describeSince,
-    findFiles,
-    inChange,
-    listSections,
-    pageSize,
-    readChangedLines,
-    readCleanupBase,
-    sinceBase,
-    writeComparison,
-)
+from verifycore import Output, Result, ReviewList, VerifyRun
+from wording import ChangedLines, GitError, Spans, findFiles, inChange, readChangedLines
 
 
 TOOLS = ('ruff', 'pylint', 'mypy', 'vermin')
-# agentverbs.py imports these, so they must be importable by the venv's interpreter
-PARSER_MODULES = ('spacy', 'en_core_web_md')
-PYTHON_FLOOR = '3.11'
-# %LOCALAPPDATA% on Windows. $XDG_DATA_HOME, or ~/.local/share, on Linux and macOS
-DATA_HOME = Path(os.environ.get('LOCALAPPDATA') or os.environ.get('XDG_DATA_HOME') or Path.home() / '.local' / 'share')
-# the venv that the Setup step of SKILL.md creates, one per machine
-SHARED_VENV = DATA_HOME / 'narrative' / 'lintenv'
-# a Windows venv has its executables in Scripts, with an .exe suffix
-VENV_BIN = 'Scripts' if sys.platform == 'win32' else 'bin'
-VENV_PYTHON = 'python.exe' if sys.platform == 'win32' else 'python'
 SKIPPED = frozenset({'.venv', 'venv', '.lintenv', '.git', 'build', 'dist', '__pycache__'})
-# the default cache directory: the spaCy results of agentverbs.py, a page read from stdin, and the review lists of the
-# last run, for Prose review. .ruff_cache and .mypy_cache are in the directory of the run
-CACHE_DIR = Path('.narrative_cache')
-LISTS_NAME = 'review-lists.txt'
-# the measurements of the last --cleanup run. The file is beside the review lists, and the hooks of the nar plugin read
-# the file
-CLEANUP_NAME = 'cleanup.json'
-# the command-line path of a page read from stdin
-STDIN_PATH = Path('-')
 # the most rounds of fixes on one file under --since. A fix that overlaps another fix is applied in the next round
 FIX_ROUNDS = 10
-EXIT_SUCCESS = 0
-EXIT_FINDINGS = 1
-EXIT_NO_TOOLCHAIN = 2
+DECLARATIONS_HEADING = (
+    '--- each docstring and member comment, and each function over 20 body lines (NAR116). A function without a'
+    ' docstring: can a reader learn from the name and the comments of the body what the function does? A'
+    ' docstring or a comment: where does a reader of the code get the fact? Name the place, or the kind of'
+    ' Comment kinds that the fact passes.'
+    ' Under an entry are up to 5 lines of the code: the body, or the lines that use the name. The fact can be'
+    ' further away, so open the file when the lines do not settle the question ---'
+)
+SUMMARIES_HEADING = (
+    '--- each docstring summary line whose words are all in the name of the function, the parameters or the'
+    ' first line of the body: what does a reader learn from the summary, and not from the code? ---'
+)
 
 
 def main() -> int:
@@ -145,270 +115,101 @@ def main() -> int:
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('paths', nargs='+', type=Path)
-    parser.add_argument('--venv', type=Path, default=SHARED_VENV)
     parser.add_argument('--config', type=Path, default=Path('pyproject.toml'))
     parser.add_argument('--no-fix', action='store_true', help='report only, do not rewrite files')
-    parser.add_argument(
-        '--all-sentences',
-        action='store_true',
-        help='list every entry of the review lists, not the first 1000 of each',
-    )
-    parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
-    parser.add_argument('--cache-dir', type=Path, default=CACHE_DIR, help=f'the cache directory (default: {CACHE_DIR})')
     parser.add_argument('--pr-body', action='store_true', help='skip NAR015 on the pages, as PR bodies')
-    parser.add_argument('--stdin-suffix', default='.md', help='the suffix of a page read from stdin (default: .md)')
-    parser.add_argument(
-        '--cleanup',
-        action='store_true',
-        help=(
-            'compare the words of each page, and the code lines and the prose of each source file, with the snapshot '
-            'of the session'
-        ),
-    )
-    parser.add_argument(
-        '--cleanup-base',
-        metavar='REF',
-        help='with --cleanup, compare with the commit REF in place of the snapshot of the session',
-    )
-    parser.add_argument(
-        '--triage',
-        type=Path,
-        action='append',
-        default=[],
-        help=(
-            'check the lines of this triage file of a cleanup. A line has four fields with a tab between them: '
-            'file:line, cut or keep, the reason, and the fact. The reason of a keep starts with a kind, and the reason '
-            'of a cut names a place or an item of Never. Give --triage once for each file'
-        ),
-    )
+    verifycore.addArguments(parser)
     args = parser.parse_args()
-    print(f'narrative skill: {readInstalledVersion()}')
+    print(f'narrative skill: {verifycore.readInstalledVersion()}')
 
     toolchain = resolveToolchain(args.venv)
     if toolchain.missing:
         lock = Path(__file__).resolve().parent / 'requirements-lock.txt'
-        install = f'uv pip install --python {args.venv / VENV_BIN / VENV_PYTHON} -r {lock}'
+        venv_python = args.venv / verifycore.VENV_PYTHON
+        install = f'uv pip install --python {venv_python} -r {lock}'
         print(f'toolchain incomplete: {", ".join(toolchain.missing)} not found', file=sys.stderr)
-        print(f'  looked in {args.venv / VENV_BIN} and on PATH', file=sys.stderr)
-        print(f'  fix: uv venv --python {PYTHON_FLOOR} {args.venv} && {install}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        print(f'  looked in {args.venv / verifycore.VENV_BIN} and on PATH', file=sys.stderr)
+        print(f'  fix: uv venv --python {verifycore.PYTHON_FLOOR} {args.venv} && {install}', file=sys.stderr)
+        return verifycore.EXIT_NO_TOOLCHAIN
 
-    cache_dir = prepareCache(args.cache_dir)
-    paths = [readStdinPage(cache_dir, args.stdin_suffix) if path == STDIN_PATH else path for path in args.paths]
-    code = discoverPython(paths)
-    pages = [target for target in paths if target.is_file() and target.suffix.lower() in PROSE_SUFFIXES]
     try:
-        changed = readChangedLines(args.since, Path.cwd(), '*.py') if args.since else None
+        page_command = ['verify.py', '--no-fix']
+        run = verifycore.prepareRun(args, Path(toolchain.python), discoverPython, page_command=page_command)
+    except verifycore.RunSetupError as exc:
+        print(f'verify.py: {exc}', file=sys.stderr)
+        return verifycore.EXIT_NO_TOOLCHAIN
+
+    if run.sources and (config_problem := checkConfig(args.config)) is not None:
+        return config_problem
+    try:
+        results = checkRun(run, toolchain, args.config, fix=not args.no_fix, pr_body=args.pr_body)
     except GitError as exc:
         print(f'verify.py: {exc}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
-    if changed is not None:
-        code = [path for path in code if path.resolve() in changed]
-    if not code and not pages:
-        print('nothing to check: no .py files found, and no .md, .html or .txt file named', file=sys.stderr)
-        if changed is not None:
-            print(
-                f'  under --since, a .py file is checked only when a line changed since {args.since}',
-                file=sys.stderr,
-            )
-        return EXIT_NO_TOOLCHAIN
-
-    checker = Path(__file__).resolve().parent / 'checks.py'
-    since = ['--since', args.since] if args.since else []
-    results: list[Result] = []
-    if code:
-        if (config_problem := checkConfig(args.config)) is not None:
-            return config_problem
-        code_targets = [str(p) for p in code]
-        if not args.no_fix:
-            results.append(gradeRewrap(run([sys.executable, str(checker), '--rewrap', *code_targets, *since])))
-        try:
-            results.extend(runCodeTools(toolchain, args.config, code_targets, fix=not args.no_fix, since=args.since))
-        except GitError as exc:
-            print(f'verify.py: {exc}', file=sys.stderr)
-            return EXIT_NO_TOOLCHAIN
-
-    prose_targets = [str(p) for p in [*code, *pages]]
-    pr_body = ['--pr-body'] if args.pr_body else []
-    results.append(gradeChecks(run([sys.executable, str(checker), *prose_targets, *since, *pr_body])))
-    if code:
-        vermin_cmd = [toolchain.paths['vermin'], '--no-tips', f'-t={PYTHON_FLOOR}-', '--violations']
-        results.append(gradeVermin(run([*vermin_cmd, *[str(p) for p in code]])))
-    agent_verbs = Path(__file__).resolve().parent / 'agentverbs.py'
-    cache = ['--cache', str(cache_dir / 'prose-cache.json')]
-    results.append(gradeAgentVerbs(run([toolchain.python, str(agent_verbs), *prose_targets, *since, *cache])))
-    if args.triage:
-        results.append(gradeTriage(checkTriage(args.triage)))
-
-    width = max(len(r.tool) for r in results)
-    for result in results:
-        print(f'{result.tool:<{width}}  {result.summary}')
-
-    failed = [r for r in results if not r.passed]
-    if failed:
-        # print the output of each failed tool, so a developer doesn't re-run the tool by hand to learn why the tool
-        # failed
-        for result in failed:
-            print(f'\n--- {result.tool} ---')
-            print(result.detail.rstrip() or '(no output)')
-
-        print(f'\n{len(failed)} of {len(results)} checks failed')
-    else:
-        print(f'\nall {len(results)} checks passed')
-        print('These lint checks cover only some of the rules. Check the other rules by hand.')
-
-    if args.cleanup:
-        print()
-        base = readCleanupBase(cache_dir, args.cleanup_base)
-        if pages and not code:
-            print(*describeMissing(base), sep='\n')
-        for page in pages:
-            print(pageSize(page, base))
-        if code:
-            print(*compareSources(code, paths, base, args.since, cache_dir / CLEANUP_NAME), sep='\n')
-
-    lists_path = cache_dir / LISTS_NAME
-    review_arguments = [*prose_targets, *since]
-    sections = (
-        [entry for page in pages for entry in listSections(page, changedLinesOf(changed, page))] if pages else None
-    )
-    counts = writeReviewLists(
-        toolchain.python,
-        review_arguments,
-        cache,
-        lists_path,
-        sections=sections,
-        all_sentences=args.all_sentences,
-    )
-    if counts is None:
-        print("verify.py: a review list command failed, so verify.py didn't write the review lists", file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
-    if failed:
-        # the lists are the same with or without findings. After the fix of a finding, the sentences and the lists
-        # differ
-        print(f'Review lists of this failing run: {counts} in {lists_path}. Take Prose review from the next run.')
-        return EXIT_FINDINGS
-
-    print(f'Prose review: read the {counts} in {lists_path}')
-    return EXIT_SUCCESS
+    extra_lists = listPythonReviews(run)
+    if extra_lists is None:
+        print("verify.py: checks.py failed, so verify.py didn't write the review lists", file=sys.stderr)
+        return verifycore.EXIT_NO_TOOLCHAIN
+    return verifycore.finishRun(run, results, extra_lists=extra_lists)
 
 
-def compareSources(
-    code: list[Path],
-    roots: list[Path],
-    base: CleanupBase,
-    since: str | None,
-    comparison_path: Path,
-) -> list[str]:
-    """For --cleanup, compare the code lines, the comment words and the docstring words of the Python files with the
-    base, and write the measurements to `comparison_path` for the hooks. When `since` is a ref, add the line of the
-    whole change since merge-base(HEAD, since).
-
-    Returns:
-        The lines to print, or one line with the reason when the files don't have a base to compare.
-    """
-    try:
-        comparison = compareProse(code, roots, base, proseSize, codeShape, *GIT_PATTERNS)
-        whole = (
-            None
-            if since is None
-            else compareProse(code, roots, sinceBase(since, code[0]), proseSize, codeShape, *GIT_PATTERNS)
-        )
-    except GitError as exc:
-        return [f"cleanup: the Python files don't have a base to compare: {exc}"]
-    writeComparison(comparison, comparison_path)
-    return describeComparison(comparison) + ([] if whole is None else [describeSince(whole)])
-
-
-def writeReviewLists(
-    python: str,
-    arguments: list[str],
-    cache: list[str],
-    lists_path: Path,
+def checkRun(
+    run: VerifyRun,
+    toolchain: Toolchain,
+    config: Path,
     *,
-    sections: list[str] | None,
-    all_sentences: bool,
-) -> str | None:
-    """Write the lists for Prose review in SKILL.md to `lists_path`: sentences, agent verbs, pronouns, free modifiers,
-    declarations, summaries, refactor candidates, and the sections of the pages.
-
-    Args:
-        python: The interpreter with the parser modules installed, for agentverbs.py.
-        arguments: Every Python file and every page checked in this run, then the --since option.
-        cache: The --cache option of agentverbs.py.
-        lists_path: The file for the lists, in the cache directory.
-        sections: The section list of the named pages, or None without a page.
-        all_sentences: List every entry, not only the first 1000 of each list.
+    fix: bool,
+    pr_body: bool,
+) -> list[Result]:
+    """Run the tools in the order of the module docstring over the Python files, and the prose checks over the pages.
 
     Returns:
-        The number of entries in each list, such as `12 sentences, 3 pairs, … 1 summaries and 2 refactor candidates`.
-        None when the command of a list exits nonzero.
+        One result for each tool, in the order the tools ran.
+
+    Raises:
+        GitError: git fails when the changed lines are read again after a fix.
     """
     checker = Path(__file__).resolve().parent / 'checks.py'
-    agent_verbs = Path(__file__).resolve().parent / 'agentverbs.py'
-    every = ['--all-sentences'] if all_sentences else []
-    review_lists = [
-        (
-            'sentences',
-            '--- every sentence of every comment, docstring and page: read each against SKILL.md, Comments ---',
-            run([sys.executable, str(checker), '--prose', *every, *arguments]),
-        ),
-        (
-            'pairs',
-            '--- every subject that cannot act, with its verb: can that subject perform that verb? ---',
-            run([python, str(agent_verbs), '--review', *every, *arguments, *cache]),
-        ),
-        (
-            'pronoun sentences',
-            '--- every sentence with a pronoun, after the one before it: which noun does each pronoun stand for? ---',
-            run([python, str(agent_verbs), '--pronouns', *every, *arguments, *cache]),
-        ),
-        (
-            'free modifier sentences',
-            '--- every sentence with a free modifier, a phrase without a verb after a comma: write the phrase as a'
-            ' clause or a separate sentence, or cut the phrase ---',
-            run([python, str(agent_verbs), '--free-modifiers', *every, *arguments, *cache]),
-        ),
-        (
-            'declarations',
-            '--- each docstring and member comment, and each function over 20 body lines (NAR116). A function without a'
-            ' docstring: can a reader learn from the name and the comments of the body what the function does? A'
-            ' docstring or a comment: where does a reader of the code get the fact? Name the place, or the kind of'
-            ' Comment kinds that the fact passes.'
-            ' Under an entry are up to 5 lines of the code: the body, or the lines that use the name. The fact can be'
-            ' further away, so open the file when the lines do not settle the question ---',
-            run([sys.executable, str(checker), '--declarations', *arguments]),
-        ),
-        (
-            'summaries',
-            '--- each docstring summary line whose words are all in the name of the function, the parameters or the'
-            ' first line of the body: what does a reader learn from the summary, and not from the code? ---',
-            run([sys.executable, str(checker), '--summaries', *arguments]),
-        ),
-        (
-            'refactor candidates',
-            '--- each comment on a class field, each sentence of a comment or docstring at two or more places, and'
-            ' each function body with the shape of another body: which code change makes the comment unnecessary, or'
-            ' the code simpler? A field comment can often be a name or a type, such as a separate type for each case of'
-            ' None. Under a field comment are up to 5 lines that read, set or pass the field: where does a reader of'
-            ' the code get the fact of the comment? A sentence at two or more places, or two bodies of one shape, can'
-            ' often be a shared function or a constant ---',
-            run([sys.executable, str(checker), '--refactor-candidates', *arguments]),
-        ),
-    ]
-    if sections is not None:
-        review_lists.append(('sections', SECTIONS_HEADING, Output(0, '\n'.join(sections))))
-    if any(listed.code != 0 for _unit, _heading, listed in review_lists):
-        return None
+    code_targets = [str(path) for path in run.sources]
+    since = ['--since', run.since] if run.since else []
+    results: list[Result] = []
+    if run.sources:
+        if fix:
+            rewrap = [sys.executable, str(checker), '--rewrap', *code_targets, *since]
+            results.append(gradeRewrap(verifycore.runTool(rewrap)))
+        results.extend(runCodeTools(toolchain, config, code_targets, fix=fix, since=run.since))
 
-    written: list[str] = []
-    counts: list[str] = []
-    for unit, heading, listed in review_lists:
-        written.extend([heading, listed.text.rstrip() or '(none)', ''])
-        counts.append(f'{countEntries(listed.text.splitlines())} {unit}')
-    lists_path.write_text('\n'.join(written), encoding='utf-8')
-    return f'{", ".join(counts[:-1])} and {counts[-1]}'
+    prose_targets = [str(path) for path in [*run.sources, *run.pages]]
+    pr_body_option = ['--pr-body'] if pr_body else []
+    checks = [sys.executable, str(checker), *prose_targets, *since, *pr_body_option]
+    results.append(gradeChecks(verifycore.runTool(checks)))
+    if run.sources:
+        vermin_cmd = [toolchain.paths['vermin'], '--no-tips', f'-t={verifycore.PYTHON_FLOOR}-', '--violations']
+        results.append(gradeVermin(verifycore.runTool([*vermin_cmd, *code_targets])))
+    agent_verbs = Path(__file__).resolve().parent / 'agentverbs.py'
+    cache = ['--cache', str(run.cache_dir / 'prose-cache.json')]
+    agent_verbs_command = [toolchain.python, str(agent_verbs), *prose_targets, *since, *cache]
+    results.append(gradeAgentVerbs(verifycore.runTool(agent_verbs_command)))
+    return results
+
+
+def listPythonReviews(run: VerifyRun) -> list[ReviewList] | None:
+    """List the two review lists of Python with checks.py: the NAR116 declarations, and the summary lines.
+
+    Returns:
+        The two lists, or None when checks.py exits nonzero.
+    """
+    checker = Path(__file__).resolve().parent / 'checks.py'
+    arguments = [*(str(path) for path in [*run.sources, *run.pages]), *(['--since', run.since] if run.since else [])]
+    declarations = verifycore.runTool([sys.executable, str(checker), '--declarations', *arguments])
+    summaries = verifycore.runTool([sys.executable, str(checker), '--summaries', *arguments])
+    if declarations.code != 0 or summaries.code != 0:
+        return None
+    return [
+        ReviewList('declarations', DECLARATIONS_HEADING, tuple(declarations.text.splitlines())),
+        ReviewList('summaries', SUMMARIES_HEADING, tuple(summaries.text.splitlines())),
+    ]
 
 
 def checkConfig(config: Path) -> int | None:
@@ -425,7 +226,7 @@ def checkConfig(config: Path) -> int | None:
     if config.name != 'pyproject.toml':
         print(f'config at {config} is not named pyproject.toml', file=sys.stderr)
         print(f'  fix: copy or merge {snippet} into a file named pyproject.toml', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
 
     absent = missingConfigSections(config)
     if absent:
@@ -433,7 +234,7 @@ def checkConfig(config: Path) -> int | None:
         print(f'  missing: {", ".join(absent)}', file=sys.stderr)
         print('  the tools would fall back to their defaults and report a clean run', file=sys.stderr)
         print(f'  fix: merge {snippet} into {config}', file=sys.stderr)
-        return EXIT_NO_TOOLCHAIN
+        return verifycore.EXIT_NO_TOOLCHAIN
     return None
 
 
@@ -460,8 +261,8 @@ def runCodeTools(
     ruff_config = ['--config', str(config)]
     changed = readChangedLines(since, Path.cwd(), '*.py') if since else None
     if fix and since is None:
-        run([toolchain.paths['ruff'], 'check', *ruff_config, '--fix', '-q', *targets])
-        run([toolchain.paths['ruff'], 'format', *ruff_config, '-q', *targets])
+        verifycore.runTool([toolchain.paths['ruff'], 'check', *ruff_config, '--fix', '-q', *targets])
+        verifycore.runTool([toolchain.paths['ruff'], 'format', *ruff_config, '-q', *targets])
     elif fix and since is not None and changed is not None:
         fixChangedLines(toolchain.paths['ruff'], ruff_config, targets, changed=changed)
         # a fix or ruff format can add or remove lines, so the changed lines are read again after each
@@ -472,14 +273,14 @@ def runCodeTools(
     check_cmd = [toolchain.paths['ruff'], 'check', *ruff_config, '--output-format=concise']
     mypy_cmd = [toolchain.paths['mypy'], '--config-file', str(config), '--strict', '--no-error-summary']
     if changed is None:
-        format_output = run([toolchain.paths['ruff'], 'format', *ruff_config, '--check', *targets])
+        format_output = verifycore.runTool([toolchain.paths['ruff'], 'format', *ruff_config, '--check', *targets])
     else:
         format_output = formatRanges(toolchain.paths['ruff'], ruff_config, targets, changed, check=True)
     results = [
-        gradeRuffCheck(run([*check_cmd, *targets])),
+        gradeRuffCheck(verifycore.runTool([*check_cmd, *targets])),
         gradeFormat(format_output),
-        gradePylint(run([toolchain.paths['pylint'], f'--rcfile={config}', *targets])),
-        gradeMypy(run([*mypy_cmd, *targets])),
+        gradePylint(verifycore.runTool([toolchain.paths['pylint'], f'--rcfile={config}', *targets])),
+        gradeMypy(verifycore.runTool([*mypy_cmd, *targets])),
     ]
     if changed is None:
         return results
@@ -579,15 +380,15 @@ def formatRanges(
         ends = [line for index, line in enumerate(lines) if index == len(lines) - 1 or lines[index + 1] != line + 1]
         for first, last in zip(starts, ends, strict=True):
             mode = ['--check'] if check else ['-q']
-            outputs.append(run([ruff, 'format', *ruff_config, *mode, f'--range={first}-{last}', target]))
+            outputs.append(verifycore.runTool([ruff, 'format', *ruff_config, *mode, f'--range={first}-{last}', target]))
     return Output(max((output.code for output in outputs), default=0), ''.join(output.text for output in outputs))
 
 
 def keepChangedLines(result: Result, changed: ChangedLines) -> Result:
     """Keep each line of a tool's output with a finding on a changed line.
 
-    The lines of a finding come from codeprose.changeSpans(). An output with no line of the form `path.py:line:`, such
-    as the error of a tool that did not start, is kept whole.
+    The lines of a finding come from codeprose.mapChangeSpans(). An output with no line of the form `path.py:line:`,
+    such as the error of a tool that did not start, is kept whole.
 
     Returns:
         The result with the kept lines, failed when a line is kept.
@@ -604,35 +405,11 @@ def keepChangedLines(result: Result, changed: ChangedLines) -> Result:
     kept: list[str] = []
     for text, match in located:
         path = Path(match['path']).resolve()
-        spans_of_file = spans.setdefault(path, changeSpans(path))
+        spans_of_file = spans.setdefault(path, codeprose.mapChangeSpans(path))
         if inChange(changed.get(path, set()), spans_of_file, int(match['line'])):
             kept.append(text)
     summary = f'{len(kept)} findings on changed lines' if kept else 'clean on changed lines'
     return Result(result.tool, not kept, summary, '\n'.join(kept))
-
-
-def prepareCache(cache_dir: Path) -> Path:
-    """Create the cache directory with a .gitignore of `*`, so git leaves the cache out. ruff and mypy do the same.
-
-    Returns:
-        The cache directory.
-    """
-    cache_dir.mkdir(parents=True, exist_ok=True)
-    ignore_path = cache_dir / '.gitignore'
-    if not ignore_path.exists():
-        ignore_path.write_text('*\n', encoding='utf-8')
-    return cache_dir
-
-
-def readStdinPage(cache_dir: Path, suffix: str) -> Path:
-    """Save the page on stdin in the cache directory, so the checks can read the page as a file.
-
-    Returns:
-        The path of the saved page.
-    """
-    page_path = cache_dir / f'stdin{suffix}'
-    page_path.write_text(sys.stdin.read(), encoding='utf-8')
-    return page_path
 
 
 def discoverPython(paths: list[Path]) -> list[Path]:
@@ -674,22 +451,6 @@ def missingConfigSections(pyproject_path: Path) -> list[str]:
     return [label for pattern, label in required if not re.search(pattern, text)]
 
 
-def readInstalledVersion() -> str:
-    """Name the installed version: the plugin and the plugin commit, the stamp of install.sh, or the directory.
-
-    Each version in the plugin cache is at `<cache>/<marketplace>/<plugin>/<commit>/skills/<skill>/`.
-    """
-    skill_dir = Path(__file__).resolve().parent
-    in_cache = len(skill_dir.parents) > 4 and skill_dir.parents[4].name == 'cache' and skill_dir.parent.name == 'skills'
-    if in_cache:
-        plugin_root = skill_dir.parents[1]
-        return f'plugin {plugin_root.parent.name}@{plugin_root.parents[1].name} at {plugin_root.name}'
-    try:
-        return (skill_dir / 'INSTALLED').read_text(encoding='utf-8').strip()
-    except FileNotFoundError:
-        return f'running from {skill_dir}'
-
-
 def resolveToolchain(venv: Path) -> Toolchain:
     """Find every tool as an absolute path.
 
@@ -708,7 +469,7 @@ def resolveToolchain(venv: Path) -> Toolchain:
 
     for tool in TOOLS:
         # which() adds the .exe suffix on Windows
-        in_venv = shutil.which(tool, path=str(venv / VENV_BIN))
+        in_venv = shutil.which(tool, path=str(venv / verifycore.VENV_BIN))
         if in_venv:
             resolved[tool] = str(Path(in_venv).resolve())
             continue
@@ -721,18 +482,12 @@ def resolveToolchain(venv: Path) -> Toolchain:
         missing.append(tool)
 
     # not resolved. The symlink's target runs without the venv's packages
-    venv_python = (venv / VENV_BIN / VENV_PYTHON).absolute()
+    venv_python = (venv / verifycore.VENV_PYTHON).absolute()
     python = str(venv_python) if venv_python.is_file() else sys.executable
-    probe = 'import importlib.util, sys; sys.exit(any(importlib.util.find_spec(m) is None for m in sys.argv[1:]))'
-    if run([python, '-c', probe, *PARSER_MODULES]).code != 0:
-        missing.append(' and '.join(PARSER_MODULES))
+    if verifycore.findMissingParserModules(Path(python)):
+        missing.append(' and '.join(verifycore.PARSER_MODULES))
 
     return Toolchain(resolved, python, tuple(missing))
-
-
-def run(command: list[str]) -> Output:
-    completed = subprocess.run(command, capture_output=True, text=True, check=False)
-    return Output(completed.returncode, completed.stdout + completed.stderr)
 
 
 def countFindingLines(output: Output) -> int:
@@ -775,16 +530,11 @@ def gradeAgentVerbs(output: Output) -> Result:
     return Result('agentverbs.py', output.code == 0, 'clean' if output.code == 0 else f'{found} findings', output.text)
 
 
-def gradeTriage(problems: list[str]) -> Result:
-    summary = f'{len(problems)} findings' if problems else 'clean'
-    return Result('triage', not problems, summary, '\n'.join(problems))
-
-
 def gradeVermin(output: Output) -> Result:
     # Vermin fails a file with no minimum version unless given `--violations`. A file with no version-specific syntax
     # shows as `~2, ~3` and counts as target-not-met.
     if output.code == 0:
-        return Result('vermin', True, f'{PYTHON_FLOOR} or lower', output.text)
+        return Result('vermin', True, f'{verifycore.PYTHON_FLOOR} or lower', output.text)
 
     lines = output.text.strip().splitlines()
     return Result('vermin', False, lines[-1] if lines else 'failed', output.text)
@@ -833,20 +583,6 @@ class RuffFix:
             for edit in fix['edits']
         ]
         return cls(fix['applicability'], edits)
-
-
-@dataclass(frozen=True)
-class Output:
-    code: int
-    text: str
-
-
-@dataclass(frozen=True)
-class Result:
-    tool: str
-    passed: bool
-    summary: str
-    detail: str
 
 
 @dataclass(frozen=True, slots=True)

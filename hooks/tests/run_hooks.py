@@ -118,6 +118,7 @@ def sessionCases() -> list[Case]:
     outside = Call('post-tool', {'tool_name': 'Write', 'tool_input': {'file_path': '/tmp/scratch/probe.py'}})
     compact = Call('session-start', {'source': 'compact'})
     cleanup = bash('python3 /x/skills/python/verify.py . --cleanup --no-fix')
+    java_cleanup = bash('python3 /x/skills/gtnh/verify.py --cleanup --prose-only')
     grew = writeCleanup(['code lines'], ['src/a.py'])
     shrank = writeCleanup([], ['src/a.py'])
     unchanged = writeCleanup([], [])
@@ -160,6 +161,21 @@ def sessionCases() -> list[Case]:
             'block-unchanged',
         ),
         Case(
+            'Java cleanup with the code of the base: refuse the end',
+            [SKILL_LOAD, java_cleanup, unchanged, cat_lists, STOP],
+            'block-unchanged',
+        ),
+        Case(
+            'cleanup that wrote the lists without cleanup.json: refuse the end',
+            [SKILL_LOAD, cleanup, lists, cat_lists, STOP],
+            'block-unmeasured',
+        ),
+        Case(
+            'cleanup that wrote the lists without cleanup.json, second end: allow',
+            [SKILL_LOAD, cleanup, lists, cat_lists, STOP, STOP_AGAIN],
+            None,
+        ),
+        Case(
             'cleanup with the code of the base, second end: allow',
             [SKILL_LOAD, cleanup, unchanged, cat_lists, STOP, STOP_AGAIN],
             None,
@@ -170,6 +186,11 @@ def sessionCases() -> list[Case]:
             'block-unchanged',
         ),
         Case('cleanup.json of an earlier run: allow the end', [SKILL_LOAD, grew, cleanup, cat_lists, STOP], None),
+        Case(
+            'cleanup run before the first edit, with no file different from the base: allow the end',
+            [SKILL_LOAD, cleanup, writeCleanup([], [], changed=()), cat_lists, STOP],
+            None,
+        ),
         Case(
             'cleanup.json without code_changed, from an older verify.py: allow the end',
             [SKILL_LOAD, cleanup, writeCleanup([]), cat_lists, STOP],
@@ -340,7 +361,8 @@ def checkSnapshots() -> dict[str, bool]:
     sys.path[:0] = [str(CORE_TOOLS_DIR)]
     wording = importlib.import_module('wording')
     codeprose = importlib.import_module('codeprose')
-    measure = (codeprose.proseSize, codeprose.codeShape, *codeprose.GIT_PATTERNS)
+    codeshape = importlib.import_module('codeshape')
+    measure = (codeprose.measureSource, codeshape.computeCodeShape, *codeprose.GIT_PATTERNS)
     cleanup = bash('python3 /x/skills/core/verify.py src --cleanup --since HEAD')
     checks: dict[str, bool] = {}
     with tempfile.TemporaryDirectory() as data_dir, tempfile.TemporaryDirectory() as project_dir:
@@ -491,6 +513,8 @@ def outcomeOf(reply: dict[str, object]) -> str | None:
             return 'block-growth'
         if 'the code is the same as' in reason:
             return 'block-unchanged'
+        if "didn't write cleanup.json" in reason:
+            return 'block-unmeasured'
         if 'verify.py --cleanup run' in reason:
             return 'block-cleanup'
         return 'block-prose-only' if '--prose-only' in reason else 'block'
@@ -525,9 +549,16 @@ def writeLists(directory: str) -> Call:
     return Call('write-lists', {'directory': directory})
 
 
-def writeCleanup(grew: list[str], code_changed: list[str] | None = None) -> Call:
-    """Write a cleanup.json. A record without `code_changed`, as an older verify.py wrote, has `code_changed` None."""
-    fields: dict[str, object] = {'grew': grew}
+def writeCleanup(
+    grew: list[str],
+    code_changed: list[str] | None = None,
+    *,
+    changed: tuple[str, ...] = ('src/a.py',),
+) -> Call:
+    """Write a cleanup.json. A record without `code_changed`, as an older verify.py wrote, has `code_changed` None.
+    `changed` has the files that differ from the base, by default one file.
+    """
+    fields: dict[str, object] = {'grew': grew, 'changed': list(changed)}
     if code_changed is not None:
         fields['code_changed'] = code_changed
     return Call('write-cleanup', fields)
@@ -564,7 +595,8 @@ class Case:
     calls: list[Call]
     # `deny`, `block`, `block-prose-only` for a refusal that names --prose-only, `block-cleanup` for a refusal with a
     # request for a run with --cleanup, `block-growth` for a refusal of a cleanup that grew, `block-unchanged` for a
-    # refusal of a cleanup without a code change, `context`, or None for a reply with no refusal and no added context
+    # refusal of a cleanup without a code change, `block-unmeasured` for a refusal of a cleanup run without
+    # cleanup.json, `context`, or None for a reply with no refusal and no added context
     expected: str | None
     in_narrative: bool = False
     # with NARRATIVE_HOOKS=off in the environment of the hooks

@@ -436,6 +436,9 @@ class Language:
     doc_openers: frozenset[str]
     markup: DocMarkup
     pragma: re.Pattern[str]
+    # the words that open the body of a type, such as `class` or `struct`, for the refactor candidates of verify.py. A
+    # language without such a word, such as Verilog, has an empty set
+    type_keywords: frozenset[str] = frozenset()
 
 
 @dataclass(frozen=True)

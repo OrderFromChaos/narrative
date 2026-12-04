@@ -1,9 +1,10 @@
-"""Run javachecks.py --prose on each case file and compare the subject-verb pairs with the expected file.
+"""Run verify.py --prose-only on each case file and compare the subject-verb pairs of the review lists with the expected
+file.
 
 For tests/review/<Name>.java the expected pairs are in tests/review/<Name>.pairs, one `File.java:line: 'subject verb'`
 per line.
 
-Run the script with the interpreter of the lint venv, because javachecks.py imports spaCy from that venv:
+Run the script with the interpreter of the lint venv. verify.py runs the tools of the lint venv at the default path:
     $ ~/.local/share/narrative/lintenv/bin/python tests/run_review.py
 
 Exit codes:
@@ -16,11 +17,12 @@ from __future__ import annotations
 import difflib
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-JAVACHECKS_PATH = TESTS_DIR.parents[2] / 'skills' / 'gtnh' / 'javachecks.py'
+VERIFY_PATH = TESTS_DIR.parents[2] / 'skills' / 'gtnh' / 'verify.py'
 PAIRS_HEADER = '--- every subject that cannot act'
 EXIT_SUCCESS = 0
 EXIT_MISMATCH = 1
@@ -43,21 +45,28 @@ def main() -> int:
 
 
 def reviewPairs(java_path: Path) -> list[str]:
-    """Run javachecks.py --prose on one file, and read the list of pairs, with the path cut to the file name.
+    """Run verify.py --prose-only on one file, and read the list of pairs, with the path cut to the file name.
 
     Returns:
         The lines of the pair list, or an empty list for `(none)`.
     """
-    completed = subprocess.run(
-        [sys.executable, str(JAVACHECKS_PATH), '--prose', '--all-sentences', str(java_path)],
-        check=False,
-        capture_output=True,
-        text=True,
-    )
-    lines = completed.stdout.splitlines()
+    with tempfile.TemporaryDirectory() as cache_dir:
+        command = [
+            sys.executable,
+            str(VERIFY_PATH),
+            str(java_path),
+            '--prose-only',
+            '--no-fix',
+            '--all-sentences',
+            '--cache-dir',
+            cache_dir,
+        ]
+        subprocess.run(command, check=False, capture_output=True, text=True)
+        lists_path = Path(cache_dir) / 'review-lists.txt'
+        lines = lists_path.read_text(encoding='utf-8').splitlines() if lists_path.is_file() else []
     start = next(index for index, line in enumerate(lines) if line.startswith(PAIRS_HEADER)) + 1
     end = next(index for index in range(start, len(lines)) if lines[index].startswith('---'))
-    return [line.replace(f'{java_path.parent}/', '') for line in lines[start:end] if line != '(none)']
+    return [line.replace(f'{java_path.parent}/', '') for line in lines[start:end] if line and line != '(none)']
 
 
 if __name__ == '__main__':

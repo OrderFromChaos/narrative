@@ -32,8 +32,9 @@ level of **Scope**:
 3. Checkstyle and PMD with the configs beside `verify.py`
 
 `javachecks.py` then reads the comments, runs the prose checks, and merges the three reports into
-one list with NAR codes. When Gradle succeeds, `verify.py` writes six lists to
-`.narrative_cache/review-lists.txt`, the input to **Prose review**:
+one list with NAR codes. When Gradle succeeds, `verify.py` writes seven lists to
+`.narrative_cache/review-lists.txt`, and an eighth list of the sections when a page is named, the input to **Prose
+review**:
 
 - sentences of comments, javadocs, and the pages passed as paths
 - every verb whose subject cannot act
@@ -41,13 +42,14 @@ one list with NAR codes. When Gradle succeeds, `verify.py` writes six lists to
 - every sentence with a free modifier
 - each javadoc and member comment, and each method over 20 body lines (`NAR116`)
 - each method and constructor with more than 3 parameters (`NAR131`)
+- the refactor candidates of **Prose review** in `nar:core` (R15-refactor-first)
 
 The `NAR116` list comes from the PMD report, and the `NAR131` list from the Checkstyle report, so a run with
-`--prose-only` doesn't have these two lists. The file and the number of entries in each list are on the last line of
-the output. When Gradle fails, such as on code that does not compile, `verify.py` doesn't write the lists, because
-`javachecks.py` has not read the comments yet. When `--since` is given, the lists cover only the changed lines of the
-code and the pages. Otherwise each list stops after 1000 entries, with the command for the next 1000. (J1-F01,
-J1-F09, J1-F14, J1-F15, J1-F16, R11-same-workflow)
+`--prose-only` doesn't have these two lists. The file and the number of entries in each list are on the last line of the
+output. When Gradle fails, such as on code that does not compile, `verify.py` writes the lists without `NAR116` and
+`NAR131`. When `--since` is given, the lists cover only the changed lines of the code and the pages. Otherwise each list
+stops after 1000 entries, with the command for the next 1000. (J1-F01, J1-F09, J1-F14, J1-F15, J1-F16,
+R11-same-workflow)
 
 | exit | meaning |
 |---|---|
@@ -68,7 +70,7 @@ Pass `--max-workers 1` on a busy machine. The job of each tool, the code table, 
 that break rules of this skill are in `tooling.md`. Open `tooling.md` before you change a config.
 
 **After an edit of comments or pages only, pass `--prose-only`.** Gradle does not run, so `verify.py` only re-wraps
-the comments, runs the prose checks, and writes the four review lists without a Gradle report, in a few seconds.
+the comments, runs the prose checks, and writes the five review lists without a Gradle report, in a few seconds.
 Make the last run before the report a run without `--prose-only`.
 
 `--project DIR` makes `verify.py` check the mod in DIR. `--cache-dir DIR` puts `.narrative_cache`

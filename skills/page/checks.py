@@ -1,13 +1,12 @@
 """Report Narrative style violations that ruff, pylint, and mypy do not implement.
 
 Each rule is one check. NAR001 and NAR006 cover module state. NAR002 covers class attributes. NAR003 covers layout.
-NAR004, NAR009, and NAR011 cover documentation, --declarations prints the NAR116 review list, --summaries prints each
-docstring summary line with only the words of the code, and --refactor-candidates prints each field comment, each
-sentence at two or more places, and each function body with the shape of another body. NAR005 covers annotation
-complexity. NAR007 covers boolean grouping. NAR010 covers FIXME reachability. NAR012 to NAR016 and NAR018 cover the
-wording of comments and docstrings. NAR019 covers a return contract written as a comment. NAR023 covers a docstring on a
-function of one line. NAR027 covers the value of a constant in a comment. NAR125 covers a paragraph of a comment or
-docstring that is not filled up to column 120.
+NAR004, NAR009, and NAR011 cover documentation, --declarations prints the NAR116 review list, and --summaries prints
+each docstring summary line with only the words of the code. NAR005 covers annotation complexity. NAR007 covers boolean
+grouping. NAR010 covers FIXME reachability. NAR012 to NAR016 and NAR018 cover the wording of comments and docstrings.
+NAR019 covers a return contract written as a comment. NAR023 covers a docstring on a function of one line. NAR027 covers
+the value of a constant in a comment. NAR125 covers a paragraph of a comment or docstring that is not filled up to
+column 120.
 
 --rewrap runs rewrap.py and doesn't run a check. rewrap.py fills each paragraph of comments and docstrings again up to
 column 120, and rewrites the file. --since limits the re-wrap to paragraphs with a changed line.
@@ -19,9 +18,6 @@ prose.py reads from the file. A directory expands to its Python files.
 finding in a comment, docstring or page are the lines of the passage, and the lines of a finding on a `def` or `class`
 line are the lines of the definition. A named page without a changed line doesn't have a finding or a sentence in the
 list.
-
---prose lists every sentence of every comment, docstring, and page. The list stops after 1000 sentences, and the last
-line is the command for the next 1000. --since removes the limit.
 
 --pr-body marks each named page as the body of a pull request. The content of a PR body is a change, so NAR015 doesn't
 run on the page.
@@ -35,7 +31,6 @@ Usage:
     $ python3 checks.py src/ --select NAR001 --select NAR006
     $ python3 checks.py pr-body.md --pr-body
     $ python3 checks.py src/ --since origin/main
-    $ python3 checks.py src/ README.md --prose --from-sentence 1001
     $ python3 checks.py src/ --rewrap --since origin/main
 
 Exit codes:
@@ -48,17 +43,18 @@ from __future__ import annotations
 
 import argparse
 import ast
-import copy
 import re
 import sys
-import tokenize
 from dataclasses import dataclass
-from enum import Enum
 from pathlib import Path
 
 import codeprose
+import codeshape
 import prose
+import refactors
 import rewrap
+from codeshape import UseIndex
+from refactors import Place
 from wording import RULES as WORDING_RULES
 from wording import (
     Finding,
@@ -68,7 +64,6 @@ from wording import (
     findFiles,
     inChange,
     isPage,
-    listPage,
     pageSpans,
     readChangedLines,
     wordingFindings,
@@ -133,11 +128,6 @@ TYPE_FACTORY_CALLS = frozenset({'NewType', 'TypeVar', 'ParamSpec', 'TypeVarTuple
 # matches:
 # `vocabulary #####`, a divider between sections of a file
 DIVIDER = re.compile(r'[-=#~*]{4,}$')
-# a shorter sentence at two places, such as `the file is missing`, is usually a fact of two functions
-REPEATED_SENTENCE_WORDS = 5
-# a body of two statements, such as a read and a return, has the shape of many unrelated bodies
-SHAPE_STATEMENTS = 3
-CONTEXT_LINES = 5
 
 
 def main() -> int:
@@ -149,9 +139,6 @@ def main() -> int:
     parser = argparse.ArgumentParser(description='Style checks that ruff, pylint and mypy do not implement.')
     parser.add_argument('paths', nargs='+', type=Path)
     parser.add_argument('--select', action='append', choices=sorted(RULES), help='only report these rules')
-    parser.add_argument('--prose', action='store_true', help='list every sentence of every comment, docstring and page')
-    parser.add_argument('--from-sentence', type=int, default=1, help='with --prose, start at this sentence')
-    parser.add_argument('--all-sentences', action='store_true', help='with --prose, list every sentence')
     parser.add_argument('--since', help='report only lines changed since merge-base(HEAD, SINCE)')
     parser.add_argument('--rewrap', action='store_true', help='fill the comments and docstrings again, in place')
     parser.add_argument('--pr-body', action='store_true', help='skip NAR015 on the pages, as PR bodies')
@@ -159,11 +146,6 @@ def main() -> int:
         '--summaries',
         action='store_true',
         help='list each docstring summary line whose words are all in the name, the parameters or the first body line',
-    )
-    parser.add_argument(
-        '--refactor-candidates',
-        action='store_true',
-        help='list each comment on a class field, and each sentence of a comment or docstring at two or more places',
     )
     parser.add_argument(
         '--declarations',
@@ -190,7 +172,7 @@ def main() -> int:
                 continue
             original = checked_file.read_text(encoding='utf-8')
             source = liftOpeningSections(original, changedLinesOf(changed, checked_file))
-            blocks = codeprose.commentBlocks(source)
+            blocks = codeprose.readCommentBlocks(source)
             rewrapped = rewrap.rewrapSource(source, blocks, changedLinesOf(changed, checked_file))
             if rewrapped != original:
                 checked_file.write_text(rewrapped, encoding='utf-8')
@@ -204,18 +186,8 @@ def main() -> int:
                 print(f'{shown}:{number}: {summary}')
         return 0
 
-    if args.refactor_candidates:
-        python_files = [target for target in targets if not isPage(target)]
-        for candidate in refactorCandidates(python_files, changed):
-            path = candidate.path
-            shown = path.relative_to(Path.cwd()) if path.is_relative_to(Path.cwd()) else path
-            print(f'{shown}:{candidate.line}: {candidate.text}')
-            for line in candidate.context:
-                print(f'    {line}')
-        return 0
-
     if args.declarations:
-        uses = indexUses(parseFiles([target for target in targets if not isPage(target)]))
+        uses = codeshape.indexUses(codeshape.parseFiles([target for target in targets if not isPage(target)]))
         for checked_file in targets:
             shown = checked_file.relative_to(Path.cwd()) if checked_file.is_relative_to(Path.cwd()) else checked_file
             for declared in declarationList(checked_file, changedLinesOf(changed, checked_file), uses):
@@ -224,24 +196,11 @@ def main() -> int:
                     print(f'    {line}')
         return 0
 
-    if args.prose:
-        listed: list[str] = []
-        for checked_file in targets:
-            shown = checked_file.relative_to(Path.cwd()) if checked_file.is_relative_to(Path.cwd()) else checked_file
-            inventory = proseInventory(checked_file, changedLinesOf(changed, checked_file))
-            listed.extend(f'{shown}:{number}: {text}' for number, text in inventory)
-        if changed is None and not args.all_sentences:
-            option = ['checks.py', '--prose', '--from-sentence']
-            listed = listPage(listed, args.from_sentence, unit='sentences', option=option, arguments=args.paths)
-        for entry in listed:
-            print(entry)
-        return 0
-
     findings: list[Finding] = []
     for checked_file in targets:
         found = checkFile(checked_file)
         if (changed_lines := changedLinesOf(changed, checked_file)) is not None:
-            spans = pageSpans(checked_file) if isPage(checked_file) else codeprose.changeSpans(checked_file)
+            spans = pageSpans(checked_file) if isPage(checked_file) else codeprose.mapChangeSpans(checked_file)
             found = [f for f in found if f.code == 'NAR000' or inChange(changed_lines, spans, f.line)]
         findings.extend(found)
     if args.select:
@@ -892,31 +851,6 @@ def checkReturnContract(tree: ast.Module, source: str, checked_file: Path) -> li
     return findings
 
 
-def proseInventory(checked_file: Path, changed_lines: set[int] | None = None) -> list[tuple[int, str]]:
-    """List every sentence of every comment and docstring in one file, or of one page, in line order.
-
-    A Markdown, HTML or plain text page is prose throughout, so every sentence of the page is listed. The lines of a
-    comment, a docstring, or a paragraph are joined first, so a sentence wrapped over several lines is listed whole, on
-    the line where the sentence starts. `changed_lines` limits the list to passages with a changed line.
-
-    Returns:
-        Line number and sentence, or nothing for a file that cannot be read or parsed.
-    """
-    try:
-        if checked_file.suffix.lower() in prose.PROSE_SUFFIXES:
-            passages = prose.readPassages(checked_file)
-        else:
-            source = checked_file.read_text(encoding='utf-8')
-            passages = codeprose.passages(source)
-    except (OSError, UnicodeDecodeError, SyntaxError):
-        return []
-
-    kept = [passage for passage in passages if changed_lines is None or changed_lines & set(passage.lines)]
-    sentences = [pair for passage in kept for pair in passage.sentences()]
-    # sorted() is stable, so with the line as the key, two sentences on one line are listed in reading order
-    return sorted((pair for pair in sentences if not DIVIDER.search(pair[1])), key=lambda pair: pair[0])
-
-
 def declarationList(
     checked_file: Path,
     changed_lines: set[int] | None = None,
@@ -1020,48 +954,7 @@ def bodyContext(body: list[ast.stmt], end: int, lines: list[str]) -> tuple[str, 
     if not body:
         return ()
     numbers = [number for number in range(body[0].lineno, end + 1) if lines[number - 1].strip()]
-    return tuple(f'{number}: {lines[number - 1].strip()}' for number in numbers[:CONTEXT_LINES])
-
-
-def parseFiles(checked_files: list[Path]) -> list[ParsedFile]:
-    """Parse each Python file, and leave out a file that cannot be read or parsed."""
-    parsed: list[ParsedFile] = []
-    for checked_file in checked_files:
-        try:
-            source = checked_file.read_text(encoding='utf-8')
-            parsed.append(ParsedFile(checked_file, source, ast.parse(source)))
-        except (OSError, UnicodeDecodeError, SyntaxError):
-            continue
-    return parsed
-
-
-def indexUses(parsed: list[ParsedFile]) -> UseIndex:
-    """Index each line that uses a name.
-
-    A field has three kinds of use: a keyword argument of a call to the class of the field, a keyword of a class pattern
-    of `match`, and an attribute read on any object. A class or a constant has a bare name.
-    """
-    index = UseIndex({}, {}, {})
-    for parsed_file in parsed:
-        path = parsed_file.path.resolve()
-        index.sources[path] = parsed_file.source.splitlines()
-        for node in ast.walk(parsed_file.tree):
-            match node:
-                case ast.Call(func=ast.Name(id=owner) | ast.Attribute(attr=owner)):
-                    for keyword in node.keywords:
-                        if keyword.arg is not None:
-                            place = Place(path, keyword.value.lineno)
-                            index.fields.setdefault(keyword.arg, []).append(FieldUse(place, owner, FieldUseKind.CALL))
-                case ast.MatchClass(cls=ast.Name(id=owner) | ast.Attribute(attr=owner)):
-                    for attribute in node.kwd_attrs:
-                        use = FieldUse(Place(path, node.lineno), owner, FieldUseKind.PATTERN)
-                        index.fields.setdefault(attribute, []).append(use)
-                case ast.Attribute():
-                    use = FieldUse(Place(path, node.lineno), None, FieldUseKind.READ)
-                    index.fields.setdefault(node.attr, []).append(use)
-                case ast.Name():
-                    index.names.setdefault(node.id, []).append(Place(path, node.lineno))
-    return index
+    return tuple(f'{number}: {lines[number - 1].strip()}' for number in numbers[:refactors.CONTEXT_LINES])
 
 
 def liftOpeningSections(source: str, changed_lines: set[int] | None) -> str:
@@ -1096,174 +989,6 @@ def liftOpeningSections(source: str, changed_lines: set[int] | None) -> str:
         ]
         lines[literal.lineno - 1 : end] = [f'{margin}{quoted["quote"]}\n', f'{margin}{quoted["header"]}\n', *body]
     return ''.join(lines)
-
-
-def refactorCandidates(
-    checked_files: list[Path],
-    changed: dict[Path, set[int]] | None = None,
-) -> list[Candidate]:
-    """List the comments and the code that a code change often makes simpler: each comment on a class field, each
-    sentence of a comment or docstring at two or more places, and each function body with the shape of another body.
-
-    A field comment can often be a name or a type. A sentence at two or more places, or two bodies of one shape, can
-    often be a shared function or a constant. `changed`, with --since, limits the list to a field comment with a changed
-    line, and to a repeated sentence or a shape with a changed copy.
-
-    Returns:
-        The entries are in file and line order. The entry of a repeated sentence or a shape is at the first place of the
-        sentence or the shape, and has the other places in the text. The context of a field comment is the lines of
-        indexUses() that read, set or pass the field.
-    """
-    parsed = parseFiles(checked_files)
-    uses = indexUses(parsed)
-    entries: list[Candidate] = []
-    for parsed_file in parsed:
-        changed_lines = changedLinesOf(changed, parsed_file.path)
-        comments = {token.start[0]: token for token in codeprose.commentTokens(parsed_file.source)}
-        for field in fieldComments(parsed_file.tree, comments):
-            if changed_lines is None or changed_lines & field.lines:
-                here = Place(parsed_file.path.resolve(), field.line)
-                context = uses.listFieldUses(field.name, field.owner, here)
-                entries.append(Candidate(parsed_file.path, field.line, f'field comment: {field.text}', context))
-    others = [*repeatedSentences(parsed, changed), *sameShapes(parsed, changed)]
-    entries.extend(Candidate(path, line, text, ()) for path, line, text in others)
-    return sorted(entries, key=lambda entry: (str(entry.path), entry.line))
-
-
-def repeatedSentences(
-    parsed: list[ParsedFile],
-    changed: dict[Path, set[int]] | None,
-) -> list[tuple[Path, int, str]]:
-    """List each sentence at two or more places. A sentence counts from REPEATED_SENTENCE_WORDS words, and the sections
-    of a docstring, such as a `Raises:` entry, are left out. Sentences with the same places are one entry, such as the
-    shared Args: text of two functions.
-    """
-    # the key of both maps is the sentence in lower case with single spaces
-    places: dict[str, list[Place]] = {}
-    first_wording: dict[str, str] = {}
-    for parsed_file in parsed:
-        for number, sentence in repeatableSentences(parsed_file.tree, codeprose.commentPassages(parsed_file.source)):
-            key = ' '.join(sentence.lower().split())
-            places.setdefault(key, []).append(Place(parsed_file.path, number))
-            first_wording.setdefault(key, sentence)
-    groups: dict[PlaceGroup, list[str]] = {}
-    for key, copies in places.items():
-        spots = PlaceGroup(tuple(sorted(set(copies))))
-        if len(spots.places) < 2:
-            continue
-        if changed is not None and not any(spot.line in changed.get(spot.path.resolve(), ()) for spot in spots.places):
-            continue
-        groups.setdefault(spots, []).append(first_wording[key])
-    entries: list[tuple[Path, int, str]] = []
-    for group, sentences in groups.items():
-        first, *others = group.places
-        also = ', '.join(f'{other.path.name}:{other.line}' for other in others)
-        shown = sentences[0] if len(sentences) == 1 else f'{sentences[0]} (and {len(sentences) - 1} more sentences)'
-        entries.append((first.path, first.line, f'at {len(others) + 1} places (also {also}): {shown}'))
-    return entries
-
-
-def sameShapes(
-    parsed: list[ParsedFile],
-    changed: dict[Path, set[int]] | None,
-) -> list[tuple[Path, int, str]]:
-    """List each function whose body has the shape of the body of another function, by bodyShape().
-
-    `readTablePositiveInt()` and `_readPositiveInt()` have one shape when each function reads a value, rejects a bool or
-    a value under 1, and returns the value, with another exception and another message.
-    """
-    shapes: dict[str, list[ShapedFunction]] = {}
-    for parsed_file in parsed:
-        for node in ast.walk(parsed_file.tree):
-            if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)) and (shape := bodyShape(node)):
-                lines = range(node.lineno, (node.end_lineno or node.lineno) + 1)
-                place = Place(parsed_file.path, node.lineno)
-                shapes.setdefault(shape, []).append(ShapedFunction(place, node.name, lines))
-    entries: list[tuple[Path, int, str]] = []
-    for functions in shapes.values():
-        if len(functions) < 2:
-            continue
-        if changed is not None and not any(
-            changed.get(function.place.path.resolve(), set()) & set(function.lines) for function in functions
-        ):
-            continue
-        first, *others = sorted(functions, key=lambda function: function.place)
-        also = ', '.join(f'{other.place.path.name}:{other.place.line} {other.name}()' for other in others)
-        entries.append((first.place.path, first.place.line, f'same shape as {also}: {first.name}()'))
-    return entries
-
-
-def bodyShape(function: ast.FunctionDef | ast.AsyncFunctionDef) -> str | None:
-    """Write the body of a function without the docstring, with each name, string and number blanked. Two bodies that
-    differ only in names and literals have the same shape.
-
-    Returns:
-        The shape, or None for a body under SHAPE_STATEMENTS statements.
-    """
-    body = function.body[1:] if ast.get_docstring(function) is not None else function.body
-    if len(body) < SHAPE_STATEMENTS:
-        return None
-    blanked = ast.Module(body=copy.deepcopy(body), type_ignores=[])
-    for node in ast.walk(blanked):
-        if isinstance(node, ast.Name):
-            node.id = '_'
-        elif isinstance(node, ast.arg):
-            node.arg = '_'
-        elif isinstance(node, ast.Constant):
-            node.value = '_'
-        elif isinstance(node, ast.JoinedStr):
-            node.values = []
-    return ast.dump(blanked)
-
-
-def fieldComments(tree: ast.Module, comments: dict[int, tokenize.TokenInfo]) -> list[FieldComment]:
-    """Find the comment of each annotated field in a class body: a comment on the line of the field, or a block of
-    whole-line comments that ends on the line above the field.
-    """
-    found: list[FieldComment] = []
-    for node in ast.walk(tree):
-        if not isinstance(node, ast.ClassDef):
-            continue
-        for field in node.body:
-            if not isinstance(field, ast.AnnAssign):
-                continue
-            texts: list[str] = []
-            lines = {field.lineno}
-            above = field.lineno - 1
-            while above in comments and wholeLine(comments[above]):
-                texts.insert(0, comments[above].string.lstrip('#').strip())
-                lines.add(above)
-                above -= 1
-            if field.lineno in comments and not wholeLine(comments[field.lineno]):
-                texts.append(comments[field.lineno].string.lstrip('#').strip())
-            text = ' '.join(text for text in texts if text and not codeprose.PRAGMA.match(text))
-            if text:
-                name = field.target.id if isinstance(field.target, ast.Name) else ''
-                found.append(FieldComment(field.lineno, node.name, name, text, frozenset(lines)))
-    return found
-
-
-def repeatableSentences(tree: ast.Module, passages: list[prose.Passage]) -> list[tuple[int, str]]:
-    """List the sentences of the comment passages and of the docstrings outside a section such as `Raises:`, with the
-    first line of the passage or the docstring. A sentence has at least REPEATED_SENTENCE_WORDS words.
-    """
-    found: list[tuple[int, str]] = []
-    for passage in passages:
-        found.extend((passage.lines[0], sentence) for sentence in splitSentences(' '.join(passage.texts)))
-    for literal in codeprose.docstringLiterals(tree):
-        for paragraph in str(literal.value).split('\n\n'):
-            if codeprose.SECTION_HEADER.match(paragraph.strip().split('\n')[0]):
-                continue
-            found.extend((literal.lineno, sentence) for sentence in splitSentences(paragraph))
-    return [(number, sentence) for number, sentence in found if len(sentence.split()) >= REPEATED_SENTENCE_WORDS]
-
-
-def splitSentences(text: str) -> list[str]:
-    return [sentence for sentence in re.split(r'(?<=[.!?])\s+', ' '.join(text.split())) if sentence]
-
-
-def wholeLine(token: tokenize.TokenInfo) -> bool:
-    return token.line[: token.start[1]].strip() == ''
 
 
 def summaryList(checked_file: Path, changed_lines: set[int] | None = None) -> list[tuple[int, str]]:
@@ -1445,7 +1170,7 @@ def checkFile(checked_file: Path) -> list[Finding]:
         *checkOneLineDocstring(tree, checked_file),
         *checkConstantValues(tree, source, checked_file),
     ]
-    blocks = codeprose.commentBlocks(source)
+    blocks = codeprose.readCommentBlocks(source)
     unfilled = rewrap.unfilledLines(source, blocks, None)
     findings.extend(Finding(checked_file, number, 'NAR125', 'comment') for number in unfilled)
 
@@ -1456,54 +1181,6 @@ def checkFile(checked_file: Path) -> list[Finding]:
 
 
 @dataclass(frozen=True)
-class ParsedFile:
-    path: Path
-    source: str
-    tree: ast.Module
-
-
-@dataclass(frozen=True, order=True)
-class Place:
-    path: Path
-    line: int
-
-
-@dataclass(frozen=True)
-class PlaceGroup:
-    # in file and line order
-    places: tuple[Place, ...]
-
-
-@dataclass(frozen=True)
-class ShapedFunction:
-    place: Place
-    name: str
-    # the lines of the function, from the def line
-    lines: range
-
-
-@dataclass(frozen=True)
-class FieldComment:
-    # the line of the field
-    line: int
-    # the class of the field
-    owner: str
-    name: str
-    text: str
-    # the lines of the field and of the comment
-    lines: frozenset[int]
-
-
-@dataclass(frozen=True)
-class Candidate:
-    path: Path
-    line: int
-    text: str
-    # the code below the entry in the review list
-    context: tuple[str, ...]
-
-
-@dataclass(frozen=True)
 class Declaration:
     line: int
     # the first line of the declaration
@@ -1511,46 +1188,6 @@ class Declaration:
     detail: str
     # the code that declarationContext() picks for the review list
     context: tuple[str, ...]
-
-
-class FieldUseKind(Enum):
-    CALL = 'call'
-    PATTERN = 'pattern'
-    READ = 'read'
-
-
-@dataclass(frozen=True)
-class FieldUse:
-    place: Place
-    # the class of the call or the pattern, and None for an attribute read
-    owner: str | None
-    kind: FieldUseKind
-
-
-@dataclass(frozen=True)
-class UseIndex:
-    fields: dict[str, list[FieldUse]]
-    names: dict[str, list[Place]]
-    sources: dict[Path, list[str]]
-
-    def listFieldUses(self, name: str, owner: str, declared: Place) -> tuple[str, ...]:
-        """List up to CONTEXT_LINES uses of the field `name` of the class `owner`: the calls of the class first, then
-        the patterns of the class, then the attribute reads. A keyword of a call to another class isn't a use.
-        """
-        uses = [use for use in self.fields.get(name, []) if use.owner in {owner, None}]
-        # a value of a field is usually checked just above the call that builds the class
-        ranked = sorted(uses, key=lambda use: (list(FieldUseKind).index(use.kind), use.place))
-        places = [use.place for use in ranked if use.place != declared]
-        return self.formatPlaces(list(dict.fromkeys(places)))
-
-    def listNameUses(self, name: str, declared: Place) -> tuple[str, ...]:
-        return self.formatPlaces(sorted({place for place in self.names.get(name, []) if place != declared}))
-
-    def formatPlaces(self, places: list[Place]) -> tuple[str, ...]:
-        return tuple(
-            f'{place.path.name}:{place.line}: {self.sources[place.path][place.line - 1].strip()}'
-            for place in places[:CONTEXT_LINES]
-        )
 
 
 if __name__ == '__main__':

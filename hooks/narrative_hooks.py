@@ -15,8 +15,10 @@ ends are refused:
   run did not write, such as after an exit 2 or during a run in the background, need no read
 - at the end of a cleanup: in a session with a `verify.py --cleanup` run, an edit counts as checked only after a later
   run with --cleanup, so a run without the flag doesn't skip the measurement. When the totals of the last --cleanup run
-  of the turn grew, the end of the turn is refused, with the background of the rule. The agent can keep a growth and
-  give the reason in the report
+  of the turn grew, or a file differs from the base and the code of each file is the same as at the base, the end of the
+  turn is refused, with the background of the rule. The agent can keep a growth and give the reason in the report. When
+  the last --cleanup run of the turn wrote the review lists and didn't write cleanup.json, the run didn't measure the
+  cleanup, and the end of the turn is refused too
 - at the end of a subagent: the same tests, over the events of that subagent only
 - each refusal at the end of a turn: once in the turn, so the agent can stop a turn to ask the user a question. A
   refusal of another Stop hook doesn't stop the tests of this hook
@@ -262,6 +264,13 @@ UNCHANGED_CODE_REASON = (
     ' that changed the code cut the comment words 55% and the docstring words 66%. Make the code changes, or give the'
     ' reason for each change that you left out in the report, and end the turn again. (R15-refactor-first)'
 )
+UNMEASURED_REASON = (
+    "Narrative: the last verify.py --cleanup run{skill} wrote the review lists and didn't write cleanup.json, so the"
+    " run didn't measure the code lines and the words of the cleanup. Find the cause on the cleanup line of the output,"
+    ' such as source files outside a git repository, fix the cause, and run verify.py with --cleanup again. When the'
+    " verify.py of the skill doesn't measure source files, say so in the report, and end the turn again."
+    ' (R15-refactor-first)'
+)
 LISTS_REASON = (
     'Narrative: the review lists of the last verify.py run are not read. Read the review-lists.txt file named on the'
     ' last line of the output, take the steps of Prose review, and say in your report how many entries of each list'
@@ -370,6 +379,7 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
                 'started': time.time(),
                 'lists': str(lists_path),
                 'checks': [] if prose_only else checkedSuffixesOf(run.group('folder')),
+                'skill': skillOfFolder(run.group('folder')),
                 'prose_only': prose_only,
                 'cleanup': cleanup,
                 'pages': pagesOf(arguments.group(0) if arguments else '', directory),
@@ -544,6 +554,15 @@ def checkedSuffixesOf(folder: str) -> list[str]:
     return list(CHECKED_SUFFIXES_OF_FOLDER.get(language, sorted(CHECKED_SUFFIXES)))
 
 
+def skillOfFolder(folder: str) -> str | None:
+    """Return the name in the plugin `nar` of the skill of a script folder, or None for `${CLAUDE_SKILL_DIR}`."""
+    language = re.split(r'[/\\-]', folder)[-1]
+    # install.sh installs nar:gtnh as narrative-java
+    if language == 'java':
+        return 'gtnh'
+    return language if language in CHECKED_SUFFIXES_OF_FOLDER else None
+
+
 def postTool(session: Session, hook_input: dict[str, object]) -> None:
     """Record an edit of a checked source file of the project, or of a page, after the edit succeeded."""
     tool_input = hook_input.get('tool_input')
@@ -594,7 +613,7 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
 def listRefusals(session: Session, events: list[dict[str, object]]) -> list[tuple[str, str]]:
     """List the reasons to refuse the end of the turn, by kind, in the order of the refusals: an edit of this turn after
     the last `verify.py` run for the language of the file, unread review lists, and a last `verify.py --cleanup` run
-    with the same code as the base, or with grown totals.
+    without cleanup.json, with the same code as the base, or with grown totals.
     """
     refusals = []
     edit = uncheckedEdit(session, events)
@@ -614,11 +633,19 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[tupl
     cleanup = [index for index, entry in enumerate(events) if entry.get('cleanup') and session.inTurn(entry)]
     record = readCleanup(events[cleanup[-1]]) if cleanup else None
     if record is None:
+        # finishRun() of verify.py writes cleanup.json before the review lists, so new lists without cleanup.json come
+        # from a run where measureCleanup() failed
+        if cleanup and wroteLists(events[cleanup[-1]]):
+            skill = events[cleanup[-1]].get('skill')
+            named = f' of nar:{skill}' if isinstance(skill, str) else ''
+            refusals.append(('unmeasured', UNMEASURED_REASON.format(skill=named)))
         return refusals
     base = str(record.get('base_name', 'the base'))
     missing = record.get('missing')
     cause = f' No snapshot: {missing}, so the base is HEAD.' if isinstance(missing, str) else ''
-    if record.get('code_changed') == []:
+    # when the test of `changed` is gone, a --cleanup run before the first edit gets the refusal of a comment-only
+    # cleanup
+    if record.get('changed') and record.get('code_changed') == []:
         refusals.append(('unchanged', UNCHANGED_CODE_REASON.format(base=base) + cause))
     grown = record.get('grew')
     if isinstance(grown, list) and grown:
@@ -708,7 +735,7 @@ def skillOf(suffix: str) -> str:
 def wroteLists(verify: dict[str, object]) -> bool:
     """Decide whether a `verify.py` run wrote a review-lists.txt: the file changed after the run started.
 
-    A run with exit 2, a run after a Gradle failure and a run still in the background leave no new lists.
+    A run with exit 2 and a run still in the background don't leave new lists.
     """
     started = verify.get('started')
     lists = verify.get('lists')

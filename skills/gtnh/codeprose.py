@@ -2,14 +2,20 @@
 
 Each language of Narrative has a module named codeprose.py, and the language's skill directory has that module beside
 agentverbs.py and wording.py. The prose checks read source files only through the names below, so the checks run on any
-language with a codeprose.py.
+language with a codeprose.py. verifycore.py has the names and their types in `CommentReader`, and verify.py exits when a
+name is missing. The second argument of each function is the suffix of the file, for a codeprose.py that reads several
+languages.
 
 - `GIT_PATTERNS`: the git pathspecs of the source files of the language
-- `passages()`: the comments and doc comments of one source file, as passages. The second argument is the suffix of the
-  file, for a codeprose.py that reads several languages
 - `NOQA`: the comment that silences a finding on one line
-- `commentBlocks()`: the comments and doc comments of one source file, as blocks of lines for the re-wrap of rewrap.py.
-  The second argument is the suffix, as for `passages()`
+- `readCommentPassages()`: the comments and doc comments of one source file, as passages
+- `readCommentBlocks()`: the comments and doc comments of one source file, as blocks of lines for the re-wrap of
+  rewrap.py
+- `mapChangeSpans()`: for each line of a comment, the lines that count for --since
+- `measureSource()`: the code lines, the comment words and the docstring words of one source file. The words of a
+  javadoc are docstring words
+- `listRepeatableSentences()`: the sentences of the comments and javadocs, for the refactor candidates of verify.py. A
+  passage of a block tag, such as `@param`, isn't listed
 
 In a Java file, a passage comes from one comment block: a run of whole-line `//` comments on consecutive lines at one
 column, one trailing comment, one block comment, or one javadoc. A blank line, a pragma, a divider, a list item, `<p>`,
@@ -19,7 +25,7 @@ javadoc. A trailing comment and a `/*` block comment are never re-wrapped.
 
 Usage, from a script in this directory:
     import codeprose
-    passages = codeprose.passages(Path('PlanReader.java').read_text(encoding='utf-8'))
+    passages = codeprose.readCommentPassages(Path('PlanReader.java').read_text(encoding='utf-8'), '.java')
 """
 
 from __future__ import annotations
@@ -28,14 +34,20 @@ import bisect
 import re
 from dataclasses import dataclass
 from enum import Enum
+from pathlib import Path
 
+import refactors
+import wording
 from prose import Passage
 from rewrap import Line
+from wording import ProseSize, Spans
 
 
 ### standard library only. javachecks.py imports this, and javachecks.py runs wherever python3 does
 
 GIT_PATTERNS = ('*.java',)
+# the directories of build output and of tools, whose Java files aren't sources of the mod
+SKIPPED_DIRS = frozenset({'.git', '.gradle', 'build', 'run', 'out', 'bin'})
 # matches:
 # `// noqa`
 # `// noqa: NAR017, NAR020`
@@ -74,8 +86,77 @@ JAVA_TOKEN = re.compile(
 )
 
 
-def passages(source: str, _suffix: str = '.java') -> list[Passage]:
+def discoverJava(paths: list[Path]) -> list[Path]:
+    found: list[Path] = []
+    for target in paths:
+        candidates = wording.findFiles(target, '*.java') if target.is_dir() else [target]
+        found.extend(path for path in candidates if path.suffix == '.java' and not SKIPPED_DIRS & set(path.parts))
+    return found
+
+
+def readCommentPassages(source: str, _suffix: str = '.java') -> list[Passage]:
     return [passage for block in groupBlocks(lexComments(source)) for passage in blockPassages(block)]
+
+
+def mapChangeSpans(checked_file: Path) -> Spans:
+    """Map each line of a comment passage to every line of the passage. Those lines count for --since.
+
+    Returns:
+        A map from each line to the lines of the line's passage. Empty for a file that cannot be read.
+    """
+    try:
+        source = checked_file.read_text(encoding='utf-8')
+    except (OSError, UnicodeDecodeError):
+        return {}
+    found = readCommentPassages(source)
+    return {line: frozenset(passage.lines) for passage in found for line in passage.lines}
+
+
+def measureSource(source: str, _suffix: str = '.java') -> ProseSize:
+    """Count the code lines, the comment words and the docstring words of one Java file.
+
+    A code line is a line that isn't blank once each comment is replaced by spaces. The words of a javadoc are docstring
+    words, and the words of the other comments are comment words.
+    """
+    comment_words = 0
+    docstring_words = 0
+    for block in groupBlocks(lexComments(source)):
+        words = sum(len(passage.text.split()) for passage in blockPassages(block))
+        if block[0].kind is CommentKind.JAVADOC:
+            docstring_words += words
+        else:
+            comment_words += words
+    code_lines = sum(1 for line in stripComments(source).splitlines() if line.strip())
+    return ProseSize(code_lines, comment_words, docstring_words)
+
+
+def stripComments(source: str) -> str:
+    """Replace each comment with spaces, and keep each line break, so each line of code stays at the line."""
+    return JAVA_TOKEN.sub(
+        lambda token: re.sub(r'[^\n]', ' ', token[0]) if token[0].startswith('/') else token[0],
+        source,
+    )
+
+
+def listRepeatableSentences(source: str, _suffix: str = '.java') -> list[tuple[int, str]]:
+    """List the sentences of the comments and the javadocs, each with the first line of the sentence's passage.
+
+    A passage that starts at a block tag of a javadoc, such as `@param` or `@return`, isn't listed. Two methods often
+    share the text of a tag for one parameter, and the shared text isn't a refactor candidate.
+    """
+    tag_lines = {
+        number
+        for comment in lexComments(source)
+        if comment.kind is CommentKind.JAVADOC
+        for number, raw_text in comment.texts
+        if cleanBlockLine(raw_text).startswith('@')
+    }
+    return [
+        (passage.lines[0], sentence)
+        for passage in readCommentPassages(source)
+        if passage.lines[0] not in tag_lines
+        for sentence in refactors.splitSentences(passage.text)
+    ]
 
 
 def lexComments(source: str) -> list[Comment]:
@@ -242,7 +323,7 @@ def inlineSpan(inline: re.Match[str]) -> str:
     return f'`{content}`'
 
 
-def commentBlocks(source: str, _suffix: str = '.java') -> list[list[Line]]:
+def readCommentBlocks(source: str, _suffix: str = '.java') -> list[list[Line]]:
     """Read the whole-line comments and javadoc of one Java source as blocks of lines, for the re-wrap."""
     lines = source.split('\n')
     blocks: list[list[Line]] = []

@@ -935,10 +935,11 @@ review**:
 - each docstring and member comment, and each function over 20 body lines (`NAR116`)
 - each docstring summary line whose words are all in the name of the function, the parameters, or the first line of
   the body (R15-raises-only)
-- the refactor candidates of step 1 of **Cleaning up comments** in `nar:core` (R15-refactor-first):
+- the refactor candidates of **Prose review** in `nar:core` (R15-refactor-first):
   - each comment on a class field
   - each sentence of a comment or docstring in two or more places
-  - each function body that matches another body after `verify.py` removes the names, strings, and numbers
+  - each function body that matches another body after `verify.py` blanks the names, except a name after `.`, the
+    strings, and the numbers
 
 The file and number of entries in each list are on the last line of the output. When `--since` is
 given, the lists cover only changed lines of code and pages. Otherwise each list stops after 1000
