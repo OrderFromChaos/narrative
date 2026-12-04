@@ -28,7 +28,8 @@ One line per finding, and a warning has the word `warning` before the warning's 
 
 --since REF reports only findings on lines that the diff against merge-base(HEAD, REF) adds or changes. The lines of a
 prose finding are the lines of the finding's passage. For a finding on a method, they are the lines of the method, and
-for a finding on a type, the line of the type's declaration.
+for a finding on a type, the line of the type's declaration. A NAR101 finding counts when the diff adds or changes each
+line of the method, so --since reports NAR101 on a new method.
 
 --cache PATH stores spaCy results in PATH between runs. Each entry is keyed by passage text. The cache is discarded when
 agentverbs.py, words.json, spaCy, or the spaCy model changes, and spaCy is loaded only when a passage is not in the
@@ -436,8 +437,17 @@ def checkFile(
     candidates.extend((finding, frozenset({finding.line})) for finding in commentFindings(java_path, lines, reading))
     constant_values = constantValueFindings(java_path, lines, reading)
     candidates.extend((finding, frozenset({finding.line})) for finding in constant_values)
-    masked = maskLiterals(source) if any(tool_finding.code == 'NAR116' for tool_finding in tool_findings) else ''
+    needs_braces = any(
+        tool_finding.code == 'NAR116' or (changed is not None and tool_finding.scope is Scope.NEW)
+        for tool_finding in tool_findings
+    )
+    masked = maskLiterals(source) if needs_braces else ''
     for tool_finding in tool_findings:
+        if changed is not None and tool_finding.scope is Scope.NEW:
+            _opening_line, closing_line = methodBraceLines(masked, tool_finding.first_line)
+            method_lines = set(range(tool_finding.first_line, closing_line + 1))
+            if not method_lines <= changed.get(java_path.resolve(), set()):
+                continue
         last_line = tool_finding.last_line
         if tool_finding.code == 'NAR116':
             # a PMD violation of a method is at the method name, so the body is found by the method's braces
@@ -870,15 +880,18 @@ def relativePath(any_path: Path, root: Path) -> str:
 
 
 class Scope(Enum):
-    """The lines of a reported node that count for --since: the node's first line, or every line."""
+    """A LINE finding counts for --since when the first line of the node changed, and a SPAN finding counts when a line
+    of the node changed. A NEW finding is on a method, and counts when the diff adds or changes each line of the method.
+    """
 
     LINE = 'line'
     SPAN = 'span'
+    NEW = 'new'
 
 
 # PMD rule name: the NAR code, and the Scope of the reported node
 PMD_CODES = {
-    'NAR101': ('NAR101', Scope.LINE),
+    'NAR101': ('NAR101', Scope.NEW),
     'NAR102': ('NAR102', Scope.SPAN),
     'NAR103': ('NAR103', Scope.SPAN),
     'NAR104': ('NAR104', Scope.SPAN),

@@ -50,7 +50,7 @@ silences a code on the same line.
 |---|---|---|
 | `NAR012` to `NAR016`, `NAR018` | wording in comments and javadoc | `checks.py` |
 | `NAR017`, `NAR020`, `NAR021`, `NAR022` | an agent verb on a subject that cannot act, a clause with no subject before `, so`, a clause joined by `as` or `, where`, and `it` or `its` after two or more singular nouns in one sentence | `agentverbs.py` |
-| `NAR101` | a method above its first caller in the class (J1-P02) | PMD |
+| `NAR101` | a method above its first caller in the class (J1-P02). Under `--since`, a method that the diff adds | PMD |
 | `NAR102` | two or more `null` arguments (J1-P03-revised) | PMD |
 | `NAR103` | a stream inside a stream lambda (J1-P06) | PMD |
 | `NAR104` | a fully-qualified name outside the imports (J1-P08) | PMD |

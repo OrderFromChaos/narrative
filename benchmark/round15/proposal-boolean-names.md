@@ -132,7 +132,7 @@ J1-F1 counts.
 [^1]: The fixture has three files in `~/.local/share/narrative/j1-f1-trial/fixture/`. `MobOverlayDisplayList.java` is
     the file of NEI commit `a984c0b` with `wasTerrainRendered` set back to `hasRenderedTerrain`,
     `hasRenderedTerrainChanged()` set back to `isTerrainRenderChanged()`, and the local `isRenderChanged` of `beginStaleChunk()` put back. `MobOverlayCull.java`
-    is the file of the same commit. `MachineBuffer.java` is a class of 50 lines that I wrote. The class has the names
+    is the file of the same commit. `MachineBuffer.java` is a class of 52 lines that I wrote. The class has the names
     `contains()`, `exceeds()`, `isPowered()`, and `needsRecipeCheck()`. The output of each run is in
     `~/.local/share/narrative/j1-f1-trial/runs/`.
 [^2]: The labels are in `~/.local/share/narrative/j1-f1-trial/labels.md`. The fixture has 1 unit with a new name for a
