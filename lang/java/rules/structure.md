@@ -3,8 +3,8 @@
 - Return early from a method when a guard fails, and leave the rest of the method unnested. (Q06)
 
 - **Write a skip guard as the negation of what a valid item is.**
-  `if (!nameMatches || Files.isSymbolicLink(path) || !Files.isRegularFile(path)) continue;` →
-  `if (!(nameMatches && Files.isRegularFile(path) && !Files.isSymbolicLink(path))) continue;`
+  `if (!matchesName || Files.isSymbolicLink(path) || !Files.isRegularFile(path)) continue;` →
+  `if (!(matchesName && Files.isRegularFile(path) && !Files.isSymbolicLink(path))) continue;`
   (R10-positive-guard)
 
 - **When a stream lambda would have another stream inside the lambda, write a loop.** Write a loop in place of a

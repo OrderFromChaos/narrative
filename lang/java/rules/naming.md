@@ -21,10 +21,13 @@
 
   Where the clear name is longer, write the longer name.
 
-- **Start a predicate name with `is`, `has`, or `can`:** `isReady()`, `hasPower()`, `canExtract()`. Forge, Minecraft,
-  GT, and Lombok `@Getter` use these names, so a call of a predicate has the same form as the calls of Forge, Minecraft,
-  and GT predicates beside the call. (J1-F1) The name of a guard for a step or a defect may also start with another
-  verb, such as `needs` or `exceeds` (R15-guard-names).
+- **Start the name of a boolean method, field, or local with a verb in the third person, so that the name reads as a
+  claim that is true or false:** `isReady()`, `hasPower()`, `canExtract()`, `startsWith(prefix)`. (J1-F1) A name that
+  starts with a verb passes this rule, such as `matches(pattern)`. When a field has an earlier state for a comparison
+  with the state now, write the verb in the past tense.
+
+  - `ready()` → `isReady()`
+  - `isOpen`, set on the last tick and compared with `door.isOpen()` → `wasOpen`
 
 - **Do not restate a domain type in a parameter name:** `RebinConfig rebinConfig` →
   `RebinConfig config`. (Q11)
