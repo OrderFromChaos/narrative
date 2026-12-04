@@ -227,9 +227,10 @@ public final class PlanFiles {
 
   Where the clear name is longer, write the longer name.
 
-- **Start a predicate name with `is`, `has`, or `can`:** `isReady()`, `hasPower()`, `canExtract()`. Forge,
-  Minecraft, GT, and Lombok `@Getter` use these names, so a call of a predicate has the same form as the calls of
-  Forge, Minecraft, and GT predicates beside the call. (J1-F1)
+- **Start a predicate name with `is`, `has`, or `can`:** `isReady()`, `hasPower()`, `canExtract()`. Forge, Minecraft,
+  GT, and Lombok `@Getter` use these names, so a call of a predicate has the same form as the calls of Forge, Minecraft,
+  and GT predicates beside the call. (J1-F1) The name of a guard for a step or a defect may also start with another
+  verb, such as `needs` or `exceeds` (R15-guard-names).
 
 - **Do not restate a domain type in a parameter name:** `RebinConfig rebinConfig` →
   `RebinConfig config`. (Q11)

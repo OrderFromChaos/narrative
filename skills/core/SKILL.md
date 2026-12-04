@@ -100,6 +100,30 @@ terms, framing and sentence order are not reference material. (R10-cleanup-rewri
 A term that passes neither test gets a plainer word or a definition at the term's first use.
 (R11-rewrite-from-code, R11-pointer-wording)
 
+**Name a guard for the step that runs or is skipped on the value of the guard, or for the defect that the code would
+have without the step.** (R15-guard-names) When the step is a step of the domain and the domain has a word for the
+condition, use that word. A step of the domain is a step in the world that the code models, such as charging a late fee
+or stopping an order. A step of the program is work that the code does for the code, such as loading data or recompiling
+a shader. A guard is a method or a boolean local in an `if`, a loop, a filter, or an early `return`. When the new name
+is the opposite of an existing condition of two or more comparisons, write the negation of the whole condition, and keep
+each comparison and each operator that joins the comparisons.
+
+- `invoice.isOlderThan(PAYMENT_DAYS)` before `chargeLateFee(invoice)` → `invoice.isPastDue()`
+- `invoice.isPastDue()` before `chargeLateFee(invoice)` → keep `invoice.isPastDue()`
+- `if (plan.hasTiers()) loadUsageHistory(account);` → `if (plan.needsUsageHistory()) loadUsageHistory(account);`
+- `if (!order.isWithin(creditLimit)) holdOrder(order);` → `if (order.exceeds(creditLimit)) holdOrder(order);`
+- `if (!(hasConversionRates && currency == loadedCurrency && ageSeconds < RATE_TTL_SECONDS)) reload(currency);` in
+  `ConversionRateCache.ratesFor()` → `final boolean isReloadDue = !(hasConversionRates && currency == loadedCurrency
+  && ageSeconds < RATE_TTL_SECONDS);` and `if (isReloadDue) reload(currency);`
+
+**Use each word in one sense in the names and the comments of a package.** (R15-one-word) When one word stands for
+two things in a package, give each thing a word that passes the two term tests.
+
+- `period` is the billing period in `Invoice` and the wait between two retries in `RetryPolicy` → `retryInterval` in
+  `RetryPolicy`
+- `count` is the retry limit in `RetryPolicy` and the byte length in `Buffer` → `maxRetries` in `RetryPolicy` and
+  `byteLength` in `Buffer`
+
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 
 An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of
@@ -196,7 +220,7 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
   - `<=`
   - case sensitivity
   - the null value
-- why the file follows this style guide: `so this is a class and not a module` (R9-02, R10-Q01)
+- why the file follows or departs from this style guide: `so this is a class and not a module` (R9-02, R10-Q01)
 - decision ids such as `(Q08)` (R7-D04-comments, `NAR012`)
 - changelog: an earlier state of the code, the story of a bug, or a report from a user. Cut the
   sentence:
@@ -231,6 +255,10 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
 - how one function uses a type, written on the type: `member order is the order plan.json lists a
   snapshot's rules` belongs with the function that writes plan.json, or nowhere if the order is
   already plain in that function (R10-usage-placement)
+- a fact of another comment in the file. Keep the fact only in the comment at the code that the fact is about: the
+  rounding rule in a comment above the call of `roundTotal()` in `exportInvoice()` and in the docstring of
+  `roundTotal()` → the docstring of `roundTotal()` only. You may repeat a guarantee to the callers of a method in the
+  docstring of the class (R15-one-place)
 - illustrations of a decision just discussed in the session (R10-Q21)
 - a docstring on a function of one line. `NAR023` flags a docstring or a javadoc on a function of one line
   (R12-one-line-function)
@@ -421,6 +449,16 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   inside a try block above the call the comment concerns, and keep the comment off the `try` line.
   Put a comment on an argument above the call that passes the argument. End-of-line for a short note. (R10-Q34, R10-locality, R10-fence-form,
   R10-argument-placement)
+- in a comment or a docstring, make the subject of each sentence after the first a noun from the sentence before. A
+  tag line, such as `@param` or `Returns:`, may have another subject. When a noun of the sentence before can't be the
+  subject of a fact, reorder the sentences for a fact that a caller needs, cut a fact that the code states, and move
+  any other fact to a comment at the code that the fact is about. When a comment or a docstring is
+  about a problem and about what the code does about the problem, write the problem first (R15-topic-link)
+  - `Billing charges a late invoice a fee. The grace period comes from the contract.` → `Billing charges a late
+    invoice a fee. An invoice is late after the grace period in the contract.`
+  - `` `ConversionRateCache` drops each conversion rate older than `RATE_TTL_SECONDS`. An order at an old conversion
+    rate would have a wrong price. `` → `` An order at an old conversion rate would have a wrong price, so
+    `ConversionRateCache` drops each conversion rate older than `RATE_TTL_SECONDS`. ``
 
 `NAR012` to `NAR016` and `NAR018` check part of these lists. Check each comment and docstring you write or change
 against all of the lists. A dash after a list-item term is allowed. `NAR015` also flags `no longer` about
@@ -568,6 +606,18 @@ under **Scope of a change** in `nar:repo`.
    and a bullet for each change left out: `I fixed only the late-fee bug, because the maintainers asked for small PRs.
    These changes would make the billing module simpler:`
 
+**In a cleanup, check each name in the files that you clean up against Naming of the language skill, such as
+`nar:python` or `nar:gtnh`, against the two term tests of Comments, and against `R15-guard-names`.** (R15-cleanup-names)
+For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup of more
+than one file, the renames that the hunt of `R15-codebase-cleanup` lists replace the check of each name. In a generated
+codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that the program
+looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human codebase, keep
+the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report, and name the
+rule.
+
+- `stamp` on `Invoice` for the time the invoice was sent → `sentAt`
+- `cachedConversionRates`, where `priceOrder()` loads fresh conversion rates for each order → `conversionRates`
+
 **Read the net LOC as a question about the design of the change.** (R15-refactor-first, R15-net-loc) The author of
 Narrative wrote: `in 95% of cases, if a major refactor leads to more LOC, something is seriously wrong`, and `a
 professional programmer often is responsible for negative lines of code (when they clean up ridiculous and inelegant
@@ -591,15 +641,31 @@ change, such as a rename, a new type or a shared function, often changes several
 Take step 1 with one agent, over each file in the scope, and run the tests. Then you may split steps 2 to 5 across
 subagents. A subagent with a list of files can't make a change outside the list.
 
+**Clean up each file in the scope, even a file that the user reviewed or committed.** (R15-reviewed-files) A reviewer of
+a diff checks the changed lines, and the other lines of the file can still fail a rule.
+
 ### Cleaning up a codebase
 
-**To clean up the comments of a whole codebase, hunt for refactors and build a check of behaviour before you change a
-comment.** (R15-codebase-cleanup)
+**To clean up the comments of more than one file, such as a package, a folder, or a codebase, hunt for refactors and
+renames, and build a check of behaviour before you change a comment.** (R15-codebase-cleanup)
 
-1. **Hunt.** Give two subagents with a fresh context the files of the scope and the question of the author of
-   Narrative: `[are there] situations where comments are used as a mitigation measure to avoid doing a code refactor?`
-   Each subagent reads each file of the scope, and returns a ranked list of refactors with the files, the comments that
-   each refactor makes unnecessary, and the net LOC. Merge the two lists. Before the hunt, run `verify.py --cleanup` on
+1. **Hunt.** Give two subagents with a fresh context the files of the scope and these questions:
+   - `[are there] situations where comments are used as a mitigation measure to avoid doing a code refactor?`
+   - Which names would be clearer with a plainer or a fuller word? A short name may stay on a field of a domain
+     object, such as `period` in `bill = Billing(...); bill.period`. Cases:
+     - `ts` for the time an invoice was sent → `sentAt`
+     - `cnt` for the number of lines of an order → `lineCount`
+     - a local `period` for a billing period → `billingPeriod`
+   - Which guards would be clearer with the domain's word for the condition, or with a name for the step or for
+     the defect that the code would have without the step? Cases:
+     - `invoice.check()` before `chargeLateFee(invoice)` → `invoice.isPastDue()`
+     - `user.isNew()` before `loadOnboardingAssets(user)` → `user.needsOnboardingAssets()`
+
+   Each subagent opens each file of the scope, and returns two lists:
+   - refactors, ranked, each with the files, the comments that the refactor makes unnecessary, and the net LOC
+   - renames, each with the name in the code, the new name, and the question behind the rename
+
+   Merge the lists of the two subagents. Before the hunt, run `verify.py --cleanup` on
    the base, and give each subagent the list of refactor candidates of the run, even when a check of the run fails.
 2. **Build a check of behaviour.** Before the first refactor, run each entry point of the program on a copy of real
    data, at the base and after each batch of changes, and compare the outputs. In a billing program, run each report
@@ -699,6 +765,10 @@ more. (R11-batch-runs)
 **When you ask the user to choose in a report, show the text of each option before and after the
 change.** When the report has only an id such as `B3`, or a path to a file, the user can't compare
 the options. (R11-options-inline)
+
+**Before you show the user a text as a proposal, check the text with `verify.py`.** (R15-lint-proposals) Write the text
+to a file outside the repository, and run the `verify.py` of the skill that covers the text. Fix each finding that is a
+fault, and name each false finding beside the text.
 ### Published prose
 
 Apply the prose rules of this skill to a README, a doc page, or an HTML report that you write, as to

@@ -44,6 +44,30 @@ terms, framing and sentence order are not reference material. (R10-cleanup-rewri
 A term that passes neither test gets a plainer word or a definition at the term's first use.
 (R11-rewrite-from-code, R11-pointer-wording)
 
+**Name a guard for the step that runs or is skipped on the value of the guard, or for the defect that the code would
+have without the step.** (R15-guard-names) When the step is a step of the domain and the domain has a word for the
+condition, use that word. A step of the domain is a step in the world that the code models, such as charging a late fee
+or stopping an order. A step of the program is work that the code does for the code, such as loading data or recompiling
+a shader. A guard is a method or a boolean local in an `if`, a loop, a filter, or an early `return`. When the new name
+is the opposite of an existing condition of two or more comparisons, write the negation of the whole condition, and keep
+each comparison and each operator that joins the comparisons.
+
+- `invoice.isOlderThan(PAYMENT_DAYS)` before `chargeLateFee(invoice)` → `invoice.isPastDue()`
+- `invoice.isPastDue()` before `chargeLateFee(invoice)` → keep `invoice.isPastDue()`
+- `if (plan.hasTiers()) loadUsageHistory(account);` → `if (plan.needsUsageHistory()) loadUsageHistory(account);`
+- `if (!order.isWithin(creditLimit)) holdOrder(order);` → `if (order.exceeds(creditLimit)) holdOrder(order);`
+- `if (!(hasConversionRates && currency == loadedCurrency && ageSeconds < RATE_TTL_SECONDS)) reload(currency);` in
+  `ConversionRateCache.ratesFor()` → `final boolean isReloadDue = !(hasConversionRates && currency == loadedCurrency
+  && ageSeconds < RATE_TTL_SECONDS);` and `if (isReloadDue) reload(currency);`
+
+**Use each word in one sense in the names and the comments of a package.** (R15-one-word) When one word stands for
+two things in a package, give each thing a word that passes the two term tests.
+
+- `period` is the billing period in `Invoice` and the wait between two retries in `RetryPolicy` → `retryInterval` in
+  `RetryPolicy`
+- `count` is the retry limit in `RetryPolicy` and the byte length in `Buffer` → `maxRetries` in `RetryPolicy` and
+  `byteLength` in `Buffer`
+
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 
 An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of
@@ -140,7 +164,7 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
   - `<=`
   - case sensitivity
   - the null value
-- why the file follows this style guide: `so this is a class and not a module` (R9-02, R10-Q01)
+- why the file follows or departs from this style guide: `so this is a class and not a module` (R9-02, R10-Q01)
 - decision ids such as `(Q08)` (R7-D04-comments, `NAR012`)
 - changelog: an earlier state of the code, the story of a bug, or a report from a user. Cut the
   sentence:
@@ -175,6 +199,10 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
 - how one function uses a type, written on the type: `member order is the order plan.json lists a
   snapshot's rules` belongs with the function that writes plan.json, or nowhere if the order is
   already plain in that function (R10-usage-placement)
+- a fact of another comment in the file. Keep the fact only in the comment at the code that the fact is about: the
+  rounding rule in a comment above the call of `roundTotal()` in `exportInvoice()` and in the docstring of
+  `roundTotal()` → the docstring of `roundTotal()` only. You may repeat a guarantee to the callers of a method in the
+  docstring of the class (R15-one-place)
 - illustrations of a decision just discussed in the session (R10-Q21)
 - a docstring on a function of one line. `NAR023` flags a docstring or a javadoc on a function of one line
   (R12-one-line-function)
@@ -365,6 +393,16 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   inside a try block above the call the comment concerns, and keep the comment off the `try` line.
   Put a comment on an argument above the call that passes the argument. End-of-line for a short note. (R10-Q34, R10-locality, R10-fence-form,
   R10-argument-placement)
+- in a comment or a docstring, make the subject of each sentence after the first a noun from the sentence before. A
+  tag line, such as `@param` or `Returns:`, may have another subject. When a noun of the sentence before can't be the
+  subject of a fact, reorder the sentences for a fact that a caller needs, cut a fact that the code states, and move
+  any other fact to a comment at the code that the fact is about. When a comment or a docstring is
+  about a problem and about what the code does about the problem, write the problem first (R15-topic-link)
+  - `Billing charges a late invoice a fee. The grace period comes from the contract.` → `Billing charges a late
+    invoice a fee. An invoice is late after the grace period in the contract.`
+  - `` `ConversionRateCache` drops each conversion rate older than `RATE_TTL_SECONDS`. An order at an old conversion
+    rate would have a wrong price. `` → `` An order at an old conversion rate would have a wrong price, so
+    `ConversionRateCache` drops each conversion rate older than `RATE_TTL_SECONDS`. ``
 
 `NAR012` to `NAR016` and `NAR018` check part of these lists. Check each comment and docstring you write or change
 against all of the lists. A dash after a list-item term is allowed. `NAR015` also flags `no longer` about

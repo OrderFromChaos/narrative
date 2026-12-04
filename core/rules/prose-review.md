@@ -61,3 +61,7 @@ more. (R11-batch-runs)
 **When you ask the user to choose in a report, show the text of each option before and after the
 change.** When the report has only an id such as `B3`, or a path to a file, the user can't compare
 the options. (R11-options-inline)
+
+**Before you show the user a text as a proposal, check the text with `verify.py`.** (R15-lint-proposals) Write the text
+to a file outside the repository, and run the `verify.py` of the skill that covers the text. Fix each finding that is a
+fault, and name each false finding beside the text.
