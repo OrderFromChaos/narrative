@@ -14,5 +14,4 @@ Name every magic number. (Q09) Then place it by this test:
 - Constants that a developer changes, and that are not implementation details, stay at the top of
   the class.
 
-*`verify.py` doesn't check where a constant is. This is review judgement.*
-
+*The place of a constant is a review judgement, with no check in `verify.py`.*

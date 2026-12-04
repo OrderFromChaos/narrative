@@ -1,7 +1,7 @@
 ## Scope
 
-narrative-gtnh checks GTNHGradle projects at three Java levels. `verify.py` takes the level from
-`enableModernJavaSyntax` in `gradle.properties`, with the values of GTNHGradle, and prints the level
+narrative-gtnh checks GTNHGradle projects at three Java levels. `verify.py` reads the level from
+`enableModernJavaSyntax` in `gradle.properties`, accepts the values that GTNHGradle accepts, and prints the level
 on the `level` line of each run. (J1-levels)
 
 | level | `enableModernJavaSyntax` | toolchain | syntax | library |
@@ -10,34 +10,45 @@ on the `level` line of each run. (J1-levels)
 | jabel | `jabel`, `true` | 17 | Java 17, with `@Desugar` on a record, and no sealed types | Java 8, with `--release 8` |
 | Java 8 | `false`, or no value | 8 | Java 8 | Java 8 |
 
-`true` and `false` match with any case. `verify.py` exits 2 on any other value, and on a
-`forceToolchainVersion` other than `-1` or the toolchain of the level. javac runs on the toolchain of
-the project, so a call to a method that the library of the level does not have is a compile error.
-Checkstyle and PMD run on a JDK 25 at every level.
+`true` and `false` are case-insensitive. `verify.py` exits 2 on any other value, and on a
+`forceToolchainVersion` other than `-1` or the toolchain of the level. javac runs on the toolchain of the level, so
+a call to a method outside the class library of the level is a compile error. Checkstyle and PMD run on a JDK 25 at
+every level.
 
 - Don't use preview features.
-- A comment on a guard for a runtime newer than the floor names the version:
-  `// on Java 21 and later, Thread.ofVirtual() is available`. (R10-version-guard)
+- Name the Java version in the comment on a guard for a runtime newer than the runtime of the level:
+  `// Thread.ofVirtual() needs Java 21`. (R10-version-guard)
 
 ### Rules by level
 
-Every rule and every check applies at every level, except these. Where a rule below has a record,
-`List.copyOf`, or a `switch` expression, use the form of the level.
+Each rule and check applies at each level, except the rules in this list. When an example of another rule is a
+record, a `List.copyOf` call, or a `switch` expression, write the version of the code for the level from this
+list.
 
-- **A record.** In a Java 25 build, write a record. In a jabel build, write a record with `@Desugar`
-  (`com.github.bsideup.jabel.Desugar`). The Jabel of GTNH compiles that record for Java 8, and a record
-  with no `@Desugar` does not compile. In a Java 8 build, write a final class with private final fields, one constructor
-  and `getName()` getters, with `equals()` and `hashCode()` when code compares two instances. `NAR108`
-  can fire only on a record. (J1-P21-levels)
-- **`List.copyOf`.** In a jabel or Java 8 build, write Guava `ImmutableList.copyOf`, and `ImmutableSet.copyOf` or
-  `ImmutableMap.copyOf` for the other collections. (J1-P21-levels)
-- **A `switch` over an enum.** In a Java 25 or jabel build, write a `switch` expression without a `default` arm. javac
-  rejects a missing constant at both levels. Java 8 doesn't have a `switch` expression. Put the behaviour on
-  the constant, where javac checks every constant. Where only one caller needs a mapping, write a
-  `switch` statement with a case for every constant, no `default` arm, and a throw after the switch.
-  `NAR107` flags a `default` arm at every level. (J1-P19-java8)
-- **A sealed type.** Java 25 only. So the `sealed abstract class` exception of `NAR106` and the sealed
-  types of `NAR107` are Java 25 only. (J1-levels)
-- **A pattern in a `switch`, and a record pattern.** Java 25 only. jabel: an `instanceof` pattern in
-  an `if` chain. Java 8: `instanceof` and a cast. (J1-levels)
-- **`var`, a text block and an `instanceof` pattern.** Java 25 and jabel only. (J1-levels)
+- In a Java 25 build, write a record. In a jabel build, write a record with `@Desugar`
+  (`com.github.bsideup.jabel.Desugar`). GTNH's fork of Jabel compiles a record for Java 8 only with `@Desugar`. In a
+  Java 8 build, write a final class with:
+  - private final fields
+  - one constructor
+  - a getter for each field, such as `getName()`
+  - `equals()` and `hashCode()`, when code compares two instances
+
+  `NAR108`, the check for an array component in a record, fires only on a record, so `NAR108` doesn't check the final
+  class of a Java 8 build. (J1-P21-levels)
+- In a jabel or Java 8 build, write Guava `ImmutableList.copyOf`, `ImmutableSet.copyOf`, or `ImmutableMap.copyOf` in
+  place of `List.copyOf`, `Set.copyOf`, or `Map.copyOf`. (J1-P21-levels)
+- For a `switch` over an enum in a Java 25 or jabel build, write a `switch` expression without a `default` arm. javac
+  rejects a `switch` expression without a case for each constant at both levels. Java 8 doesn't have a `switch`
+  expression. In a Java 8 build, write a mapping that is a property of the constant on the constant, as an abstract
+  method or a constructor argument, which javac requires of each constant. When only one caller needs the mapping,
+  write a `switch` statement with:
+  - a case for each constant
+  - no `default` arm
+  - a throw after the switch
+
+  `NAR107` flags a `default` arm at each level. (J1-P19-java8)
+- Write a sealed type only in a Java 25 build, so the `sealed abstract class` exception of `NAR106` and the `NAR107`
+  check of a `switch` over a sealed type apply only there. (J1-levels)
+- Write a pattern in a `switch` or a record pattern only in a Java 25 build. In a jabel build, write an `instanceof`
+  pattern in an `if` chain. In a Java 8 build, write `instanceof` and a cast. (J1-levels)
+- Write `var`, a text block, and an `instanceof` pattern only in a Java 25 or jabel build. (J1-levels)

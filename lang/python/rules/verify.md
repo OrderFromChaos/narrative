@@ -10,8 +10,8 @@ python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 Pass `verify.py` any path. Every Python file below that path is checked. Run `verify.py` from the
 project root, because the default `--config` is `./pyproject.toml`. `verify.py` rewrites files with
 `checks.py --rewrap`, `ruff check --fix`, and `ruff format`, unless you pass `--no-fix`. For each
-tool that fails, `verify.py` prints that tool's output. `--cache-dir DIR` puts `.narrative_cache`
-in DIR, such as a directory outside a checkout that the agent may not write. A path of `-` is a
+tool that fails, `verify.py` prints that tool's output. Pass `--cache-dir DIR` to put
+`.narrative_cache` in DIR, such as when you may not write in the checkout. A path of `-` is a
 page read from stdin, such as an unsaved draft.
 
 **To check only what changed, pass `--since` with the commit before your edits**, in any repository: `--since HEAD`
@@ -20,30 +20,31 @@ paths, and do not filter the output. In a stacked PR, pass `--since` with the br
 from, such as the branch of PR 2 for PR 3. (R11-since-any)
 
 **In a PR to another project, pass `--since` with the base branch.** Upstream code already breaks
-some of these rules, and a finding on a line the diff does not touch is not the PR's to fix. Only
-the lines that the diff against `merge-base(HEAD, base)` adds or changes are reported, and every
-line of an untracked file. A finding on a `def` or `class` line counts for every line of the
+some rules of this skill, so leave a finding on a line outside the changes of the PR. `verify.py`
+reports only lines added or changed since `merge-base(HEAD, base)`, and each line of an untracked
+file. A finding on a `def` or `class` line counts for every line of the
 definition, and a finding in a comment or docstring counts for every line of the passage. When
 `--since` is given, `verify.py` applies a fix of `ruff check` only when the fix edits a changed
 line, and `ruff format` formats only changed lines. When the project's `pyproject.toml` is not a
 Narrative config, pass `--config` with a copy of `pyproject-snippet.toml` named `pyproject.toml`,
-outside the project. List each finding that was already on the base branch under
+outside the project. When the base version of a changed line or definition has a reported finding
+too, such as a function over the length limit before the PR, list the finding under
 `upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 (R11-since, R11-same-workflow)
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the code
-lines, comment words and docstring words of each changed file against the snapshot of the session, and the net LOC and
-net word count of the change. The snapshot is the files at the first load of a Narrative skill in the session. When the
-run has `--since REF`, a second line has the whole change since merge-base(HEAD, REF), such as the change of a PR. When
-the cleanup started in an earlier session, pass the commit of the start with `--cleanup-base`. Put the net LOC and net
-word count in the report.
-Pass each triage file of step 2 of **Cleaning up comments** with `--triage`. (R15-triage-form)
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the
+number of code lines, comment words, and docstring words of each changed file, against the snapshot of the session, and
+the net LOC and net word count of the change. The snapshot is the files at the first load of a Narrative skill in the
+session. When the run has `--since REF`, `verify.py` prints a second line with the same counts for the change since
+`merge-base(HEAD, REF)`, such as a whole PR. When the cleanup started in an earlier session, pass the commit of the
+start with `--cleanup-base`. Put the net LOC and net word count in the report. Pass with `--triage` each file of `keep`
+and `cut` lines from step 2 of **Cleaning up comments** in `nar:core`. (R15-triage-form)
 
-`verify.py` resolves every tool to an absolute path. It exits 2 when a tool is missing or
-`pyproject.toml` is absent. **Do not replace it with a loop that greps tool output for findings.**
+`verify.py` resolves every tool to an absolute path. **Do not replace `verify.py` with a loop that greps tool output
+for findings.**
 When a missing binary or config produces empty output, such a loop reads the empty output as a pass.
 
-`verify.py` runs these tools, in the order that converges:
+`verify.py` runs these tools in this order, so that a fix by one tool doesn't undo a fix by an earlier tool:
 
 1. `checks.py --rewrap`
 2. `ruff check --fix`
@@ -62,17 +63,19 @@ review**:
 - every sentence with a pronoun
 - every sentence with a free modifier
 - each docstring and member comment, and each function over 20 body lines (`NAR116`)
-- each docstring summary line whose words are all in the name of the function, the parameters or the first line of the
-  body (R15-raises-only)
-- each comment on a class field, each sentence of a comment or docstring at two or more places, and each function
-  body with the shape of another body, with the names, strings and numbers left out: the refactor candidates of step 1
-  of **Cleaning up comments** in `nar:core` (R15-refactor-first)
+- each docstring summary line whose words are all in the name of the function, the parameters, or the first line of
+  the body (R15-raises-only)
+- the refactor candidates of step 1 of **Cleaning up comments** in `nar:core` (R15-refactor-first):
+  - each comment on a class field
+  - each sentence of a comment or docstring in two or more places
+  - each function body that matches another body after `verify.py` removes the names, strings, and numbers
 
 The file and number of entries in each list are on the last line of the output. When `--since` is
 given, the lists cover only changed lines of code and pages. Otherwise each list stops after 1000
 entries, with the command for the next 1000. `verify.py` keeps spaCy results of each comment in
-`.narrative_cache/` in the current directory, so a run after a small change parses only changed
-comments. (R11-lists-on-failure, R11-page-inventory, R11-list-pages, R11-prose-cache)
+`.narrative_cache/`, in the current directory or in the `--cache-dir` directory, so a run after a
+small change parses only changed comments. (R11-lists-on-failure, R11-page-inventory,
+R11-list-pages, R11-prose-cache)
 
 | exit | meaning |
 |---|---|
@@ -80,7 +83,7 @@ comments. (R11-lists-on-failure, R11-page-inventory, R11-list-pages, R11-prose-c
 | 1 | at least one tool had a finding |
 | 2 | toolchain or config is missing, so `verify.py` didn't check a file, or review lists could not be written |
 
-The job of each layer, and the tool defaults that break rules of this skill, are in `tooling.md`. For
+The job of each tool, and the tool defaults that break rules of this skill, are in `tooling.md`. For
 example, `ruff check --fix` collapses blank lines after imports, and the `SIM114` fix merges branches
 and loses type narrowing. Open `tooling.md` before you change config.
 

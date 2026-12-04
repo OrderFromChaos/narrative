@@ -389,8 +389,8 @@ def checkTriage(triage_paths: Sequence[Path]) -> list[str]:
     Returns:
         A problem for each line with a fault, and for each file that can't be read, as `path:line: problem`.
     """
-    # the kinds of Comment kinds, the items of `A body earns its place` of the docstring rules, a Raises: entry, and the
-    # parts of a module docstring that NAR009 requires
+    # the kinds of Comment kinds, the items of `Write a docstring body only for these` of the docstring rules, a Raises:
+    # entry, and the parts of a module docstring that NAR009 requires
     TRIAGE_KINDS = (
         'source',
         'fence',

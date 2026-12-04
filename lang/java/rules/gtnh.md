@@ -1,22 +1,29 @@
 ## GTNH
 
-- **Every user-facing string is a key in the lang file** (`assets/<modid>/lang/en_US.lang`), read
-  through a localization call:
+- **Put each user-facing string in the lang file** (`assets/<modid>/lang/en_US.lang`), and read the string through a
+  localization call:
   - `StatCollector.translateToLocal(key)`
   - `StatCollector.translateToLocalFormatted(key, values)`
   - `ChatComponentTranslation`
   - MUI2 `IKey.lang(key)`
   - a wrapper of the mod around one of these calls, such as `NEIClientUtils.translate`
 
-  A text call takes the text itself, such as `IKey.str`, `new ChatComponentText`, or `drawString`. Don't
-  pass literal user-facing text to a text call. `IKey.str("Machines")`,
-  `new ChatComponentText("Done")`, and `drawString("Done", x, y, color)` break the rule. `NAR113-gtnh` flags
-  literal text in `IKey.str`, `ChatComponentText`, `drawString`, and a tooltip line of
-  `addInformation`. (J1-S15, J1-P04-keys)
+  `NAR113-gtnh` flags literal text in each of these calls:
+  - `IKey.str`
+  - `new ChatComponentText`
+  - `drawString`
+  - `add` of a tooltip line in `addInformation`
 
-- **In user-facing text, never `+`.** Put `%s` placeholders in the lang entry, `%s%s` where two values
-  are joined, and pass the values to the localization call. `NAR112-gtnh` flags a `+` in a text call,
-  in a localization call, and after a localization call. A wrapper is found by the method name:
+  Each of these calls puts its string argument on the screen as written, without a lookup in the lang file.
+  (J1-S15, J1-P04-keys)
+
+- **Don't join user-facing text with `+`.** Put `%s` placeholders in the lang entry, `%s%s` where two values are
+  joined, and pass the values to the localization call. `NAR112-gtnh` flags a `+` in each of these places:
+  - the arguments of `IKey.str`, `new ChatComponentText`, `drawString`, or a chat message call
+  - the arguments of a localization call
+  - after a localization call
+
+  `NAR112-gtnh` checks a method with one of these names as a localization call:
   - `translate*`
   - `localize*`
   - `trans`
@@ -33,41 +40,44 @@
   StatCollector.translateToLocalFormatted("plan.machines", count, tierName)
   ```
 
-- **A computed lang key starts with its literal prefix**: `translate("chat.mode." + mode)`. In the key
-  argument of a localization call, a `+` is allowed when the key starts with a literal that ends in a
-  dot, and a literal of the key doesn't have a space. `translate(name + ".enable")` is a finding, and so is a
-  `+` in a text call. (J1-P04-keys)
+- **Start a computed lang key with a literal prefix**, such as `translate("chat.mode." + mode)`. `NAR112-gtnh` allows
+  a `+` in the key argument of a localization call when the key starts with a literal that ends in a dot, and a
+  literal of the key doesn't have a space. `NAR112-gtnh` flags `translate(name + ".enable")`. (J1-P04-keys)
 
-- **Deterministic order is a property of the field.** Declare `SortedMap`, build a `TreeMap`, and
-  never sort where the map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a
-  plain `Map` with keys that are not `String` as an insertion-ordered `LinkedTreeMap`. A comparator
-  that defines a canonical key is allowed. (J1-S01)
+- **Deterministic order is a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where
+  the map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
+  `String` as an insertion-ordered `LinkedTreeMap`. A `TreeMap` may take a comparator that defines a canonical key.
+  (J1-S01)
 
-- **A draw or render method doesn't write serialized state.** (J1-S02)
+- **Don't write serialized state in a draw or render method.** (J1-S02)
 
-- **No allocation in a per-frame or draw method.** Reuse buffers and primitive containers. In a wrap
-  or measure path, use an identity-keyed cache, `if (source == wrappedFor) return;`, with a dirty flag
-  at the source, so a steady frame doesn't recompute. `NAR114-gtnh` flags `new` and `.stream()` in a
-  `draw*` or `render*` method. (J1-S03)
+- **Don't allocate in a per-frame or draw method.** Reuse buffers and primitive containers. Cache the result of text
+  wrapping or measuring by the identity of the source string, and compute the result again only when a dirty flag on
+  the source is set:
 
-- **Optional instrumentation is called through an interface.** The implementation for "off" is a
-  no-op that doesn't allocate. (J1-S04)
+  ```java
+  if (source == wrappedFor) return;
+  ```
 
-- **A point query is answered without a scan of the whole collection.** First search for an invariant
-  that removes the query, and add an index only if the query is still needed. (J1-S05)
+  `NAR114-gtnh` flags `new` and `.stream()` in a `draw*` or `render*` method. (J1-S03)
 
-- **A simple behaviour plus an invariant**, in place of a clever prioritisation policy. (J1-S06)
+- **Call optional instrumentation through an interface.** When the instrumentation is off, use a no-op
+  implementation that doesn't allocate. (J1-S04)
 
-- **Reuse a type the codebase already has for the same thing**, instead of a new type with the same
-  fields. (J1-S07)
+- **Answer a lookup of one element without a scan of the whole collection.** When you can keep an invariant in the code
+  that makes the lookup unnecessary, keep the invariant. Otherwise add an index. (J1-S05)
 
-- **No hardcoded fix in your mod for a bug in another mod.** Report the bug to that mod. (J1-S08)
+- **Write a simple behaviour plus an invariant, in place of a clever prioritisation policy.** (J1-S06)
 
-- **Keybinds are configurable.** Register them through NEI where NEI has a keybind API. (J1-S09)
+- **For a value that a type of the codebase already models, reuse that type.** (J1-S07)
 
-- **NEI-style lookup and hover only on sprite-like surfaces**, such as item stacks and pins, never
-  on text rows. Players expect it on NEI sprites. (J1-S10)
+- **Don't hardcode a fix in your mod for a bug in another mod.** Name the bug in the report to the user, so the user can
+  report the bug to that mod. (J1-S08)
 
-- **Colours through the colour API of the GUI library**, MUI2 `Color`. Don't use bit arithmetic or
-  hex literals. (J1-S11)
+- **Make each keybind configurable.** Register keybinds through NEI where NEI has a keybind API. (J1-S09)
 
+- **Give NEI lookup and hover only to sprite-like surfaces, such as item stacks and pins, and never to text rows.**
+  Players expect them on NEI sprites. (J1-S10)
+
+- **Make colours with the colour API of the GUI library, such as MUI2 `Color`, and not with bit arithmetic or hex
+  literals.** (J1-S11)

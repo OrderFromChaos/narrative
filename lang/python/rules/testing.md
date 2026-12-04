@@ -5,18 +5,22 @@
   A test double is a last resort for something you cannot run. Flag each one as a known
   gap. When the transport is fake, tests pass while production fails. (R2-02, Q16)
 
-- **Property-based tests (hypothesis) wherever there is an invariant**: round-trips, ordering,
-  conservation, numeric range. A very slow
-  stateful property test may be opt-in rather than run in CI. (R2-12)
+- **Write a hypothesis property test for each invariant**, such as:
+  - a round trip
+  - an ordering
+  - a conserved total
+  - a numeric range
 
-- **Test functions are `testSomethingDescriptive`**, in camelCase with a `test` prefix. The
-  conventional `test_parse_header_roundtrips` fails the `mixedCase` gate this style mandates. The
-  camelCase spelling passes pylint, *and* the pytest default `python_functions = test*` still
-  collects the test function.
+  A very slow stateful property test, such as one over real I/O, may be opt-in for developers and stay out of CI.
+  (R2-12)
 
-- Tests are in a separate module. Don't put a test in the program file. A `from hypothesis import given` at
-  module scope makes the program raise `ModuleNotFoundError` before the program reaches `main()` on
-  any machine without the test library.
+- **Name a test function in `mixedCase` with a `test` prefix**, such as `testHeaderRoundTrips`. pylint's naming
+  check, with the `mixedCase` setting of the skill, flags `test_parse_header_roundtrips`. pylint accepts
+  `testHeaderRoundTrips`, and pytest collects the function under the default setting `python_functions = test*` of
+  pytest.
+
+- **Put tests in a module apart from the program file.** An import used only by tests, such as
+  `from hypothesis import given`, raises `ModuleNotFoundError` at module scope on a machine without the library.
 
   Where a single file is required, put tests behind `### tests` before the
   `### vocabulary` divider and import hypothesis lazily.

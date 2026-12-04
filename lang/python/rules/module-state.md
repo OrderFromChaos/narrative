@@ -1,19 +1,20 @@
 ## Module state
 
-- **`global` marks a side effect.** Declare `global` when a function *mutates* module
-  state. A read is exempt. (R2b-G1)
+- Declare `global` when a function mutates module state. A read is exempt. (R2b-G1)
 
-- Python already forces `global` to rebind. Python does not police in-place mutation, and these mutations
-  pass the linters:
+- Ruff and pylint don't flag these mutations of module state, and `NAR001` does:
   - `CONFIG.clear()`
   - `CONFIG['k'] = v`
   - `CONFIG.attr = v`
 
-  `NAR001` flags these mutations.
+- `NAR001` also flags a call to a method of a module name when the method name matches one of two
+  lists of `checks.py` (V-03):
+  - `MUTATING_METHODS`, the mutating methods of a list, a dict, and a set, such as `append`,
+    `update`, and `clear`
+  - `MUTATING_PREFIXES`, such as `set`, `add`, `register`, and `close`, alone or before a capital
+    letter: `addHandler` matches, and `address` doesn't
 
-- `NAR001` also counts a call to a method whose name starts with a configuration verb, such as
-  `set`, `add`, `register`, or `close`. So a function that calls `LOG.addHandler(...)` declares
-  `global LOG` even though the function never rebinds `LOG`. (V-03)
+  Declare `global LOG` in a function that calls `LOG.addHandler(...)`, even when the function
+  doesn't rebind `LOG`.
 
-- Every attribute declared in `__init__`. `hasattr(self, ...)` is a red flag. (Q04)
-
+- Declare each attribute in `__init__`, and don't test an attribute with `hasattr(self, ...)`. (Q04)

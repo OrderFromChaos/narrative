@@ -1,10 +1,9 @@
 ## Logging
 
-- **One stable event name plus parameters, never a sentence built with `+`.** The message is a
-  queryable key: `LOG.warn("merge.rejected rejected={} total={}", rejected, total)`. No `+` and no
-  `String.format` in a log call. They also build the string when the level is off. `NAR111` flags
-  them. (J1-P28, Q08)
+- **Write a log message as a constant event name with `{}` parameters.** In
+  `LOG.warn("merge.rejected rejected={} total={}", rejected, total)`, the event name is `merge.rejected`. Search the
+  log for the event name to get each such event. `+` and `String.format` build the message even when the log level of
+  the call is disabled. `NAR111` flags a log call with `+` or `String.format` in the message. (J1-P28, Q08)
 
-- **One logger per mod**, `LogManager.getLogger(MODID)`. This is the GTNH convention, and the mod name
-  is then on each `latest.log` line. The log format comes from Minecraft. (J1-P29)
-
+- **Get the logger of the mod once, with `LogManager.getLogger(MODID)`.** In GTNH, the logger name is the `MODID` of
+  the mod, and Minecraft prints the logger name on each `latest.log` line. (J1-P29)

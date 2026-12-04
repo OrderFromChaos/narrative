@@ -5,12 +5,10 @@ from the neighbouring column. When the column on the left has the breakdowns, `C
 breakdown` → `Cause`. Put a method detail in a footnote, such as the 5 minutes of grace after the
 timetable time before a bus counts as late.
 
-**Align the header of a numeric column with the numbers.** (R13-header-align) Right-align both, and
-left-align a text column and the text column's header.
+**Align each column header with the column's values.** (R13-header-align) Right-align a numeric
+column with the column's header, and left-align a text column with the column's header.
 
 **Group the rows of a table by kind of value, and sort the rows of each group by value.**
 (R14-row-order) Put groups of numbers first, and rows without a number last. A table of fares has
 fares in pounds from low to high, then fares in tokens from low to high, then `free`, then `not
 sold`.
-
-

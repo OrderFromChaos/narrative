@@ -5,22 +5,22 @@ for the rule.
 
 ### Library facts
 
-Check a fact about the Python standard library against the source or the Python documentation.
-(R11-rewrite-from-code)
+Check a fact about a library, in the standard library or a dependency, against the code or the documentation
+of the library. (R11-rewrite-from-code)
 
 ### Source facts
 
-A fact about a value from outside the code goes above the code for the value (J1-F12):
+Write a fact about a value from outside the code above the code that reads the value (J1-F12):
 
 ```python
-# databases written before 2025/04/03 lack the account_id column
+# databases written before 2025-04-03 lack the account_id column
 account_id = row['account_id'] if 'account_id' in row.keys() else None
 ```
 
 ### Decoding aids
 
 - `SIZE_PATTERN = re.compile(...)  # number, then an optional binary unit suffix`
-- `# fsum() adds floats without the rounding error of sum()`
+- `HEADER = struct.Struct('<HI')  # a little-endian 2-byte count, then a 4-byte offset`
 - a regex, with a string the regex matches and one the regex rejects:
   ```python
   # matches:
@@ -35,7 +35,8 @@ account_id = row['account_id'] if 'account_id' in row.keys() else None
 
 ### Fence
 
-- `# bool subclasses Python int. Reject it too` → `# isinstance(value, int) accepts True and False`
+- `# joinpath() drops the base before an absolute part. Strip the leading slash too` →
+  `# joinpath() alone drops the base before an absolute part such as '/etc'`
 - `# isdigit() admits non-ASCII digits such as '²'. Check isascii() too` →
   `# isdigit() alone admits non-ASCII digits such as '²'`
 - the `X would` form in full:
@@ -59,22 +60,23 @@ while len(page := fetchPage(cursor)) == PAGE_SIZE:
 ### Placement
 
 A comment on an argument goes above the call that passes the argument, such as above
-`pendulum.parse(raw_at, tz=None)`. Don't put the comment below the `try` block. (R10-argument-placement)
+`pendulum.parse(raw_at, tz=None)`. (R10-argument-placement)
 
 ### FIXME
 
-In reachable code a `FIXME:` blocks the merge (`NAR010`). In a function that isn't called, the `FIXME:`
-is a warning to whoever wires that function in. Every function of a module without a `main` or a `__main__`
-block counts as reachable. (R8-D02)
+`verify.py` reports a `FIXME:` as `NAR010` when `main()` or code at module level calls the function that has the
+`FIXME:`, directly or through other functions. Fix each `NAR010` before the merge. In a function without a caller, a
+`FIXME:` is a note for a developer who adds a call to the function. In a module without a `main()` function or an
+`if __name__ == '__main__':` block, `verify.py` treats each function as called. (R8-D02)
 
 ### noqa
 
-The exceptions to **Never add a `noqa` yourself** are the `# ruff: noqa: TID251` lines prescribed
-in **Data at boundaries**. (R11-findings)
+The exceptions to **Never add a `noqa` yourself** of `nar:core` (R11-findings) are the `# ruff: noqa: TID251` lines
+of R8-D10 and R7-D04 in **Data at boundaries**.
 
 ### Pages
 
-`verify.py` runs `agentverbs.py` as the last check. Name each page to `verify.py`:
+Pass the path of each page to `verify.py`:
 
 ```bash
 python3 "${CLAUDE_SKILL_DIR}/verify.py" README.md docs/report.html

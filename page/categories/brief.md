@@ -1,41 +1,45 @@
-# Narrative: findings briefs
+# Narrative: findings pages
 
-A brief is a findings page on an investigation in progress, such as a root-cause analysis, shared
-with the people who work on the problem and kept current. Examples are `Route 12 Delays`, `Depot
-Logs` and `Collapsed Sourdough`.
+A findings page is a page on an investigation in progress, such as a root-cause analysis, for the
+people who work on the problem. Examples are `Route 12 Delays`, `Oven Temperature Drift`, and
+`Collapsed Sourdough`.
 
-**Keep the page current.** (R13-brief-current) Update the page in the same session as data arrives.
-Delete superseded text, finished plans, stale counts and answered questions when you add new text.
+**Keep the page current.** (R13-brief-current) Update the page when new data arrives, before you end
+the turn. When you add new text, delete:
+- superseded text, such as stale counts
+- finished plans
+- answered questions
 
-**Give each claim a status, and change the status with the data.** (R13-brief-status) Use confirmed,
-strong evidence or hypothesis. Raise or lower a status as data arrives. Don't leave `inferred` or
-`working assumption` on a fact confirmed by data in hand. Before you label a claim, check the data
-already collected, such as exports, logs and photos.
+**Give each claim a status, and change the status with the data.** (R13-brief-status) Give each
+claim one of the statuses `confirmed`, `strong evidence`, or `hypothesis`. Before you give a claim a
+status, check the data already collected, such as exports, logs, and photos.
 
-**Describe data sources before the data.** (R13-brief-sources) Give each source in a line, with how
-far to trust the source. A timetable from another city's bus operator is a plausible guess, and
-isn't a fact.
+**Describe data sources before the data.** (R13-brief-sources) Put each source on a separate line,
+and give the source a status (R13-brief-status). A timetable from another city's bus operator has
+the status `hypothesis`.
 
-**Open with the title and an executive summary** (**Structure** in `nar:page`), and leave out a
-digest of the sections. (R13-brief-summary)
+**Open with the title and an executive summary**, as under **Structure** in `nar:page`.
+(R13-brief-summary)
 
-**State a fact on one page, and link to that page from other pages.** (R13-brief-one-page) GPS
-charts, route maps and fault codes are on the depot logs page. The brief has the conclusions and
-links to the depot logs page.
+**State a fact on one page, and link to that page from other pages.** (R13-brief-one-page) For
+example, a page on route 12 delays has the conclusions, and links to a depot logs page with the GPS
+charts, route maps, and fault codes.
 
 **List the next investigation steps, and record what the user ruled out.** (R13-brief-next) Leave a
-ruled-out question closed. `Monday delays persist after a driver change` ends that line of inquiry.
+ruled-out question closed. For example, after the result `Monday delays persist after a driver
+change`, list the driver as a ruled-out cause.
 
 **Put the runs of an investigation in one test-plan table.** (R13-test-plan) Give the table a row
 for each planned or finished run, and a column for each condition the runs vary. Write yes or no in
-each condition cell, and give each of the two values a colour. Add a Done column and a Result
-column. Give each run a fixed name that is unique on the page, such as `Bake 2`, never `This bake`.
-When a condition of a new run doesn't have a column, add the column, or split a column with two
-conditions, such as `Flour and proof` into `Flour` and `Proof`.
+each condition cell, and give each of the two values a colour, such as green for yes and grey for
+no. Add a Done column with the date of each finished run, and a Result column. Give each run a fixed
+name that is unique on the page, such as `Bake 2`. When a condition of a new run doesn't have a
+column, add the column, or split a column with two conditions, such as `New flour and long proof`
+into `New flour` and `Long proof`.
 
-| Run | New flour | Long proof | Warm room | Steam | Fan oven | Done | Result |
-|---|---|---|---|---|---|---|---|
-| Bake 1, old flour, short proof | no | no | yes | no | no | 05-16 | loaf 2 cm lower |
-| Bake 2, new flour, short proof | yes | no | yes | no | no | not yet | |
-| Steam test | yes | yes | yes | yes | no | not yet | |
+| Run | New flour | Long proof | Steam | Done | Result |
+|---|---|---|---|---|---|
+| Bake 1 | no | no | no | 05-16 | loaf collapsed to 6 cm |
+| Bake 2 | yes | no | no | not yet | |
+| Steam test | yes | yes | yes | not yet | |
 

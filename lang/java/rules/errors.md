@@ -1,8 +1,8 @@
 ## Errors
 
-- **Checked for boundary and I/O failures, unchecked for everything else.** A parse error of a file,
-  a packet or NBT `extends Exception`, so a call site without a `try` or a `throws` clause doesn't
-  compile. A broken invariant `extends RuntimeException`. (J1-F2, Q20)
+- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** The
+  exception class for a parse error of a file, a packet, or NBT extends `Exception`, so a call site without a `try` or a
+  `throws` clause doesn't compile. The exception class for a broken invariant extends `RuntimeException`. (J1-F2, Q20)
 
   A checked exception cannot leave a lambda for a JDK functional interface, or an override of a
   Minecraft or Forge method. Catch it there:
@@ -14,6 +14,7 @@
       try {
           plan = parsePlan(compound.getString("plan"));
       } catch (PlanException exception) {
+          LOG.warn("plan.unreadable x={} y={} z={}", xCoord, yCoord, zCoord, exception);
           plan = null;
       }
   }
@@ -23,24 +24,31 @@
   restored" and drops the tile entity. A `@Mod.EventHandler` or `@SubscribeEvent` method is not an
   override, so a `throws` clause on the method compiles.
 
-- **The name of an exception class ends in `Exception`:** `PlanError` or `PlanFailure` →
-  `PlanException`. Never `Error`, because a `java.lang.Error` subclass means the JVM is unusable.
-  `NAR109` enforces both. (J1-P23)
+- **End the name of an exception class with `Exception`:** `PlanError` or `PlanFailure` → `PlanException`. Don't
+  extend `Error`. The JDK reserves `Error` for a serious problem, such as `OutOfMemoryError`. `NAR109` flags an
+  exception class whose name doesn't end in `Exception`, and a class that extends `Error`. (J1-P23)
 
-- **Handle each failure mode narrowly and separately.** No `catch (Exception)`,
-  `catch (RuntimeException)`, `catch (NullPointerException)`, `catch (Throwable)`, or `catch (Error)`.
-  `NAR142` flags them. There are two exceptions. One is `catch (NoClassDefFoundError)` at the
-  optional-mod boundary, described in `architecture.md`. The other is `catch (RuntimeException)` in
-  a degrade-and-report loop over code from another mod, whose exceptions you cannot list. Write the
-  reason in a comment in the catch block, and ask the user whether to keep the finding (the rule
-  is under **noqa**):
+- **Catch only the exception types that the code handles, each by name.** Don't catch these types:
+  - `Exception`
+  - `RuntimeException`
+  - `NullPointerException`
+  - `Throwable`
+  - `Error`
+
+  `NAR142` flags each of these catches. Two broad catches are allowed:
+  - `catch (NoClassDefFoundError)` at the boundary to an optional mod, described in `architecture.md`
+  - `catch (RuntimeException)` in a loop that checks each item, records a failure, and goes on to the next item, over
+    code from another mod whose exceptions you can't list
+
+  In the second case, write the reason in a comment in the catch block, and ask the user whether to keep the `NAR142`
+  finding, by the steps under **noqa** in **Comments in Java**:
 
   ```java
   for (MTEMultiBlockBase machine : machines) {
       try {
           checkConformance(machine);
       } catch (RuntimeException exception) {
-          // GT machines throw undeclared unchecked exceptions. Record the failure and check the next machine
+          // GT machines throw undeclared unchecked exceptions
           failures.add(machine.getLocalName() + ": " + exception);
       }
   }
@@ -48,33 +56,29 @@
 
   (J1-P24, Q19, J1-F04, J1-no-noqa)
 
-- **Related means the handling is the same.** A shared base class doesn't make two failures related. Where two failures
-  produce one outcome, one multi-catch `catch (A | B exception)` is correct. But check the premise
-  first. A timeout and an unreachable host are different facts and deserve different words.
-  (R8-D24-resolved)
+- **Catch two exception types in one multi-catch, `catch (A | B exception)`, when you handle the two failures the same
+  way.** A shared base class doesn't make the handling the same. Before you merge two catches, check whether the
+  handling should differ: a timeout and an unreachable host are different facts, so give them separate catches, each
+  with a separate log message. (R8-D24-resolved)
 
-- `throw new XException(message, cause)`, **and** log it. Both. `NAR144` flags a rethrow that drops
-  the cause. (Q21)
+- **Pass the cause to a new exception, and log what failed once, where the exception is thrown:**
+  `throw new XException(message, cause)`. `NAR144` flags a rethrow that drops the cause. Route several throw sites
+  through a `reject*()` helper that logs and returns the exception. (Q21, Q23, R4-02)
 
-- **An error message for malformed input includes the expected form.** `bad count 'twelve' in
-  plan.txt (expected a whole number such as 12)`. (R10-expected-form)
+- **Put the expected form in an error message for malformed input:** `bad count 'twelve' in plan.txt (expected a
+  whole number such as 12)`. (R10-expected-form)
 
-- **Log the generic fact once at the raise site, however you factor that.** Route several raise
-  sites through a `reject*()` helper that logs and returns the exception. (Q23, R4-02)
+- **Where code catches a failure, log what the failure means there.** (R4-02)
 
-- **Where a failure is handled, log what the failure meant there. In a degrade-and-report loop, log
-  the aggregate.** Log the item at DEBUG and the tally at WARN. (R4-02)
+- **Choose the log level by what an operator can act on.** A pack maker can't act on recipe 4,812, and can act on
+  "4,812 of 10,000 recipes rejected". (R4-02)
 
-- **Level follows from what an operator can act on.** A pack maker cannot act on recipe 4,812. A
-  pack maker can act on "4,812 of 10,000 recipes rejected". (R4-02)
+- **Check a precondition before a call in place of catching an exception from the call.** You know the invariants of
+  your code, and you can't list each exception that an implementation can throw. (Q22)
 
-- LBYL over EAFP. You know your invariants, you do not know every exception an implementation can
-  throw. (Q22)
+- **Degrade and report.** Process each item, and catch the exception of a bad item in the loop, so the game doesn't
+  crash. Log each failed item at DEBUG, and the count of failures at WARN. (J1-P25, Q24, R4-02)
 
-- **Degrade and report.** Process every item, then log the tally at WARN. The exception from a bad
-  item is caught in the loop, so the game does not crash. (J1-P25, Q24)
-
-- **The config gate is the exception.** A hand-written config gate rejects the first bad entry,
-  because with a half-valid config, what to do is unknown. Where an out-of-range value is reset and
-  logged by the GTNHLib or Forge config loader, keep that. (J1-P26, R8-D25-resolved)
-
+- **Reject a hand-written config at the first bad entry**, in place of **Degrade and report**. When a config is only
+  partly valid, the correct behaviour of the mod is unknown. Leave the reset and the log line of the GTNHLib or Forge
+  config loader for an out-of-range value as they are. (J1-P26, R8-D25-resolved)

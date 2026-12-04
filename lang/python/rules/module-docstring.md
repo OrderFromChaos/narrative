@@ -5,19 +5,19 @@ docstring first, before `main()`, so the docstring is about what the program is 
 is in the code.
 (R5-02, NAR009)
 
-**Write for a professional developer who has the file open.** That reader knows the language and
-vocabulary of the trade, so `API`, `idempotent` and `tuple` are the right words and a plain-English
-circumlocution around them is worse. One idea per sentence. **One word for one thing, and the word
-is the identifier the code uses.** When a docstring has `unassigned` and the code has
-`unattributed`, a reader greps for something that is not there. (R9-09)
+Use the term of the field, such as `API`, `idempotent`, or `tuple`, in place of a longer description of the term.
+Write one idea in each sentence. **Use one word for each thing. When the code has an identifier for the thing, use
+the identifier.** When a docstring has `unassigned` and the code has `unattributed`, a grep for `unassigned`
+returns only the docstring. (R9-09)
 
-Prose rules for comments and docstrings are in **Comments**.
+**Comments** in `nar:core` has the prose rules for comments and docstrings.
 
 ```python
-"""Load a CSV file into a SQLite table.
+"""Load a CSV file into a new SQLite table.
 
-Each column is typed from its values as INTEGER, REAL or TEXT. A row that does not fit the
-inferred types is skipped and reported. The program leaves an existing table unchanged.
+load_csv.py picks INTEGER, REAL, or TEXT for each column from the column's values, skips a row with a
+value of another type, and lists the skipped rows on stderr. When the table exists, load_csv.py exits
+with code 2 and doesn't write to the database.
 
 Usage:
     $ python3 load_csv.py readings.csv readings.db measurements
@@ -26,7 +26,7 @@ Usage:
 Exit codes:
     0  every row loaded
     1  one or more rows skipped
-    2  the file, database or arguments were unusable
+    2  unreadable file, unwritable database, existing table, or invalid arguments
 """
 ```
 
@@ -39,4 +39,3 @@ Required:
 
 `NAR009` enforces the docstring. For a module with a `__main__` block, `NAR009` also enforces the
 example.
-

@@ -1,11 +1,14 @@
 ## File layout
 
 ```python
-from __future__ import annotations   # types-last needs this import
+from __future__ import annotations   # an annotation can then name a class defined lower in the file
 
-import struct                        # plain imports, alphabetised
+import logging                       # plain imports, alphabetised
+import struct
 import sys
-from pathlib import Path             # then `from` imports, alphabetised
+from dataclasses import dataclass    # then `from` imports, alphabetised
+from enum import Enum
+from pathlib import Path
 from typing import NewType
                                      # TWO blank lines
                                      
@@ -42,47 +45,45 @@ class ScanHeader: ...
   refactor that changes most of the functions of a file. In another change, put a new function below a function that
   calls the new function, and don't move a function only to change the order. (R2-10, R15-order-scope)
 
-- **Code at module level runs at import, so the code calls or subclasses only a name defined above the code.** Check
-  for a constant whose value is an Enum member or a class. An annotation is safe, because the future import makes the
-  annotation lazy. (R3a-03)
+- **Code at module level runs at import, so call or subclass only a name defined above the call.** An annotation is
+  safe, because the future import makes the annotation lazy. (R3a-03)
 
-- **A constant whose value is an Enum member is legal in `### vocabulary` right after the Enum**, and nowhere else at
-  module level. Don't contort the code around the rule. (R4-03)
+- **Define a constant whose value is an Enum member or a class right after the Enum or the class in
+  `### vocabulary`**, and nowhere else at module level. (R4-03)
 
 - Order constants by concern. Constants a dev would look for at the same moment go together. All
   `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
   correlates, and concern decides. No blank lines inside the block. (R3a-16, R3a-15)
 
-- 120 columns. Absolute imports only. Single quotes, and double quotes for docstrings and multiline strings.
+- Keep each line within 120 columns. Use absolute imports only. Use single quotes, and double quotes for docstrings and
+  multiline strings.
 
-- Separate logically self-contained blocks inside a function with **one blank line**. That is its
-  only meaning here. Short guards written as a group stay grouped, and two adjacent two-line
-  `if ...: raise` checks belong together. No blank line after a docstring. (R3a-01)
+- Separate self-contained groups of statements inside a function with **one blank line**. Put
+  adjacent short guards in one group of statements, such as two adjacent two-line `if ...: raise`
+  checks. Don't put a blank line after a docstring. (R3a-01)
 
   **`verify.py` doesn't check blank lines.**
   Place a blank line by these five rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
   - **don't put a blank line in a body of 8 lines or under**
-  - blanks **recur into nested blocks**, and one loop body can take four
-  - **a multi-line statement and the statement that consumes the result are
-    one step**, so `executemany` then `commit`, and a constructor then the `return` of the
+  - apply these rules inside each nested body too, so a loop body can have four blank lines
+  - **a multi-line statement and the statement that uses the result go in one group of
+    statements**, so `executemany` then `commit`, and a constructor then the `return` of the
     constructor's result, stay adjacent
-  - a blank precedes a `return` when the phase before the `return` is unrelated, and not when the
-    returned value was just built
-  - **length is not the trigger**, in either direction. A long statement doesn't get a blank line
-    after the statement, and a short group of statements still gets a blank line before the next group
+  - put a blank line before a `return` when the statements above the `return` don't build the
+    returned value
+  - **above 8 lines, ignore the length of a statement**: don't put a blank line after a long
+    statement, and put a blank line between two short groups of statements
 
 - If a guard grows to three lines because it logs before raising, move the log call into a
-  `reject*()` helper that logs and returns the exception. The guards are two lines again and group,
-  and the raise-site rule still applies. (R4-05)
+  `reject*()` helper that logs and returns the exception. Each guard is then two lines, and the
+  guards form one group of statements. (R4-05, Q23)
 
-- A `def` with >3 **positional** arguments puts each on a separate line with a trailing comma, even
-  under 120 columns. **Calls are exempt.** A signature is read once and a call site is read
-  everywhere, so the same rule applied to calls costs lines without buying clarity. (R2b-B1)
+- In a `def` with more than 3 **positional** parameters, put each parameter on a separate line, with
+  a trailing comma, even under 120 columns. **Calls are exempt.** (R2b-B1)
 
 - **Keyword-only parameters do not count**, so a function may take any number of them. That is also
   the escape hatch at exactly four. Put `*` before the optional ones and they stop counting, and they read as optional in the signature anyway. (R5-06)
 
-- Write a long string as implicit concatenation in parens. Never `"""` for data, because its whitespace
-  becomes part of the value. (Q03)
-
+- Write a long string as implicit concatenation in parens. Don't write data as a `"""` string,
+  because the indentation of the string's lines becomes part of the value. (Q03)

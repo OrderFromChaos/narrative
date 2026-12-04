@@ -117,7 +117,7 @@ mandatory. Do not dissolve the shared type into primitives. **When a callee take
 caller has to destructure the shared type.**
 
 **Call a first-party module by name.** `from collector import store`, then `store.insertReading`.
-(`R7-B06`) `R3a-08` applies here too. Import the class, and keep the verb qualified.
+(`R7-B06`) `R3a-08` applies here too. Import a class by name, and call a function through its module.
 
 **The qualifier is not part of the function name.** `store.insertReading` reads well because
 `insertReading` reads well without the prefix. Behind a module qualifier, a shorter and vaguer function

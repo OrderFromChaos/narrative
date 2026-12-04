@@ -7,26 +7,30 @@ These rules cover a change in a code repository. A change can touch:
 
 `nar:python` and `nar:gtnh` load this skill, and this skill loads `nar:core`. For a change in a
 language without a Narrative skill, such as C, C++, JavaScript, or Verilog, load this skill
-directly. A page outside a repository, such as a findings page or a proposal, follows `nar:page` in
+directly. For a page outside a repository, such as a findings page or a proposal, load `nar:page` in
 place of this skill.
 
 ## Scope of a change
 
-**Fit a change in one PR, and give the PR one intent.** (R15-scope-intent) Judge each code change by the intent of
-the PR. The size of the change isn't the test. A PR that reworks the billing clock gets the `BillingClock` class. A PR
-that fixes one late-fee bug in the same code doesn't. When the codebase is large, run `verify.py` with `--since`, as
-under **Verify** in `nar:<language>`, so the checks and the lists cover only the lines you changed. For a language
-without a Narrative skill, run the `verify.py` of `nar:core`.
+**Give a change one intent.** (R15-scope-intent) When the change goes in a PR, give the PR that intent alone. Judge each
+code change by the intent of the change. In a PR that reworks the billing clock, move the clock code into a new
+`BillingClock` class. In a PR that fixes one late-fee bug in the same code, leave the clock code in place. In a
+repository with commits, run `verify.py` with `--since`, as under **Verify** in `nar:<language>`, so the checks and the
+review lists cover only the lines you changed. For a language without a Narrative skill, run the `verify.py` of
+`nar:core`.
 
-**Take the kind of codebase from the first signal on this list:** (R15-codebase-kind)
-1. the user's words, such as `the codebase is AI-written`
-2. `codebase = "generated"` or `codebase = "human"` under `[tool.narrative]` in the project's `pyproject.toml`
-3. a PR to another project, which is a human codebase
+**Take the kind of codebase from the first of these signals that the task has:** (R15-codebase-kind)
+1. the user's words, such as `the code is AI-generated`
+2. `codebase = "generated"` or `codebase = "human"` under `[tool.narrative]` in the `pyproject.toml` of a Python project
+3. a PR to another project, whose codebase you take as human
 4. one question to the user
 
-In a generated codebase, make each code change that a reviewer would ask for, in the scope the user asked for. In a
-human codebase, keep to the intent of the PR, and list in the report each code change that you left out.
+In a generated codebase, make each code change that a reviewer would ask for, such as a change that
+makes a comment unneeded or a cut of dead code (R15-dead-code), inside the scope of the user's
+request. In a human codebase, keep to the intent of the change, and list in the report each code
+change that you left out.
 
-When you rewrite part of a page, the rules cover the section you changed. (R10-published-prose, R13-repo-scope) If the
-rest of the page is clearly written by an LLM, suggest cleaning the rest, and do not change the rest unasked. A page
-that a person wrote and you did not change is left as written, unless the user asks for the page to be checked.
+When you rewrite part of a page, the rules of this skill and of `nar:core` cover the section you
+changed. (R10-published-prose, R13-repo-scope) When the other sections are clearly written by an
+LLM, suggest a cleanup of those sections in the report, and leave them unchanged. Check the other
+sections of a page that a person wrote only when the user asks.

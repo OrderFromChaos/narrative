@@ -1,9 +1,14 @@
 ## Structure
 
-**In a cleanup, label each section `keep`, `move` or `cut` before you change a sentence.** (R14-triage) Give each
-`keep` the reader's action, each `move` the other reader and the page, and each `cut` the reason. `The reader might
-want to know` isn't an action. Put the labels and the share of the page that you cut or moved in the report. A table
-of driver shifts on the depot manager's page about late buses is a `move` to the rota planner's page.
+**In a cleanup, label each section `keep`, `move`, or `cut` before you change a sentence.** (R14-triage) For each
+label, write:
+- `keep`: the reader's action for the section (R13-section-use)
+- `move`: the reader and the page that get the section
+- `cut`: the reason for the cut
+
+An action is a step that the reader takes, such as a change of the rota. Put the labels and the share of the page that
+you cut or moved in the reply to the user. A table of driver shifts on the depot manager's page about late buses is a
+`move` to the rota planner's page.
 
 **Name the reader's use of each section.** (R13-section-use) Do the same for each paragraph, table,
 chart and table row in the section, and delete what the reader can't use, even when the data is
@@ -12,13 +17,15 @@ reader skips a paragraph without content, and on a page of such paragraphs, the 
 with content too.
 
 **Order the sections by the reader's priorities.** (R13-order) Put first the sections the reader
-acts on. For a finance director, the budget goes right after the steps. Mark the start of technical
-detail with a divider.
+acts on. When the page is for a finance director who approves a purchase, put the budget section
+right after the section of steps for the approval. Mark the start of technical detail with a
+divider.
 
-**Put each note on method or provenance in a footnote.** (R13-order, R13-footnotes) This covers file
-names, the time zone, and the method, sampling and source of each reading. Put such a note in the
-footnotes at the end of the page. Never put the note at the top, or in small print under a table or
-a chart.
+**Put each note on method or provenance in a footnote at the end of the page.** (R13-order,
+R13-footnotes) A note on method or provenance is one of:
+- a file name
+- the time zone
+- the method, sampling, or source of a reading
 
 **Put numbers in a table or a chart, and keep ranges out of paragraphs.** (R13-tables) A new result
 on a question already on the page goes into the table for that question. Write one conclusion for
@@ -34,19 +41,32 @@ labels on the chart.
 
 **Use bullets for a run of separate statements.** (R13-bullets) Give each glossary entry a line.
 
-**State a fact once, then refer back to the fact.** (R13-once) Before you publish, delete repeated
-sections, a subhead with the words of the heading above the subhead (`Now: rented vans` over `vans
-on a rental contract`), and instructions with the content of the section headings.
+**State a fact once, then refer back to the fact.** (R13-once) Cut these parts:
+- a repeated section
+- a subhead with the words of the heading above the subhead, such as `Rented vans` under `Vans on a
+  rental contract`
+- a sentence with a list of the section headings, such as `This page covers costs, routes, and
+  staffing`
 
-**A summary is an executive summary, and is shorter than a copy of the page.** (R13-summary) In a
-section such as `In short` or `Summary`, give the conclusion, the status of the conclusion, and the
-decision or next step, in about three lines or bullets. Leave out the data recap, the list of
-findings, and each number other than the number behind the conclusion. After the summary alone, a
-reader knows the next action. Evidence stays in the sections. Five paragraphs of `In short` on a
-three-page brief is a digest.
+You may repeat the conclusion of a section in the summary (R13-summary).
 
-**Sort unanswered questions into solved and unsolved.** (R13-questions)
+**Write the summary as an executive summary.** (R13-summary) In a section such as `In short` or
+`Summary`, give:
+- the conclusion
+- the status of the conclusion
+- the decision or next step
 
-**Give times in the time zone of the readers, with the zone labelled once.** (R13-time-zone) Convert
-UTC log times before they reach the page.
+Write each of the three as one short line or bullet. Leave out:
+- the data recap
+- the list of findings
+- each number other than the number behind the conclusion
 
+After the summary alone, a reader knows the next action. Keep evidence in the sections. Cut five
+paragraphs of `In short` on a three-page brief to the conclusion, the status of the conclusion, and
+the next step.
+
+**List answered questions and open questions in two separate groups.** (R13-questions)
+
+**Give times in the time zone of the readers.** (R13-time-zone) Label the zone once, in a footnote
+(R13-footnotes). Convert each time from another zone, such as a UTC time from a log, before you
+write the time on the page.

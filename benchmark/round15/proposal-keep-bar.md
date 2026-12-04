@@ -26,7 +26,7 @@ comments** in `core/rules/writing-a-comment.md` becomes:
 > Keep a fact only when you can't state the fact in code, and the fact passes a kind of **Comment kinds**. A true fact
 > can still go.
 
-**`Raises:` on each function that raises** (`R15-raises-always`, reversed by the user after the run `keep-bar`). You decided on 2026-11-30 that a function that raises
+**`Raises:` on each function that raises** (`R15-raises-always`). You decided on 2026-11-30 that a function that raises
 always has a `Raises:` section, because the exception is part of the contract for each caller. The `Raises:` item of
 `lang/python/rules/docstring-rules.md` becomes:
 

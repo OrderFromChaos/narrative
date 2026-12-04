@@ -1,11 +1,11 @@
 ### Docstring rules
 
-A docstring has a summary line, unless the docstring is only a `Raises:` section. **A body usually doesn't earn its
-place.** (R9-09, R15-raises-only) Cut a summary line whose words are all in the name of the function, the parameters
-or the first line of the body: `Read the rate table.` above `return self._loadJson(RATE_TABLE_PATH)` goes.
+Write a summary line when the summary line has a fact that isn't in the name of the function, the parameters, or the
+first line of the body. Cut a summary line without such a fact, such as `Load the font.` above
+`return loadFont(FONT_PATH)`, and don't write another summary line in place of the cut line. (R15-raises-only)
 
-A docstring of a `Raises:` section alone has the opening `"""` on a separate line. Then `ruff format` leaves the indent
-of each entry as written:
+Put the opening `"""` of a docstring with only a `Raises:` section on a separate line, so that the indent of each
+entry stays as written after `ruff format`:
 
 ```python
 def readRateTable(self) -> RateTable:
@@ -17,67 +17,65 @@ def readRateTable(self) -> RateTable:
 
 **Cut a sentence when any of these is true:**
 
-- **It is visible in the file.** `frozen=True` is on the line above. `| None` is in the signature.
-  A reader who has the file open does not need either restated.
-- **Its negation would be a bug, an absurdity, or an implementation that a developer wouldn't
-  ship.** Negate the sentence, and check whether the negation is a bug, an absurdity, or code that a
-  developer wouldn't ship. `the field is never set to a value missing from the file` negates to a
-  bug. `An empty line doesn't have a value` negates to an absurdity. `Other files are skipped, so
-  the quota file can share the directory` negates to a scanner that dies on a stray file. A
-  developer wouldn't ship that scanner. All three are free sentences and all three go. **Assume the
-  reader expects competent code, and document only the departures.**
-- **It is a language feature, explained.** `Such a field can be None` repeats what optional means.
-- **It goes stale and the tools don't check it**, unless it is a sample you accept that cost for.
+- **The code has the same fact.** Cut `The record can't be changed.` above `@dataclass(frozen=True)`.
+- **Its negation would be a bug, an absurdity, or code that a developer wouldn't ship.** `the field is never set to a
+  value missing from the file` negates to a bug. `An empty line doesn't have a value` negates to an absurdity. `Files
+  without the .m3u suffix are skipped, so a playlist can share the folder with its songs` negates to a loader that
+  fails on the first song file. A developer wouldn't ship that loader. Cut all three.
+- **The fact is a rule of the language.** `Such a field can be None` repeats what optional means.
+- **A later commit can make the sentence false, and the tools don't check the sentence.** Keep a sample of text that
+  the module reads or writes.
 
 **Compress what survives:**
 
-- **Name the property, do not explain it.** `Rows are keyed on team, total and quota, so runs are
-  idempotent` replaces three sentences about idempotence.
-- **State an ordering as its sort key.** In prose, a multi-level sort is ambiguous between one
-  composite key and two separate sorts. `Teams sort by (-over, -used, team). Paths inside a team
-  sort by (-size, path)` settles that, and the tie-break on `team` is visibly ascending while the
-  numbers run descending. In prose, the same information is longer than the key.
+- **Name the property.** `Running the import twice adds no row. The table after the second run is the same as after
+  the first. A failed run can run again.` → `Rows are keyed on playlist, track, and position, so runs are idempotent.`
+- **State an ordering as its sort key.** In prose, a multi-level sort is ambiguous between one composite key and two
+  separate sorts. `Lines sort by (-late, -delay, line). Trains inside a line sort by (-delay, train)` settles that,
+  and the tie-break on `line` is visibly ascending while the numbers run descending.
 - **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
-  record stays a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` → three
-  bullets. (R15-ranking-bullets)
-- **In the summary line, use the real name of what the code produces.** `Read the quota file, and
-  construct a QuotaPolicy accordingly` beats `Read the quota file, and answer what it states about a
-  team and about a path`, a paraphrase of a type that already has a name.
-- **Stop at the fact.** `` `readPolicy()` stops at the first malformed field. `` is the rule. A following
-  sentence on why stopping is right is not functionality. This is `R9-02` one step further in. The
-  ban is not only on style-guide justification but on justifying the design at all. Where a reason
-  has to survive, it is a `#` comment at the line the reason concerns.
+  record stays a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` →
+  ```
+  Rank the invoices in this order:
+  - open invoices
+  - disputed invoices
+  - paid invoices
+  ```
+  (R15-ranking-bullets)
+- **In the summary line, use the real name of what the code produces.** `Write the timetable in a form that calendar
+  apps can read.` → `Write an iCalendar file of the timetable.`
+- **Stop at the fact.** Keep `` `loadTimetable()` stops at the first malformed row. ``, and cut a following sentence
+  on why stopping is right, whether the reason is the design or a style guide (R9-02). When a reason has to stay,
+  put it in a `#` comment at the line that the reason is about.
 
-**A body earns its place for these, and in practice for nothing else:**
+**Write a docstring body only for these:** (R9-09)
 
 - an **ordering or tie-break**, invisible without reading a sort key
-- a **unit, a nullability or a provenance** absent from the annotation — `Sizes are plain byte
+- a **unit, a nullability, or a provenance** absent from the annotation — `Sizes are plain byte
   counts`, `host is null when the entry's report doesn't have a host`
-- **where the leftover, default, and failure cases go**. Most awkward docstrings are awkward because
-  they circle an unstated default.
+- **where the leftover, default, and failure cases go**
 - a **sample** of concrete text the module reads or writes
-- a **constraint from outside the program** — `the standard formatter of logging discards extra`
-- a **guarantee a caller needs** — `` `dryRun()` doesn't write a file, print output or log an event ``
+- a **constraint from outside the program** — `` the standard logging formatter discards `extra` ``
+- a **guarantee a caller needs** — `` `dryRun()` doesn't write a file, print output, or log an event ``
+- Where semantics vary by implementation (file moves, copies, path manipulation), **show a
+  concrete before/after example** in place of prose. (R3a-11)
 
-- **A function gets a docstring when a reader can't learn from the name of the function and the comments of the body
-  what the function does.** Answer one question for each entry of the `NAR116` review list of `verify.py`:
-  - a function without a docstring: can a reader learn what the function does from the function name
-    and the comments of the body? If not, write a docstring.
-  - a docstring or a comment on a class, a function, a module constant, or a class field: what does
-    a reader learn from the docstring or comment, and not from the name and code? When you can put the
-    same fact in a name or a type, make the change and cut the docstring or comment. If the reader doesn't
-    learn more, cut the docstring or comment.
+#### Docstrings to write, and their sections
+
+- **Write a docstring for a function whose name and body comments don't say what the function does**, and check each
+  entry of the `NAR116` review list of `verify.py`. For each docstring or comment on a class, a function, a module
+  constant, or a class field, name the fact that the name and code don't give. When you can put the fact in a name or
+  a type, make the change and cut the docstring or comment. When you can't name such a fact, cut the docstring or
+  comment.
   (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
 
-- **Take the docstring test for a docstring that users read as help text.** (R15-framework-docstrings) With a
-  command-line framework such as Typer or Click, the docstring of a command is the help text of the command. Cut a
-  help text with only the name of the command in other words: `"""Export the invoices."""` on `export_invoices()`
-  goes, and `--help` lists the command without a description.
+- **Apply the cut rules above to the docstring of a command in a command-line framework such as Typer or Click, which
+  prints the docstring as `--help` text.** (R15-framework-docstrings) Cut a help text with only the words of the
+  command name, such as `"""Export the invoices."""` on `export_invoices()`. The `--help` output then has the
+  command without a description.
 
-- **The docstring has a `Raises:` section when the function raises, and a summary unless the `Raises:` section is all
-  that a reader needs. It has `Args:` and
-  `Returns:` only where they give a fact absent from the signature.** `NAR004` enforces `Raises:`, because an exception is
-  the one part of a contract absent from every annotation. (R8-D28-resolved)
+- **Write a `Raises:` section when the function raises. Write `Args:` and `Returns:` only for a fact absent from the
+  signature.** `NAR004` checks for `Raises:`, because exceptions aren't part of a type annotation. (R8-D28-resolved)
 
   Write `Returns:` for an ordering, a nullability, a unit, or a count whose meaning is not obvious:
   `The number of rows this call added. A repeat run adds 0.` Do not write `The parsed policy`
@@ -88,15 +86,10 @@ def readRateTable(self) -> RateTable:
   A section that duplicates the module docstring is worse than an absent one. When exit codes are
   already in the module docstring, leave them out of the docstring of `main()`.
 
-- Don't write a fact in a docstring that the code doesn't do, or a consequence that an earlier
-  sentence already implies. (Q05)
+- Write only facts that are true of the code, and cut a sentence that follows from an earlier sentence. (Q05)
 
 - **A docstring is about its file alone.** Do not assert what another module does, do not claim to
   be the only place something happens, and do not count callers. `only this module imports
   sqlite3` and `this is the one place that builds it` are claims that the tools don't check,
   and that the next commit can make false. Name another module only where a reader of *this* file needs
   the name to use this file. (R9-02)
-
-- Where semantics vary by implementation (file moves, copies, path manipulation), **show a
-  concrete before/after example** in place of prose. (R3a-11)
-

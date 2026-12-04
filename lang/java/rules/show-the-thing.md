@@ -7,31 +7,29 @@ sample replaces** rather than keeping both. (R9-08)
 **Never invent a sample.** Run the code and paste what it printed. A format that appears nowhere in
 the program is a lie in the shape of documentation. **Do not state what you did not observe.**
 
-**Show one line of each shape of the output.** A sample goes stale, and `verify.py` doesn't check the
-sample. Keep it small, and re-paste the sample when the output changes.
+**Show one line for each kind of line that the method writes**, such as a row with a platform and a row without one.
+Re-paste the sample when the output changes, because `verify.py` doesn't check the sample.
 
 ```java
 /**
- * Format a machine count for the tooltip of a plan node.
+ * Format the departures of a stop as station board lines.
  *
  * <pre>
- *     MACHINE        COUNT    RATE
- *     Electrolyzer      12    3.5/s
- *     Centrifuge         4    0.25/s
+ *     LINE    DESTINATION    DUE       PLATFORM
+ *     12      Harbour        3 min     2
+ *     N4      Airport        11 min    -
  * </pre>
- *
- * The RATE column has {@code -} for a machine without a rate.
  */
 ```
 
 A plain `<pre>` table is unchanged by the GTNH spotless config. In `<pre>{@code …}</pre>`, each tag
 is moved to a separate line, and the lines between the tags are unchanged.
 
-A conversion takes a table of cases rather than a sentence per case:
+Write a conversion as a table of cases:
 
 ```java
 /**
- * Convert an amount with a unit suffix to a count, and back.
+ * Convert an amount with a unit suffix to a count.
  *
  * <pre>
  *     4096    ->           4096
@@ -40,4 +38,3 @@ A conversion takes a table of cases rather than a sentence per case:
  * </pre>
  */
 ```
-
