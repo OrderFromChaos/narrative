@@ -24,17 +24,17 @@ The review lists:
   shape of another body. A Verilog file has the sentences only
 - when a page was named, each section of each page with the section's words and lines
 
---cleanup prints the words of each named page, and the words of the page in the snapshot of the session. The hooks of
-the nar plugin take a snapshot at the first load of a Narrative skill and at /nar:cleanup-off, and write the last
-snapshot to snapshot.json in the cache directory before the run. For the source files, --cleanup prints the code lines,
-the comment words and the docstring words of each changed file and of the change against the snapshot, marks each total
-that grew, and writes the numbers to cleanup.json in the cache directory. The words of a doc comment, such as
-`/** ... */`, are docstring words. When the run has --since REF, a second line has the whole change since
-merge-base(HEAD, REF), such as the change of a PR. --cleanup-base REF measures against the commit REF in place of the
-snapshot, such as for a cleanup that started in an earlier session. When the session doesn't have a snapshot, --cleanup
-measures against HEAD and names the cause. Pass --cleanup when the user asks for a cleanup of a page or of comments.
---triage FILE checks each line of the triage file of a cleanup, and a line with a fault is a finding of the check
-`triage`.
+--cleanup prints the words of each named page, and the words of the page in the snapshot of the cleanup. The hooks of
+the nar plugin take a snapshot at the first load of a Narrative skill and at each prompt, and write the snapshot at the
+start of the turn of the first --cleanup run of the cleanup to snapshot.json in the cache directory before each run. For
+the source files, --cleanup prints the code lines, the comment words and the docstring words of each changed file and of
+the change against the snapshot, marks each total that grew, and writes the numbers to cleanup.json in the cache
+directory. The words of a doc comment, such as `/** ... */`, are docstring words. When the run has --since REF, a second
+line has the whole change since merge-base(HEAD, REF), such as the change of a PR. --cleanup-base REF measures against
+the commit REF in place of the snapshot, such as for a cleanup that started in an earlier session. When the session
+doesn't have a snapshot, --cleanup measures against HEAD and names the cause. Pass --cleanup when the user asks for a
+cleanup of a page or of comments. --triage FILE checks each line of the triage file of a cleanup, and a line with a
+fault is a finding of the check `triage`.
 
 verify.py looks for the line limit of a file in the directory of the file and in each directory above the file up to the
 repository root. The limit comes from the first of these directories with one of these files:

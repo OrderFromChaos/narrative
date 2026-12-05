@@ -44,14 +44,14 @@ line of the output, so `tail -1` shows them. verify.py doesn't write the lists o
 entries, and the last line of the list is the command for the next 1000. --since removes the limit. --since also limits
 the checks and the lists to passages with a changed line.
 
---cleanup prints the words of each named page, and the words of the page in the snapshot of the session. For the Java
+--cleanup prints the words of each named page, and the words of the page in the snapshot of the cleanup. For the Java
 sources, --cleanup prints the code lines, the comment words and the docstring words of each changed file and of the
 change against the snapshot, marks each total that grew, and writes the numbers to cleanup.json in the cache directory.
-The words of a javadoc are docstring words. The hooks of the nar plugin take the snapshot at the first load of a
-Narrative skill. When the run has --since REF, a second line has the whole change since merge-base(HEAD, REF), such as
-the change of a PR. --cleanup-base REF measures against the commit REF in place of the snapshot. When the session
-doesn't have a snapshot, --cleanup measures against HEAD and names the cause. --triage FILE checks each line of the
-triage file of a cleanup, and a line with a fault is a finding of the check `triage`.
+The words of a javadoc are docstring words. The snapshot of the cleanup is the files at the start of the turn of the
+first --cleanup run of the cleanup. When the run has --since REF, a second line has the whole change since
+merge-base(HEAD, REF), such as the change of a PR. --cleanup-base REF measures against the commit REF in place of the
+snapshot. When the session doesn't have a snapshot, --cleanup measures against HEAD and names the cause. --triage FILE
+checks each line of the triage file of a cleanup, and a line with a fault is a finding of the check `triage`.
 
 --keep FILE:LINE:CODE adds the finding to the keep-list and doesn't run a check. A kept finding isn't printed in later
 runs. The keep-list is described in the docstring of javachecks.py.
@@ -322,7 +322,6 @@ def rewrapComments(run: VerifyRun, roots: list[Path]) -> Result:
 
 def readListFile(list_path: Path) -> tuple[str, ...]:
     return tuple(list_path.read_text(encoding='utf-8').splitlines()) if list_path.is_file() else ()
-
 
 
 def setupCommands(venv: Path) -> str:

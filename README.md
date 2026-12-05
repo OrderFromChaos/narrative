@@ -177,8 +177,8 @@ again. In a checkout of this repository, the hooks don't refuse a tool call.
 
 After a `verify.py --cleanup` run, the hooks also check the cleanup at the end of each turn of the session. To end
 those checks in a long session after the cleanup is done, type `/nar:cleanup-off`. The other checks stay on, and Claude
-can't run the command. A later `verify.py --cleanup` run starts a new cleanup, and the new cleanup is measured
-against the files at the command.
+can't run the command. A cleanup also ends when `HEAD` moves, such as at your commit after a review. A later
+`verify.py --cleanup` run starts a new cleanup, measured against the files at the start of the turn of that run.
 
 When Python 3.11 or later isn't on the path as `python3`, `python` or `py -3`, or Git Bash isn't installed on Windows, the
 hooks don't refuse a tool call. To turn the hooks off, set the variable `NARRATIVE_HOOKS` to `off`, for example

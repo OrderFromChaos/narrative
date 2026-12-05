@@ -902,10 +902,11 @@ too, such as a function over the length limit before the PR, list the finding un
 `upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 (R11-since, R11-same-workflow)
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-snapshot) `verify.py` prints the
-number of code lines, comment words, and docstring words of each changed file, against the snapshot of the session, and
-the net LOC and net word count of the change. The snapshot is the files at the first load of a Narrative skill in the
-session. When the run has `--since REF`, `verify.py` prints a second line with the same counts for the change since
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-start) `verify.py` prints the
+number of code lines, comment words, and docstring words of each changed file, against the base of the cleanup, and
+the net LOC and net word count of the change. The base is the files at the start of the turn of the first
+`verify.py --cleanup` run of the cleanup. The cleanup ends at the user's `/nar:cleanup-off`, or when `HEAD` moves, and
+the next `--cleanup` run starts a new cleanup. When the run has `--since REF`, `verify.py` prints a second line with the same counts for the change since
 `merge-base(HEAD, REF)`, such as a whole PR. When the cleanup started in an earlier session, pass the commit of the
 start with `--cleanup-base`. Put the net LOC and net word count in the report. Pass with `--triage` each file of `keep`
 and `cut` lines from step 2 of **Cleaning up comments** in `nar:core`. (R15-triage-form)

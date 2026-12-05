@@ -24,6 +24,7 @@ import sys
 import tempfile
 from dataclasses import dataclass
 from pathlib import Path
+from types import ModuleType
 
 
 # the launcher of hooks.json, which runs narrative_hooks.py with the first Python 3.11 on PATH
@@ -128,7 +129,71 @@ def sessionCases() -> list[Case]:
     sub_stop = Call('subagent-stop', {'stop_hook_active': False, 'agent_id': 'a1'})
     off_in_sentence = Call('user-prompt', {'prompt': 'fix the test, then /nar:cleanup-off'})
     off_lookalike = Call('user-prompt', {'prompt': 'what is /nar:cleanup-offline?'})
+    grew_10 = writeCleanup(['code lines'], ['src/a.py'], base='tree1', now={'code lines': 10})
+    grew_12 = writeCleanup(['code lines'], ['src/a.py'], base='tree1', now={'code lines': 12})
+    same_code = writeCleanup([], [], base='tree1')
+    same_code_new_base = writeCleanup([], [], base='tree2')
     return [
+        Case(
+            'growth refused in turn 1, the same totals in turn 2: allow the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                grew_10,
+                cat_lists,
+                STOP,
+                *inTurns([edit('src/a.py'), cleanup, grew_10, cat_lists, STOP], 'p2'),
+            ],
+            None,
+        ),
+        Case(
+            'growth refused in turn 1, a larger total in turn 2: refuse the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                grew_10,
+                cat_lists,
+                STOP,
+                *inTurns([edit('src/a.py'), cleanup, grew_12, cat_lists, STOP], 'p2'),
+            ],
+            'block-growth',
+        ),
+        Case(
+            'growth refused in turn 1, /nar:cleanup-off, the same totals in turn 2: refuse the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                grew_10,
+                cat_lists,
+                STOP,
+                *inTurns([CLEANUP_OFF, cleanup, grew_10, cat_lists, STOP], 'p2'),
+            ],
+            'block-growth',
+        ),
+        Case(
+            'code of the base refused in turn 1, the same base in turn 2: allow the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                same_code,
+                cat_lists,
+                STOP,
+                *inTurns([edit('src/a.py'), cleanup, same_code, cat_lists, STOP], 'p2'),
+            ],
+            None,
+        ),
+        Case(
+            'code of the base refused in turn 1, a new base in turn 2: refuse the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                same_code,
+                cat_lists,
+                STOP,
+                *inTurns([edit('src/a.py'), cleanup, same_code_new_base, cat_lists, STOP], 'p2'),
+            ],
+            'block-unchanged',
+        ),
         Case(
             'cleanup, edit, verify without --cleanup: refuse the end',
             [SKILL_LOAD, cleanup, cat_lists, edit('src/a.py'), verify, cat_lists, STOP],
@@ -395,6 +460,8 @@ def pullRequestCases() -> list[Case]:
         Case('nar:pr: allow gh pr view', [PR_LOAD, bash('gh pr view 12 --json body')], None),
         Case('nar:pr: allow a title edit', [PR_LOAD, bash('gh pr edit 12 --title "Fix the harvester"')], None),
     ]
+
+
 def checkSnapshots() -> dict[str, bool]:
     """Run the snapshot of the hooks in a git repository with an uncommitted PR, clean up the PR, and measure the
     cleanup with wording.py, then run the cases without a snapshot.
@@ -445,6 +512,7 @@ def checkSnapshots() -> dict[str, bool]:
         checks['/nar:cleanup-off: the next cleanup has the snapshot of the command'] = at_command == CART_BASE
         log = (Path(data_dir) / 'sessions' / 'test-session.jsonl').read_text(encoding='utf-8')
         checks['/nar:cleanup-off: a second snapshot'] = log.count('"snapshot-started"') == 2
+    checks.update(checkCleanupStarts(wording, measure, cleanup))
     checks['no snapshot: a project without git names git'] = 'git failed' in str(missingCause([SKILL_LOAD, cleanup]))
     checks['no snapshot: a start without a result names the timeout'] = 'time limit' in str(
         missingCause([cleanup], started=True),
@@ -453,6 +521,65 @@ def checkSnapshots() -> dict[str, bool]:
         no_hooks = wording.readCleanupBase(Path(empty_dir), None)
     checks['no snapshot: a run by hand names the hooks'] = "didn't run" in str(no_hooks.missing)
     return checks
+
+
+def checkCleanupStarts(wording: ModuleType, measure: tuple[object, ...], cleanup: Call) -> dict[str, bool]:
+    """Run a feature in turn 1 and a cleanup in turn 2, then a commit and a cleanup in turn 3, in a git repository.
+
+    Returns:
+        Each check, and whether the check passed.
+    """
+    checks: dict[str, bool] = {}
+    with tempfile.TemporaryDirectory() as data_dir, tempfile.TemporaryDirectory() as project_dir:
+        project = Path(project_dir)
+        source_path = project / 'src' / 'cart.js'
+        source_path.parent.mkdir()
+        source_path.write_text(CART_BASE, encoding='utf-8')
+        runGit(project, 'init', '-q')
+        runGit(project, 'add', '-A')
+        commitAll(project, 'base')
+        cache_dir = project / '.narrative_cache'
+        log_path = Path(data_dir) / 'sessions' / 'test-session.jsonl'
+
+        callHook(SKILL_LOAD, project, data_dir)
+        source_path.write_text(CART_BASE + CART_FEATURE, encoding='utf-8')
+        callHook(inTurn(Call('user-prompt', {'prompt': 'tidy the comments of the cart'}), 'p2'), project, data_dir)
+        source_path.write_text(CART_BASE + CART_FEATURE.replace(CART_FEATURE_COMMENT, ''), encoding='utf-8')
+        callHook(inTurn(cleanup, 'p2'), project, data_dir)
+        record = json.loads((cache_dir / 'snapshot.json').read_text(encoding='utf-8'))
+        in_base = runGit(project, 'show', f'{record.get("tree")}:src/cart.js')
+        checks['cleanup start: the base is the start of the turn of the first --cleanup run'] = (
+            in_base == CART_BASE + CART_FEATURE
+        )
+        base = wording.readCleanupBase(cache_dir, None)
+        comparison = wording.compareProse([source_path], [project / 'src'], base, *measure)
+        wording.writeComparison(comparison, cache_dir / 'cleanup.json')
+        (cache_dir / 'review-lists.txt').write_text('--- every sentence ---\n', encoding='utf-8')
+        callHook(inTurn(bash('cat .narrative_cache/review-lists.txt'), 'p2'), project, data_dir)
+        reply = callHook(inTurn(STOP, 'p2'), project, data_dir)
+        checks['cleanup start: a comment-only cleanup after a feature: refuse for the code'] = (
+            outcomeOf(reply) == 'block-unchanged'
+        )
+
+        commitAll(project, 'cleanup')
+        callHook(inTurn(Call('user-prompt', {'prompt': 'now the comments of the checkout'}), 'p3'), project, data_dir)
+        source_path.write_text(CART_BASE.replace('item.cents', 'item.priceCents'), encoding='utf-8')
+        callHook(inTurn(cleanup, 'p3'), project, data_dir)
+        record = json.loads((cache_dir / 'snapshot.json').read_text(encoding='utf-8'))
+        in_base = runGit(project, 'show', f'{record.get("tree")}:src/cart.js')
+        log = log_path.read_text(encoding='utf-8')
+        starts = log.count('"cleanup-start"')
+        committed = CART_BASE + CART_FEATURE.replace(CART_FEATURE_COMMENT, '')
+        checks['cleanup start: a commit starts a new cleanup at the next --cleanup run'] = (
+            starts == 2 and in_base == committed
+        )
+        checks['cleanup start: a snapshot at each prompt'] = log.count('"snapshot-started"') == 3
+    return checks
+
+
+def commitAll(project: Path, message: str) -> None:
+    runGit(project, 'add', '-A')
+    runGit(project, '-c', 'user.name=test', '-c', 'user.email=test@example.invalid', 'commit', '-q', '-m', message)
 
 
 def missingCause(calls: list[Call], *, started: bool = False) -> str | None:
@@ -475,10 +602,11 @@ def missingCause(calls: list[Call], *, started: bool = False) -> str | None:
     return missing if isinstance(missing, str) else None
 
 
-def callHook(call: Call, project: Path, data_dir: str) -> None:
+def callHook(call: Call, project: Path, data_dir: str) -> dict[str, object]:
+    """Run one hook call in a project, and return the reply of the hook."""
     environment = {**os.environ, 'CLAUDE_PLUGIN_DATA': data_dir, 'CLAUDE_PROJECT_DIR': str(project)}
     hook_input = {'session_id': 'test-session', 'prompt_id': call.turn, 'cwd': str(project), **call.fields}
-    subprocess.run(
+    result = subprocess.run(
         [SHELL_PATH, str(LAUNCHER_PATH), call.event],
         input=json.dumps(hook_input),
         capture_output=True,
@@ -486,6 +614,7 @@ def callHook(call: Call, project: Path, data_dir: str) -> None:
         env=environment,
         check=True,
     )
+    return json.loads(result.stdout) if result.stdout.strip() else {}
 
 
 def runGit(project: Path, *arguments: str) -> str:
@@ -607,13 +736,20 @@ def writeCleanup(
     code_changed: list[str] | None = None,
     *,
     changed: tuple[str, ...] = ('src/a.py',),
+    base: str | None = None,
+    now: dict[str, int] | None = None,
 ) -> Call:
     """Write a cleanup.json. A record without `code_changed`, as an older verify.py wrote, has `code_changed` None.
-    `changed` has the files that differ from the base, by default one file.
+    `changed` has the files that differ from the base, by default one file. `base` is the tree id of the base, and `now`
+    has the measures of the run.
     """
     fields: dict[str, object] = {'grew': grew, 'changed': list(changed)}
     if code_changed is not None:
         fields['code_changed'] = code_changed
+    if base is not None:
+        fields['base'] = base
+    if now is not None:
+        fields['now'] = now
     return Call('write-cleanup', fields)
 
 

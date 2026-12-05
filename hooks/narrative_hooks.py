@@ -13,18 +13,18 @@ ends are refused:
   counts. For a `.java` file, only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript,
   Verilog, or SystemVerilog file, only a run of nar:core counts. A run of nar:page checks no source file. Lists that the
   run did not write, such as after an exit 2 or during a run in the background, need no read
-- at the end of a cleanup: in a session with a `verify.py --cleanup` run, an edit counts as checked only after a later
-  run with --cleanup, so a run without the flag doesn't skip the measurement. When the totals of the last --cleanup run
-  of the turn grew, or a file differs from the base and the code of each file is the same as at the base, the end of the
-  turn is refused, with the background of the rule. The agent can keep a growth and give the reason in the report. When
-  the last --cleanup run of the turn wrote the review lists and didn't write cleanup.json, the run didn't measure the
-  cleanup, and the end of the turn is refused too
-- at a prompt of the user with `/nar:cleanup-off`: the end of the cleanup of the session. The tests of a cleanup count
-  only the --cleanup runs after the prompt, and a hook takes a new snapshot for the next cleanup. Claude can't run the
-  command, because the skill `cleanup-off` has `disable-model-invocation`
+- at the end of a cleanup: in a cleanup, an edit counts as checked only after a later run with --cleanup, so a run
+  without the flag doesn't skip the measurement. When the totals of the last --cleanup run of the turn grew, or a file
+  differs from the base and the code of each file is the same as at the base, the end of the turn is refused, with the
+  background of the rule. The agent can keep a growth and give the reason in the report. When the last --cleanup run of
+  the turn wrote the review lists and didn't write cleanup.json, the run didn't measure the cleanup, and the end of the
+  turn is refused too
+- at a prompt of the user with `/nar:cleanup-off`: the end of the cleanup of the session. Claude can't run the command,
+  because the skill `cleanup-off` has `disable-model-invocation`
 - at the end of a subagent: the same tests, over the events of that subagent only
 - each refusal at the end of a turn: once in the turn, so the agent can stop a turn to ask the user a question. A
-  refusal of another Stop hook doesn't stop the tests of this hook
+  refusal of another Stop hook doesn't stop the tests of this hook. A cleanup with the same code as the base gets one
+  refusal for each base, and a growth gets a new refusal only for a new base or a larger total
 - after nar:pr is loaded, before `gh pr create` or `gh pr edit`: a body given inline with --body, and a --body-file
   without a `verify.py` run on the file after the last edit of the file. verify.py reads a file, so an inline body is
   never checked
@@ -39,11 +39,15 @@ tests and the self-consistency passes of the narrative repository run the tools 
 narrative repository every hook does nothing. With the environment variable `NARRATIVE_HOOKS=off`, every hook does
 nothing too.
 
-A hook takes a snapshot of the files of the repository when a session loads the first Narrative skill, and when the user
-types `/nar:cleanup-off`. The snapshot is the tree of the tracked and the untracked files. A hook builds the tree in a
-temporary index with `git write-tree`. A branch, the stash list, the index and the files stay the same. Before each
-`verify.py --cleanup` run, a hook writes the tree id to snapshot.json in the cache directory of the run. `verify.py`
-measures the cleanup against the tree of the last snapshot.
+A hook takes a snapshot of the files of the repository when a session loads the first Narrative skill, and at each
+prompt of the user after that. The snapshot is the tree of the tracked and the untracked files. A hook builds the tree
+in a temporary index with `git write-tree`. A branch, the stash list, the index and the files stay the same.
+
+A cleanup starts at the first `verify.py --cleanup` run of the session, and at the first --cleanup run after
+`/nar:cleanup-off` or after a move of `HEAD`, such as a commit of the user after a review. The base of the cleanup is
+the snapshot at the start of the turn of that run, so a feature from an earlier turn stays out of the totals. Before
+each --cleanup run, a hook writes the tree id of the base to snapshot.json in the cache directory of the run.
+`verify.py` measures the cleanup against the tree.
 
 The log of each session is in the plugin data directory, and has one JSON line for each of these events:
 - a skill load
@@ -52,6 +56,8 @@ The log of each session is in the plugin data directory, and has one JSON line f
 - a `verify.py` run
 - a read of the review lists
 - a `/nar:cleanup-off`
+- the start of a cleanup
+- a refusal at the end of a turn
 
 A hook appends to the log, so the hooks of parallel tool calls don't share a file.
 
@@ -78,7 +84,7 @@ import shutil
 import subprocess
 import sys
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from pathlib import Path
 
 
@@ -120,7 +126,7 @@ LISTS_NAME = 'review-lists.txt'
 DEFAULT_CACHE_DIR = '.narrative_cache'
 # the measurements of the last verify.py --cleanup run. The file is beside the review lists
 CLEANUP_NAME = 'cleanup.json'
-# the snapshot of the session for a verify.py --cleanup run, beside the review lists. verify.py deletes the file
+# the snapshot of the cleanup for a verify.py --cleanup run, beside the review lists. verify.py deletes the file
 SNAPSHOT_NAME = 'snapshot.json'
 # the time limit of the git commands of the snapshot. The timeout of the hook in hooks.json is 10 s, so the hook writes
 # the timeout to the log before Claude Code stops the hook
@@ -194,6 +200,8 @@ LINTER = re.compile(
 GRADLE_CHECK = re.compile(r'gradlew\S*\s[^;&|\n]*\b(?P<task>spotless\w*|checkstyle\w*|pmd\w*)\b')
 ALLOWED_FLAGS = re.compile(r'--(?:rewrap|help)\b')
 CLEANUP_FLAG = re.compile(r'--cleanup\b')
+# the events that start or end a cleanup for the main session and each subagent
+CLEANUP_BOUNDS = frozenset({'cleanup-off', 'cleanup-start'})
 # matches:
 # `/nar:cleanup-off`
 # `fix the test, then /nar:cleanup-off`
@@ -259,7 +267,8 @@ GROWTH_REASON = (
     ' would make the code simpler still. Make that change when you find one. NEVER change code only to lower the'
     ' {term}. A change for the number alone is REWARD HACKING. The {term} goes down, and the code is harder to read,'
     ' for example when a named helper function is inlined or a loop is packed into a comprehension. When the {term}'
-    ' stays above zero, give the reason for the positive {term} in the report, and end the turn again.'
+    ' stays above zero, give the reason for the positive {term} in the report, in a paragraph that starts with the'
+    ' totals line of verify.py, and end the turn again.'
     ' (R15-refactor-first, R15-net-loc)'
 )
 # for each total of `grew` in cleanup.json: the term of the growth messages, the measures that the total adds up, and
@@ -306,8 +315,8 @@ UNVERIFIED_BODY_REASON = (
 CLEANUP_OFF_CONTEXT = (
     'The user ended the cleanup of this session with /nar:cleanup-off, and the hooks of the nar plugin turned off the'
     ' cleanup checks. Say in one line of the reply that the cleanup checks of this session are off. Run verify.py'
-    ' without --cleanup from now on. A verify.py --cleanup run starts a new cleanup, measured against the files at'
-    ' this prompt.'
+    ' without --cleanup from now on. A later verify.py --cleanup run starts a new cleanup, measured against the files'
+    ' at the start of the turn of that run.'
 )
 COMPACT_CONTEXT = (
     'Before compaction, this session loaded the Narrative skills {skills}. The summary has no rules of those skills.'
@@ -398,7 +407,7 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         prose_only = bool(arguments and PROSE_ONLY.search(arguments.group(0)))
         cleanup = bool(arguments and CLEANUP_FLAG.search(arguments.group(0)))
         if cleanup:
-            writeSnapshot(session, lists_path.parent)
+            writeSnapshot(startCleanup(session, directory), lists_path.parent)
         session.record(
             {
                 'event': 'verify',
@@ -417,7 +426,7 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
 
 
 def takeSnapshot(session: Session, cwd: Path) -> None:
-    """Record the tree of the tracked and the untracked files of the repository at `cwd` as the snapshot of the session.
+    """Record the tree of the tracked and the untracked files of the repository at `cwd` as a snapshot of the session.
 
     The tree is built in a temporary index, from a copy of the index of the repository, so `git add -A` hashes only the
     changed files. The objects of the tree stay in the repository until `git gc` deletes them.
@@ -459,22 +468,55 @@ def runSnapshotGit(arguments: list[str], directory: Path, deadline: float, *, in
     ).stdout
 
 
-def writeSnapshot(session: Session, cache_dir: Path) -> None:
-    """Write the last snapshot of the session to snapshot.json in the cache directory of a `verify.py --cleanup` run.
+def startCleanup(session: Session, directory: Path) -> dict[str, object]:
+    """Return the base of the cleanup of a `verify.py --cleanup` run, and start a new cleanup when the session doesn't
+    have one.
+
+    A cleanup starts at the first --cleanup run after the last `/nar:cleanup-off`, and at the first --cleanup run after
+    a move of `HEAD`, such as a commit of the user after a review. The base of a new cleanup is the snapshot at the
+    start of the turn of the run. The start goes to the log as a `cleanup-start` event, with the base and `HEAD`.
+
+    Returns:
+        The base for snapshot.json: the tree and the repository of the snapshot, or the cause of a missing snapshot.
+    """
+    events = session.events()
+    start = session.lastIndex(events, 'cleanup-start', this_turn=False)
+    head = readHead(directory)
+    if start > session.lastIndex(events, 'cleanup-off', this_turn=False) and events[start].get('head') == head:
+        return {key: events[start][key] for key in ('tree', 'repo', 'cause') if key in events[start]}
+    base = turnSnapshotOf(session, events)
+    session.record({'event': 'cleanup-start', 'head': head, **base})
+    return base
+
+
+def turnSnapshotOf(session: Session, events: list[dict[str, object]]) -> dict[str, object]:
+    """Return the last snapshot of the turn, or the last snapshot of the session when the turn doesn't have one.
 
     When the log has the start of a snapshot without a result after the start, Claude Code stopped the hook before the
     hook wrote the timeout. When the log doesn't have a start, the session didn't load a Narrative skill through the
     Skill tool.
     """
-    events = session.events()
-    started = session.lastIndex(events, 'snapshot-started', this_turn=False)
-    taken = session.lastIndex(events, 'snapshot', this_turn=False)
-    if taken > started:
-        record = {key: events[taken][key] for key in ('tree', 'repo', 'cause') if key in events[taken]}
-    elif started >= 0:
-        record = {'cause': 'timeout'}
-    else:
-        record = {'cause': 'none'}
+    started = session.lastIndex(events, 'snapshot-started', this_turn=True)
+    if started < 0:
+        started = session.lastIndex(events, 'snapshot-started', this_turn=False)
+    if started < 0:
+        return {'cause': 'none'}
+    taken = next((index for index in range(started + 1, len(events)) if events[index].get('event') == 'snapshot'), -1)
+    if taken < 0:
+        return {'cause': 'timeout'}
+    return {key: events[taken][key] for key in ('tree', 'repo', 'cause') if key in events[taken]}
+
+
+def readHead(directory: Path) -> str | None:
+    """Return the commit id of `HEAD` of the repository at `directory`, or None outside a repository."""
+    try:
+        return runSnapshotGit(['rev-parse', 'HEAD'], directory, time.monotonic() + SNAPSHOT_SECONDS).strip()
+    except (subprocess.CalledProcessError, subprocess.TimeoutExpired, OSError):
+        return None
+
+
+def writeSnapshot(record: dict[str, object], cache_dir: Path) -> None:
+    """Write the base of a cleanup to snapshot.json in the cache directory of a `verify.py --cleanup` run."""
     try:
         cache_dir.mkdir(parents=True, exist_ok=True)
         ignore_path = cache_dir / '.gitignore'
@@ -592,16 +634,20 @@ def skillOfFolder(folder: str) -> str | None:
 
 
 def userPrompt(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
-    """End the cleanup of the session when the user's prompt has /nar:cleanup-off, and take a new snapshot for the next
-    cleanup.
+    """Take a snapshot at each prompt of a session with a Narrative skill, as the base of a cleanup that starts in the
+    turn. A prompt with /nar:cleanup-off ends the cleanup of the session.
 
     Returns:
-        The note to Claude, or None for a prompt without the command or a session without a Narrative skill.
+        The note to Claude for /nar:cleanup-off, or None for another prompt.
     """
-    if not (session.skills() and CLEANUP_OFF_COMMAND.search(str(hook_input.get('prompt') or ''))):
+    if not session.skills():
         return None
-    session.record({'event': 'cleanup-off'})
+    off = bool(CLEANUP_OFF_COMMAND.search(str(hook_input.get('prompt') or '')))
+    if off:
+        session.record({'event': 'cleanup-off'})
     takeSnapshot(session, Path(str(hook_input.get('cwd') or '.')))
+    if not off:
+        return None
     return {
         'hookSpecificOutput': {
             'hookEventName': 'UserPromptSubmit',
@@ -644,31 +690,38 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
     """
     if not session.skills():
         return None
-    # the user's /nar:cleanup-off ends the cleanup of the subagents too
+    # the user's /nar:cleanup-off, and the start of a cleanup by any agent, are the same for each agent
     events = [
         entry
         for entry in session.events()
-        if agent is None or entry.get('agent') == agent or entry.get('event') == 'cleanup-off'
+        if agent is None or entry.get('agent') == agent or entry.get('event') in CLEANUP_BOUNDS
     ]
     refused = {
         entry.get('kind')
         for entry in events
         if entry.get('event') == 'refusal' and session.inTurn(entry) and entry.get('agent') == agent
     }
-    for kind, reason in listRefusals(session, events):
-        if kind not in refused:
-            session.record({'event': 'refusal', 'kind': kind})
-            return {'decision': 'block', 'reason': reason}
+    for refusal in listRefusals(session, events):
+        if refusal.kind not in refused:
+            session.record({'event': 'refusal', 'kind': refusal.kind, **refusal.measured})
+            return {'decision': 'block', 'reason': refusal.reason}
     return None
 
 
-def listRefusals(session: Session, events: list[dict[str, object]]) -> list[tuple[str, str]]:
-    """List the reasons to refuse the end of the turn, by kind, in the order of the refusals: an edit of this turn after
-    the last `verify.py` run for the language of the file, unread review lists, and a last `verify.py --cleanup` run
-    without cleanup.json, with the same code as the base, or with grown totals.
+def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refusal]:
+    """List the refusals of the end of the turn, in the order of the refusals: an edit of this turn after the last
+    `verify.py` run for the language of the file, unread review lists, and a last `verify.py --cleanup` run without
+    cleanup.json, with the same code as the base, or with grown totals.
+
+    A cleanup with the same code as the base gets one refusal for each base. A growth gets a refusal when the base is
+    new, or when a total is larger than at the last refusal of a growth from the base, so the agent doesn't give the
+    reason for the same totals in each turn.
     """
     refusals = []
-    cleanup_start = session.lastIndex(events, 'cleanup-off', this_turn=False) + 1
+    cleanup_start = max(
+        session.lastIndex(events, 'cleanup-off', this_turn=False) + 1,
+        session.lastIndex(events, 'cleanup-start', this_turn=False),
+    )
     edit = uncheckedEdit(session, events, cleanup_start)
     if edit >= 0:
         path = Path(str(events[edit].get('path')))
@@ -680,10 +733,10 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[tupl
             reason = PROSE_ONLY_REASON
         else:
             reason = EDIT_REASON
-        refusals.append(('edit', reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))))
+        refusals.append(Refusal('edit', reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))))
     verify = session.lastIndex(events, 'verify', this_turn=True)
     if verify > session.lastIndex(events, 'lists', this_turn=False) and wroteLists(events[verify]):
-        refusals.append(('lists', LISTS_REASON))
+        refusals.append(Refusal('lists', LISTS_REASON))
     cleanup = [
         index
         for index, entry in enumerate(events)
@@ -696,22 +749,48 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[tupl
         if cleanup and wroteLists(events[cleanup[-1]]):
             skill = events[cleanup[-1]].get('skill')
             named = f' of nar:{skill}' if isinstance(skill, str) else ''
-            refusals.append(('unmeasured', UNMEASURED_REASON.format(skill=named)))
+            refusals.append(Refusal('unmeasured', UNMEASURED_REASON.format(skill=named)))
         return refusals
     base = str(record.get('base_name', 'the base'))
     missing = record.get('missing')
     cause = f' No snapshot: {missing}, so the base is HEAD.' if isinstance(missing, str) else ''
+    base_id = record.get('base')
+    earlier = [entry for entry in events[cleanup_start:] if entry.get('event') == 'refusal']
     # when the test of `changed` is gone, a --cleanup run before the first edit gets the refusal of a comment-only
     # cleanup
-    if record.get('changed') and record.get('code_changed') == []:
-        refusals.append(('unchanged', UNCHANGED_CODE_REASON.format(base=base) + cause))
+    refused_base = any(entry.get('kind') == 'unchanged' and entry.get('base') == base_id for entry in earlier)
+    if record.get('changed') and record.get('code_changed') == [] and not refused_base:
+        reason = UNCHANGED_CODE_REASON.format(base=base) + cause
+        refusals.append(Refusal('unchanged', reason, {'base': base_id}))
     grown = record.get('grew')
     if isinstance(grown, list) and grown:
         totals = [str(total) for total in grown if total in GROWTH_TERMS]
-        term = ' and the '.join(GROWTH_TERMS[total][0] for total in totals)
-        reason = GROWTH_REASON.format(base=base, sizes=describeGrowth(record, totals), term=term)
-        refusals.append(('growth', reason + cause))
+        sizes = sumTotals(record, totals)
+        last = next(
+            (entry for entry in reversed(earlier) if entry.get('kind') == 'growth' and entry.get('base') == base_id),
+            None,
+        )
+        last_sizes = last.get('totals') if last is not None else None
+        if not isinstance(last_sizes, dict) or any(
+            size > int(last_sizes.get(total, -1)) for total, size in sizes.items()
+        ):
+            term = ' and the '.join(GROWTH_TERMS[total][0] for total in totals)
+            reason = GROWTH_REASON.format(base=base, sizes=describeGrowth(record, totals), term=term)
+            refusals.append(Refusal('growth', reason + cause, {'base': base_id, 'totals': sizes}))
     return refusals
+
+
+def sumTotals(record: dict[str, object], totals: list[str]) -> dict[str, int]:
+    """Add up the measures of each total of cleanup.json at the time of the run, such as the comment words and the
+    docstring words of `comment and docstring words`.
+
+    Returns:
+        Each total and the sum, or an empty dict when cleanup.json doesn't have the sizes.
+    """
+    now = record.get('now')
+    if not isinstance(now, dict):
+        return {}
+    return {total: sum(int(now.get(measure, 0)) for measure in GROWTH_TERMS[total][1]) for total in totals}
 
 
 def describeGrowth(record: dict[str, object], totals: list[str]) -> str:
@@ -827,6 +906,17 @@ def inNarrativeSource(directory: Path) -> bool:
 
 
 ### vocabulary
+
+
+@dataclass(frozen=True)
+class Refusal:
+    """A refusal of the end of a turn, with the measures that the log keeps for a later turn."""
+
+    # `edit`, `lists`, `unmeasured`, `unchanged` or `growth`
+    kind: str
+    reason: str
+    # the base of a cleanup, and the totals of a growth
+    measured: dict[str, object] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)

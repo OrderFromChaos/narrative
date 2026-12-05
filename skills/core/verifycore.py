@@ -229,7 +229,7 @@ def addArguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument(
         '--cleanup-base',
         metavar='REF',
-        help='with --cleanup, compare with the commit REF in place of the snapshot of the session',
+        help='with --cleanup, compare with the commit REF in place of the snapshot of the cleanup',
     )
     parser.add_argument(
         '--triage',

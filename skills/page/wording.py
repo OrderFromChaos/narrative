@@ -8,7 +8,7 @@ release named by the release's place in the history, such as `older bundles`, in
 a date.
 
 For the section list of verify.py, listSections() lists each section of a page with the section's size. For verify.py
---cleanup, readCleanupBase() reads the snapshot of the session that the hooks of the nar plugin took, and pageSize()
+--cleanup, readCleanupBase() reads the snapshot of the cleanup that the hooks of the nar plugin took, and pageSize()
 compares the words of a page with the words of the page in the snapshot. compareProse() does the same for the code
 lines, the comment words and the docstring words of source files. The measureSource() of the language's codeprose.py
 counts them. For verify.py --triage, checkTriage() checks the form of the lines of a triage file.
@@ -66,7 +66,7 @@ SECTIONS_HEADING = (
 )
 # the git pathspecs of a page
 PAGE_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in prose.PROSE_SUFFIXES))
-# the snapshot of the session for verify.py --cleanup, in the cache directory of the run. The hooks of the nar plugin
+# the snapshot of the cleanup for verify.py --cleanup, in the cache directory of the run. The hooks of the nar plugin
 # write the file before the run. verify.py deletes snapshot.json after the read, so a later run by hand doesn't read a
 # snapshot of an old session
 SNAPSHOT_NAME = 'snapshot.json'
@@ -75,9 +75,7 @@ NO_SNAPSHOT_EFFECT = (
     'The numbers include each change since HEAD, such as the uncommitted changes of a PR. Pass --cleanup-base REF to'
     ' measure from the commit before the cleanup.'
 )
-SNAPSHOT_TIMES = (
-    'The hooks of the nar plugin take a snapshot at the first load of a Narrative skill and at /nar:cleanup-off'
-)
+SNAPSHOT_TIMES = 'The hooks of the nar plugin take a snapshot at the first load of a Narrative skill and at each prompt'
 # the cause of a missing snapshot, by the `cause` of snapshot.json
 NO_SNAPSHOT_CAUSES = {
     'timeout': f'the last snapshot of the repository took longer than the time limit of the hook. {SNAPSHOT_TIMES}',
@@ -226,7 +224,7 @@ def compareProse(
     """For verify.py --cleanup, measure the code lines, the comment words and the docstring words of source files now
     and at a base.
 
-    The base is the snapshot of the session, a commit, or HEAD. A file that the change deleted below one of `roots`
+    The base is the snapshot of the cleanup, a commit, or HEAD. A file that the change deleted below one of `roots`
     counts at the base and as empty now, and a file that the base doesn't have counts as empty at the base.
     `shape_source` writes the code of a file without the comments, the docstrings and the layout. A file whose shape
     differs from the shape at the base has a code change. git reads the base text only of a file that differs from the
@@ -314,7 +312,7 @@ def readBaseTexts(base_id: str, relatives: list[str], repo_root: Path) -> dict[s
 
 
 def readCleanupBase(cache_dir: Path, cleanup_base: str | None) -> CleanupBase:
-    """Read the base of verify.py --cleanup: the commit of --cleanup-base, else the snapshot of the session in
+    """Read the base of verify.py --cleanup: the commit of --cleanup-base, else the snapshot of the cleanup in
     snapshot.json, else HEAD with the cause of the missing snapshot. Delete snapshot.json.
     """
     snapshot_path = cache_dir / SNAPSHOT_NAME
@@ -769,7 +767,7 @@ class ProseSize:
 
 @dataclass(frozen=True)
 class CleanupBase:
-    """The base of verify.py --cleanup: the snapshot of the session, a commit, or HEAD."""
+    """The base of verify.py --cleanup: the snapshot of the cleanup, a commit, or HEAD."""
 
     # the tree id of the snapshot, a commit id, or a ref such as HEAD
     ref: str

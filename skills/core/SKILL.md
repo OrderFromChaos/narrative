@@ -30,10 +30,11 @@ python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
 **For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first,
-R15-cleanup-snapshot) `verify.py` prints the code lines, the comment words, and the docstring words of each changed
+R15-cleanup-start) `verify.py` prints the code lines, the comment words, and the docstring words of each changed
 file, at the base and now. Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count
-(the change of the comment words and the docstring words) of the change. The base is the snapshot of the session. The
-hooks of the nar plugin take the snapshot at the first load of a Narrative skill in the session. When the cleanup
+(the change of the comment words and the docstring words) of the change. The base is the files at the start of the
+turn of the first `verify.py --cleanup` run of the cleanup. The cleanup ends at the user's `/nar:cleanup-off`, or when
+`HEAD` moves, and the next `--cleanup` run starts a new cleanup. When the cleanup
 started in an earlier session, pass the commit where the cleanup started with `--cleanup-base`, and that commit is the
 base. When the run has `--since REF`, `verify.py` prints the net LOC and the net word count since merge-base(HEAD, REF)
 on a second line, such as for a PR. Put both lines in the report. Pass each triage file with `--triage`. A triage file
