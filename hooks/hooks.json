@@ -1,5 +1,5 @@
 {
-  "description": "Narrative procedures: no filtered verify.py output, no checks run by hand, verify.py and the review lists before a turn or a subagent ends, a second look at a cleanup that grew, and the skills loaded again after compaction",
+  "description": "Narrative procedures: no filtered verify.py output, no checks run by hand, verify.py and the review lists before a turn or a subagent ends, a second look at a cleanup that grew, /nar:cleanup-off to end the cleanup of a session, and the skills loaded again after compaction",
   "hooks": {
     "PreToolUse": [
       {
@@ -21,6 +21,18 @@
           {
             "type": "command",
             "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" post-tool",
+            "timeout": 10,
+            "onFailure": "continue"
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/run.sh\" user-prompt",
             "timeout": 10,
             "onFailure": "continue"
           }

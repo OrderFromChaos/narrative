@@ -126,6 +126,8 @@ def sessionCases() -> list[Case]:
     sub_verify = asAgent(verify, 'a1')
     sub_lists = asAgent(cat_lists, 'a1')
     sub_stop = Call('subagent-stop', {'stop_hook_active': False, 'agent_id': 'a1'})
+    off_in_sentence = Call('user-prompt', {'prompt': 'fix the test, then /nar:cleanup-off'})
+    off_lookalike = Call('user-prompt', {'prompt': 'what is /nar:cleanup-offline?'})
     return [
         Case(
             'cleanup, edit, verify without --cleanup: refuse the end',
@@ -201,6 +203,48 @@ def sessionCases() -> list[Case]:
             [SKILL_LOAD, cleanup, grew, inTurn(STOP, 'p2')],
             None,
         ),
+        Case(
+            'cleanup, /nar:cleanup-off, edit, verify without --cleanup: allow the end',
+            [SKILL_LOAD, cleanup, cat_lists, *inTurns([CLEANUP_OFF, edit('src/a.py'), verify, cat_lists, STOP], 'p2')],
+            None,
+        ),
+        Case(
+            '/nar:cleanup-off, then a cleanup that grew: refuse the end',
+            [SKILL_LOAD, cleanup, grew, cat_lists, *inTurns([CLEANUP_OFF, cleanup, grew, cat_lists, STOP], 'p2')],
+            'block-growth',
+        ),
+        Case(
+            '/nar:cleanup-off, then cleanup, edit, verify without --cleanup: refuse the end',
+            [SKILL_LOAD, CLEANUP_OFF, cleanup, cat_lists, edit('src/a.py'), verify, cat_lists, STOP],
+            'block-cleanup',
+        ),
+        Case(
+            'cleanup, /nar:cleanup-off in a sentence, edit, verify without --cleanup: allow the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                cat_lists,
+                *inTurns([off_in_sentence, edit('src/a.py'), verify, cat_lists, STOP], 'p2'),
+            ],
+            None,
+        ),
+        Case(
+            'cleanup, /nar:cleanup-offline, edit, verify without --cleanup: refuse the end',
+            [
+                SKILL_LOAD,
+                cleanup,
+                cat_lists,
+                *inTurns([off_lookalike, edit('src/a.py'), verify, cat_lists, STOP], 'p2'),
+            ],
+            'block-cleanup',
+        ),
+        Case(
+            'subagent cleanup, /nar:cleanup-off, subagent edit and verify without --cleanup: allow the subagent end',
+            [SKILL_LOAD, asAgent(cleanup, 'a1'), sub_lists, CLEANUP_OFF, sub_edit, sub_verify, sub_lists, sub_stop],
+            None,
+        ),
+        Case('/nar:cleanup-off: tell Claude', [SKILL_LOAD, CLEANUP_OFF], 'context'),
+        Case('/nar:cleanup-off with no skill loaded: nothing', [CLEANUP_OFF], None),
         Case('subagent edit, main verify: refuse the subagent end', [SKILL_LOAD, sub_edit, verify, sub_stop], 'block'),
         Case(
             'subagent edit and verify: allow the subagent end',
@@ -392,6 +436,15 @@ def checkSnapshots() -> dict[str, bool]:
             comparison.missing is None and not comparison.grew() and comparison.base_name == 'the snapshot'
         )
         checks['snapshot: the change since --since has the code of the feature'] = whole.grew() == ['code lines']
+
+        source_path.write_text(CART_BASE, encoding='utf-8')
+        callHook(CLEANUP_OFF, project, data_dir)
+        callHook(cleanup, project, data_dir)
+        record = json.loads((cache_dir / 'snapshot.json').read_text(encoding='utf-8'))
+        at_command = runGit(project, 'show', f'{record.get("tree")}:src/cart.js')
+        checks['/nar:cleanup-off: the next cleanup has the snapshot of the command'] = at_command == CART_BASE
+        log = (Path(data_dir) / 'sessions' / 'test-session.jsonl').read_text(encoding='utf-8')
+        checks['/nar:cleanup-off: a second snapshot'] = log.count('"snapshot-started"') == 2
     checks['no snapshot: a project without git names git'] = 'git failed' in str(missingCause([SKILL_LOAD, cleanup]))
     checks['no snapshot: a start without a result names the timeout'] = 'time limit' in str(
         missingCause([cleanup], started=True),
@@ -576,6 +629,10 @@ def inTurn(call: Call, turn: str) -> Call:
     return dataclasses.replace(call, turn=turn)
 
 
+def inTurns(calls: list[Call], turn: str) -> list[Call]:
+    return [inTurn(call, turn) for call in calls]
+
+
 ### vocabulary
 
 
@@ -617,6 +674,7 @@ CART_FEATURE = (
     '}\n'
 )
 PAGE_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:page'}})
+CLEANUP_OFF = Call('user-prompt', {'prompt': '/nar:cleanup-off'})
 STOP = Call('stop', {'stop_hook_active': False})
 STOP_AGAIN = Call('stop', {'stop_hook_active': True})
 

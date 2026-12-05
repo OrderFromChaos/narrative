@@ -5,8 +5,9 @@ tools are written once in core/ and lang/, and each entry skill gets a copy of t
 
 The SKILL.md of a skill with modules is the output of assemble.py: the frontmatter, then the rules. The SKILL.md of a
 skill with `combines`, such as `code`, has the frontmatter and one line. When the skill loads, Claude Code runs
-assemble.py and puts the output, the skills to load, in place of that line. When the frontmatter has `allowed-tools`,
-the line runs without a permission prompt.
+assemble.py and puts the output in place of that line. The output is the list of skills to load. When the frontmatter
+has `allowed-tools`, the line runs without a permission prompt. The SKILL.md of a skill with `source`, such as
+`cleanup-off`, is a copy of the source file.
 
 --check doesn't write a file. A file of skills/ that differs from the build, is missing, or isn't part of the build is
 an error. verify_docs.py runs the check.
@@ -92,6 +93,8 @@ def buildAll() -> dict[Path, bytes]:
             if target in built:
                 raise ManifestError(f'[{skill.name}] has two files named {target.name}')
             built[target] = readSource(source)
+    for copied in manifest.copied.values():
+        built[OUTPUT_DIR / copied.name / 'SKILL.md'] = readSource(copied.source)
     return built
 
 

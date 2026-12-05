@@ -75,13 +75,13 @@ NO_SNAPSHOT_EFFECT = (
     'The numbers include each change since HEAD, such as the uncommitted changes of a PR. Pass --cleanup-base REF to'
     ' measure from the commit before the cleanup.'
 )
+SNAPSHOT_TIMES = (
+    'The hooks of the nar plugin take a snapshot at the first load of a Narrative skill and at /nar:cleanup-off'
+)
 # the cause of a missing snapshot, by the `cause` of snapshot.json
 NO_SNAPSHOT_CAUSES = {
-    'timeout': (
-        'the snapshot of the repository at the first load of a Narrative skill took longer than the time limit of the'
-        ' hook'
-    ),
-    'error': 'git failed to take the snapshot of the repository at the first load of a Narrative skill',
+    'timeout': f'the last snapshot of the repository took longer than the time limit of the hook. {SNAPSHOT_TIMES}',
+    'error': f'git failed to take the last snapshot of the repository. {SNAPSHOT_TIMES}',
     'none': 'the hooks of the nar plugin took no snapshot in this session, because no Narrative skill was loaded',
 }
 NO_HOOKS_CAUSE = "the hooks of the nar plugin didn't run in this session"

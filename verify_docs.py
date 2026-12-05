@@ -208,9 +208,10 @@ def manifestProblems() -> list[str]:
     """
     # matches:
     # `[pr]`
+    # `[cleanup-off]`
     # rejects:
     # `[pr.hooks]`
-    table = re.compile(r'^\[(?P<name>[a-z]+)\]$', re.MULTILINE)
+    table = re.compile(r'^\[(?P<name>[a-z][a-z-]*)\]$', re.MULTILINE)
     built = {f'./skills/{name}' for name in table.findall((ROOT / 'skills.toml').read_text())}
     manifest = json.loads((ROOT / '.claude-plugin/marketplace.json').read_text())
     listed = {path for plugin in manifest['plugins'] for path in plugin.get('skills', [])}

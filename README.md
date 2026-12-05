@@ -175,6 +175,11 @@ script of your project with one of those names is not affected. Claude doesn't n
 doesn't write review lists, such as a run that ends with exit 2. After a compaction, Claude gets the names of the Narrative skills to load
 again. In a checkout of this repository, the hooks don't refuse a tool call.
 
+After a `verify.py --cleanup` run, the hooks also check the cleanup at the end of each turn of the session. To end
+those checks in a long session after the cleanup is done, type `/nar:cleanup-off`. The other checks stay on, and Claude
+can't run the command. A later `verify.py --cleanup` run starts a new cleanup, and the new cleanup is measured
+against the files at the command.
+
 When Python 3.11 or later isn't on the path as `python3`, `python` or `py -3`, or Git Bash isn't installed on Windows, the
 hooks don't refuse a tool call. To turn the hooks off, set the variable `NARRATIVE_HOOKS` to `off`, for example
 in `~/.claude/settings.json`:

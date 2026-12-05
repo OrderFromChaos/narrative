@@ -25,7 +25,8 @@
         "./skills/proposal",
         "./skills/brief",
         "./skills/runbook",
-        "./skills/pr"
+        "./skills/pr",
+        "./skills/cleanup-off"
       ]
     }
   ]

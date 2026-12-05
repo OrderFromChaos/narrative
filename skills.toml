@@ -3,7 +3,8 @@
 # language's source files. `marker`, when given, names build files at the repository root and a text
 # that one of them must contain, or a combined skill does not load the skill. A table with `combines`
 # is a skill for a repository with several languages: the rules of each combined language that the
-# repository has.
+# repository has. A table with `source` names a whole SKILL.md that build_skills.py copies as written,
+# such as the command of a hook.
 #
 # build_skills.py writes skills/<name>/: a SKILL.md with the frontmatter and one line that runs
 # assemble.py when the skill loads, and a copy of each file in `files`. skills/ is generated. Edit
@@ -226,3 +227,6 @@ requires = ["core", "repo"]
 [code]
 description = "Write or review code in the Narrative house style in a repository with more than one language, such as a GTNH mod with Python scripts. Loads the rules of each language the repository has: Python, and Java in a GTNH build. Use when a change spans languages; for one language, nar:python or nar:gtnh load less. For C, C++, JavaScript, TypeScript, or Verilog files, nar:code also loads nar:repo and names the verify.py of nar:core."
 combines = ["python", "gtnh"]
+
+[cleanup-off]
+source = "hooks/cleanup-off.md"

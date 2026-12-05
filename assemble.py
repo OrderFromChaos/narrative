@@ -88,16 +88,18 @@ def skillText(manifest: Manifest, name: str) -> str:
 
 
 def readManifest(manifest_path: Path) -> Manifest:
-    """Read skills.toml: a table with `modules` has rules, and a table with `combines` names other skills.
+    """Read skills.toml: a table with `modules` has rules, a table with `combines` names other skills, and a table with
+    `source` names a whole SKILL.md.
 
     Raises:
-        ManifestError: a table has neither `modules` nor `combines`, has no description, or names an
-            unknown skill.
+        ManifestError: a table doesn't have `modules`, `combines` or `source`, or doesn't have a description, or has the
+            name of a skill without a table.
     """
     with manifest_path.open('rb') as manifest:
         tables = tomllib.load(manifest)
     modular: dict[str, ModularSkill] = {}
     combined: dict[str, CombinedSkill] = {}
+    copied: dict[str, CopiedSkill] = {}
     try:
         for name, table in tables.items():
             if 'modules' in table:
@@ -113,8 +115,10 @@ def readManifest(manifest_path: Path) -> Manifest:
                 )
             elif 'combines' in table:
                 combined[name] = CombinedSkill(name, table['description'], tuple(table['combines']))
+            elif 'source' in table:
+                copied[name] = CopiedSkill(name, table['source'])
             else:
-                raise ManifestError(f'[{name}] in skills.toml has neither modules nor combines')
+                raise ManifestError(f"[{name}] in skills.toml doesn't have modules, combines or source")
     except KeyError as exc:
         raise ManifestError(f'a table in skills.toml has no {exc.args[0]}') from exc
     named = [(skill.name, skill.combines) for skill in combined.values()]
@@ -123,7 +127,7 @@ def readManifest(manifest_path: Path) -> Manifest:
         unknown = [other for other in others if other not in modular]
         if unknown:
             raise ManifestError(f'[{name}] names {", ".join(unknown)}, which skills.toml has no table for')
-    return Manifest(modular, combined)
+    return Manifest(modular, combined, copied)
 
 
 def staticSkill(skill: ModularSkill) -> str:
@@ -268,9 +272,18 @@ class CombinedSkill:
 
 
 @dataclass(frozen=True)
+class CopiedSkill:
+    """A table of skills.toml with `source`: a whole SKILL.md, relative to the repository root."""
+
+    name: str
+    source: str
+
+
+@dataclass(frozen=True)
 class Manifest:
     modular: dict[str, ModularSkill]
     combined: dict[str, CombinedSkill]
+    copied: dict[str, CopiedSkill]
 
 
 class ManifestError(ValueError):
