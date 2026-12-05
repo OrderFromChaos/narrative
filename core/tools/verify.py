@@ -9,8 +9,8 @@ The steps, in order:
 1. Each paragraph of a comment is filled again up to the line limit of the file. --since limits the re-wrap to
    paragraphs with a changed line. --no-fix skips the re-wrap, and each paragraph that the re-wrap would change is a
    NAR125 finding.
-2. The wording checks NAR012 to NAR016, NAR018 and NAR024 of wording.py run over the comment passages and the pages, and
-   NAR028 runs over the pages.
+2. The wording checks NAR012 to NAR016, NAR018 and NAR024 of wording.py run over the comment passages and the pages,
+   NAR028 runs over the pages, and NAR030 runs over the Markdown pages.
 3. agentverbs.py runs with the interpreter of the lint venv.
 4. finishRun() of verifycore.py measures a cleanup and writes the review lists to review-lists.txt in the cache
    directory. The path of the file and the number of entries in each list are on the last line of the output.

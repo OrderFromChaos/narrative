@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html>
+<body>
+<h1>Refund Requests</h1>
+<p>A shop manager approves each refund under £500.</p>
+<pre class="mermaid">
+sequenceDiagram
+    participant C as Customer
+    C-&gt;&gt;S: refund request
+</pre>
+<div class="mermaid diagram">
+flowchart LR
+    R["Refund request<br/>with the order number"] --&gt;|over £500| F[Finance director]
+</div>
+<pre>
+REFUND_LIMIT_PENCE = 50_000
+</pre>
+<p>The finance director approves each refund over £500.</p>
+</body>
+</html>

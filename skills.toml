@@ -131,7 +131,7 @@ files = [
 requires = ["core"]
 
 [proposal]
-description = "Write or review a proposal in the Narrative house style: a page that recommends a course of action to a decision-maker, such as a refund policy for a finance director. Suggestions, not decisions or prohibitions, no mechanism the rule works without, schedules as guidelines, a weaknesses section, and an order by the reader's role. Loads nar:page and nar:core."
+description = "Write or review a proposal in the Narrative house style: a page that recommends a course of action to a decision-maker, such as a refund policy for a finance director, or a plan of a change for the user's approval. Suggestions, not decisions or prohibitions, no mechanism the rule works without, schedules as guidelines, a diagram of each changed workflow, a weaknesses section, and an order by the reader's role. Loads nar:page and nar:core."
 modules = [
     "page/categories/load-page.md",
     "page/categories/proposal.md",

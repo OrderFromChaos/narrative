@@ -1,11 +1,12 @@
 """Check the page checks of core/tools/wording.py against expected files.
 
 Each fixture is a page in core/tests/pages/, and each expected file has the name of the page and another suffix:
-- `<page>.findings`: the NAR028 findings of wording.checkPage(), one `line: code detail` per line.
+- `<page>.findings`: the NAR028 and NAR030 findings of wording.checkPage(), one `line: code detail` per line.
 - `<page>.sections`: the section list of wording.listSections(), with the name of the page in place of the path.
+- `<page>.passages`: the passages of prose.readPassages(), one `line: text` per line.
 
-Give each page a `.findings` file, a `.sections` file, or both. --update writes the expected files from the current
-output, for a fixture whose output you have read and checked.
+Give each page one or more of the three files. --update writes the expected files from the current output, for a fixture
+whose output you have read and checked.
 
 Usage:
     $ python3 core/tests/run_pages.py
@@ -28,11 +29,12 @@ TESTS_DIR = Path(__file__).resolve().parent
 FIXTURES_DIR = TESTS_DIR / 'pages'
 sys.path.insert(0, str(TESTS_DIR.parent / 'tools'))
 
+import prose  # noqa: E402
 import wording  # noqa: E402
 
 
 # the codes of the page checks that the fixtures cover. The other wording codes have Java fixtures
-CODES = frozenset({'NAR028'})
+CODES = frozenset({'NAR028', 'NAR030'})
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 
@@ -54,6 +56,7 @@ def main() -> int:
             '.sections': [
                 entry.replace(str(page), page.name, 1) for entry in wording.listSections(page, changed_lines=None)
             ],
+            '.passages': [f'{passage.lines[0]}: {passage.text}' for passage in prose.readPassages(page)],
         }
         expected_paths = [page.with_name(page.name + suffix) for suffix in outputs]
         if args.update:
@@ -61,7 +64,7 @@ def main() -> int:
                 page.with_name(page.name + suffix).write_text(''.join(f'{line}\n' for line in lines), encoding='utf-8')
             continue
         if not any(path.is_file() for path in expected_paths):
-            print(f'FAIL {page.name}: no .findings or .sections file')
+            print(f'FAIL {page.name}: no .findings, .sections or .passages file')
             failures += 1
             continue
         for suffix, lines in outputs.items():

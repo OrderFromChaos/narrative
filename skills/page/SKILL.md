@@ -89,8 +89,9 @@ bare `fare_code 6` for the sixth fare.
 
 **A reader can follow the page without another file.** (R13-standalone) Don't refer to material off
 the page, such as another file like the supplier comparison, `the surveyed shops`, `the note above
-the boxes` on a page without such a note, or `the manager's check` in a process without such a step.
-Don't refer to the session of the page, such as `as before` or `the previous candidate`.
+the boxes` on a page without such a note, `steps 2 to 5` of a procedure that isn't on the page, or
+`the manager's check` in a process without such a step. Don't refer to the session of the page, such
+as `as before` or `the previous candidate`.
 
 **Keep to the question of the page.** (R13-on-question) Delete or narrow a section without an answer
 to the question. A comparison with a rival bakery's prices doesn't belong on a page about delivery
@@ -481,10 +482,21 @@ order files, prices.csv and stock.csv, or a reader can't tell which step writes 
 
 **Split or delete a catch-all node**, such as `kitchen, tills, delivery`. (R13-catch-all)
 
-**Draw separate charts for steps with different people, and draw a loop as a loop.**
+**Draw separate diagrams for steps with different people, and draw a loop as a loop.**
 (R13-split-flow) The order request (shop to warehouse) and the restock request (warehouse to
-supplier) get two charts. Pack, check and re-pack is a loop, and a chart of three boxes in a line
-doesn't show the loop.
+supplier) get two diagrams. Pack, check and re-pack is a loop, and a diagram of three boxes in a
+line doesn't show the loop.
+
+**Write diagram text by the rules of the page.** (R15-diagram-text) Diagram text is the text of each
+node, participant, arrow, note, and group of a diagram. Name each step in diagram text by the act of
+the step, and leave out a step number or a step name from another file (R13-standalone). Give each
+word of diagram text the meaning that the word has in the prose of the page (R13-one-meaning).
+`checks 1 to 3 on the files` → `stock, price, and address checks on the order files`.
+
+**In a Markdown page, draw each diagram as one fence with the language `mermaid`.**
+(R15-mermaid-fence) The Claude app renders the fence as the diagram, and the toggle `</>` of the
+diagram switches to the source. Leave out a second copy of the diagram, such as the source in
+another code block, an image of the diagram, or a list of the calls of the diagram.
 ## Tables
 
 **Keep column headers short.** (R13-header) Remove each word of a column header that the reader gets

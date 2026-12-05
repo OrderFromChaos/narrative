@@ -1,0 +1,26 @@
+1: Refund Requests
+3: A shop manager approves each refund under £500.
+8: Customer
+9: Shop manager
+10: F
+11: refund request with the order number
+13: check the order against the till log
+14: refund under £500
+15: refund to the card
+16: refund over £500
+17: request for approval
+19: each open request
+20: weekly list
+26: Before the move
+28: Refund request with the order number
+28: over £500?
+29: yes
+29: Finance director
+30: no
+30: Shop manager
+32: after
+33: weekly
+33: Refund request
+33: Shop manager
+41: Waiting for approval
+42: approval

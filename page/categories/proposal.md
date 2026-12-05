@@ -1,8 +1,8 @@
 # Narrative: proposals
 
 A proposal is a page with a recommendation to a decision-maker, such as a refund policy for a
-finance director. The decision-maker may adopt the page as a written procedure, and an auditor
-checks the team against a written procedure.
+finance director, or a plan of a change for the user's approval. The decision-maker may adopt the
+page as a written procedure, and an auditor checks the team against a written procedure.
 
 **Write recommendations, and leave decisions and prohibitions to the decision-maker.**
 (R13-suggestions) Leave out negotiation tactics and fallback positions, such as a section on what to
@@ -33,6 +33,18 @@ quote, because a mark doesn't render in a code block.
 > refund~~.
 >
 > After: A finance director approves each refund over *£500*.
+
+**For each workflow that changes under the proposal, draw the workflow before and after the
+change.** (R15-workflow-diagram) A workflow is a series of calls between people, agents, programs,
+and the parts of a program, such as a request to a manager, the brief of a subagent, or a call
+between two stages of a render pipeline. The workflow changes when a call is added, removed, or
+moved, or when a call runs a different number of times. A change to the content of a call, such as
+one question more or less in a report, doesn't change the workflow. A proposal to move the approval
+of a refund from the finance director to the shop manager gets a diagram of the refund request
+before the move and after the move. A workflow that starts under the proposal, such as a trial with
+several agents, gets one diagram. Leave out of the diagram the calls that a loaded skill requires
+for each change, such as a run of the checks of the skill, unless those calls change under the
+proposal.
 
 **Add a weaknesses section for the decision-maker.** (R13-weaknesses, R15-weakness-reader) Compare
 the recommendation with each alternative that the page or the request names, such as the refund

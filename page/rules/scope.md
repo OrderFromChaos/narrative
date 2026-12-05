@@ -2,8 +2,9 @@
 
 **A reader can follow the page without another file.** (R13-standalone) Don't refer to material off
 the page, such as another file like the supplier comparison, `the surveyed shops`, `the note above
-the boxes` on a page without such a note, or `the manager's check` in a process without such a step.
-Don't refer to the session of the page, such as `as before` or `the previous candidate`.
+the boxes` on a page without such a note, `steps 2 to 5` of a procedure that isn't on the page, or
+`the manager's check` in a process without such a step. Don't refer to the session of the page, such
+as `as before` or `the previous candidate`.
 
 **Keep to the question of the page.** (R13-on-question) Delete or narrow a section without an answer
 to the question. A comparison with a rival bakery's prices doesn't belong on a page about delivery

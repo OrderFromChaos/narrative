@@ -5,7 +5,8 @@ NAR012 to NAR016, NAR018, and NAR024 flag wording that a comment, docstring or p
 read lines of prose. A language's checker passes in the lines of the language's comments and doc comments, and
 checkPage() reads a Markdown, HTML or plain text page through prose.py. checkPage() also reports NAR028 on a page: a
 release named by the release's place in the history, such as `older bundles`, in a sentence without a version number or
-a date.
+a date. checkPage() reports NAR030 when a fence of a Markdown page has a Mermaid diagram and doesn't have the language
+`mermaid`.
 
 For the section list of verify.py, listSections() lists each section of a page with the section's size. For verify.py
 --cleanup, readCleanupBase() reads the snapshot of the cleanup that the hooks of the nar plugin took, and pageSize()
@@ -50,6 +51,7 @@ RULES = {
     'NAR018': 'possessive "own" in a comment or docstring. Drop "own", or name the owner',
     'NAR024': 'contrast with ", not" or "not merely". State the fact, and a fact about the other thing separately',
     'NAR028': 'release named by its place in the history, on a page. Write the version number or the date',
+    'NAR030': 'Mermaid diagram in a fence without the language mermaid, on a page. Open the fence with ```mermaid',
     'NAR000': 'file could not be read or parsed',
 }
 
@@ -103,6 +105,8 @@ def checkPage(checked_file: Path) -> list[Finding]:
     list_items = {passage.lines[0] for passage in passages if passage.list_item}
     suppressed = prose.suppressedCodes(source)
     findings = [*wordingFindings(prose_lines, list_items, checked_file), *undatedReleases(passages, checked_file)]
+    if checked_file.suffix.lower() in ('.md', '.markdown'):
+        findings += unrenderedDiagrams(source, checked_file)
     return [f for f in findings if not (suppressed.get(f.line, set()) & {f.code, 'ALL'})]
 
 
@@ -153,6 +157,42 @@ def undatedReleases(passages: list[prose.Passage], checked_file: Path) -> list[F
                         Finding(checked_file, passage.lineAt(cursor + found.start()), 'NAR028', repr(phrase)),
                     )
             cursor += len(sentence)
+    return findings
+
+
+def unrenderedDiagrams(markdown: str, checked_file: Path) -> list[Finding]:
+    """Flag NAR030: a fence whose first line opens a Mermaid diagram, when the language of the fence isn't `mermaid`.
+
+    A viewer renders only a `mermaid` fence as a diagram. The source of the diagram in another fence is a second copy of
+    the diagram, or a diagram that the reader sees as code.
+
+    Returns:
+        One finding per fence, on the line that opens the fence.
+    """
+    # matches:
+    # `sequenceDiagram`
+    # `flowchart TB`
+    # `stateDiagram-v2`
+    # rejects:
+    # `graph of the delays`
+    MERMAID_OPENING = re.compile(
+        r'(?:sequenceDiagram|classDiagram|stateDiagram(?:-v2)?|erDiagram|journey|gantt|pie|gitGraph|mindmap|timeline'
+        r'|quadrantChart|requirementDiagram|sankey-beta|xychart-beta|block-beta)\b'
+        r'|(?:flowchart|graph)\s+(?:TB|TD|BT|RL|LR)\b',
+    )
+    findings: list[Finding] = []
+    # the line that opened the fence, and whether the fence is a `mermaid` fence, while a fence is open
+    fence: tuple[int, bool] | None = None
+    first_line_read = False
+    for number, line in enumerate(markdown.splitlines(), start=1):
+        if prose.FENCE.match(line):
+            fence = None if fence else (number, bool(prose.MERMAID_FENCE.match(line)))
+            first_line_read = False
+        elif fence and not first_line_read and line.strip() and not line.strip().startswith('%%'):
+            first_line_read = True
+            opening_line, is_mermaid = fence
+            if not is_mermaid and MERMAID_OPENING.match(line.strip()):
+                findings.append(Finding(checked_file, opening_line, 'NAR030', repr(line.strip())))
     return findings
 
 

@@ -1,0 +1,17 @@
+1: Release notes
+3: Bundles before this version have no `extents`.
+5: Older bundles have only `damageSource`.
+7: In older builds, the walk took about 50 ticks.
+9: Exports before v1.1.0 have no `route_variant` column.
+11: Bundles from earlier versions of pack 2.9.0 differ.
+13: The current release, 2026-04-13, adds swaps.
+15: Logs from earlier versions repeat a line.
+18: The version field names the release.
+20: A rule can quote `older bundles` as an example.
+22: Saves from the previous release have no anchor.
+28: Bundle
+28: Censuses
+30: older bundles
+30: from `/audit snapshot` only
+31: v0.6.0 and later
+31: hourly

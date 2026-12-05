@@ -266,6 +266,7 @@ Values indicate rate per 100 comment blocks, with 95% CIs.
 | `NAR027` | the value of a constant in a comment: `# retry every 30 s` above `RETRY_DELAY_SECONDS = 30` |
 | `NAR028` | a release named by its place in the history, on a page: `bundles before this version` |
 | `NAR029` | a sentence without a verb in a comment or docstring: `In tooltip order.` |
+| `NAR030` | a Mermaid diagram in a fence without the language `mermaid`, on a Markdown page |
 
 `NAR000` is code for a file that could not be read or parsed.
 
