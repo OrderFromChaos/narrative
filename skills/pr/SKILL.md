@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table of three rows or fewer, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core.
+description: Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table with a row for each case of the change, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core.
 ---
 **Before you write or review a page, load the skills `nar:core` and `nar:page` with the Skill
 tool**, unless they are loaded already. This skill has the rules for the kind of page in the title
@@ -56,17 +56,33 @@ tense, in place of a noun phrase of `R13-heading-noun`.
 
 ## PR rules
 
-**Open the summary with a before-and-after table of three rows or fewer.** (R13-pr-summary) A
-reviewer reads the problem first, then the change. Put the main change in the first row. The left
-column has the problem before the PR, with a count when the PR fixes several cases of one problem,
-such as `6 cases`. The right column has the state after the PR. When the PR has more than three
-changes, group the changes by topic, such as the cost of an item, or the items that a player can
-build. Give each topic one row, and write in each cell only what the changes of the topic have in
-common. Give two or more facts of a cell as a list in the cell: `- fact<br>- fact`. Two clauses
-joined by `and` are two facts: `The oven ran hot, and the timer reset.` →
-`- The oven ran hot.<br>- The timer reset.` Item 1 of the left cell and item 1 of the right cell are
-about one property, and so on for each item. Put a change only in the row of the topic of the
-change, and a bug fix in the row of the topic that the bug is about.
+**Open the summary with a before-and-after table, and give each case of the change a row.**
+(R13-pr-summary) A case is a situation that a reader can set up to see the change, such as a setting
+or an effect on the player. A reviewer reads the problem first, then the change. Put the main case in
+the first row. The left column has the problem of the case before the PR. The right column has the
+state of the case after the PR. Write the state in the terms of the case, such as a distance or a
+count. Give two or more facts of one case as a list in the cell: `- fact<br>- fact`.
+
+One row with `The departure board blanked in 2 cases` and `The board stays on while a bus is due` → a
+row for each case:
+
+```
+| Before | After |
+|---|---|
+| When the power saver is on, the departure board blanked after 30 s. | When the power saver is on, the departure board stays on while a bus is due within 10 minutes. |
+| When the departure board is at a depot, the board blanked at closing time. | When the departure board is at a depot, the board stays on until the last bus leaves. |
+```
+
+**Give each new dependency of the PR a row of the summary, and give the reason for the dependency in
+the row.** (R13-pr-dependency) A maintainer weighs each new dependency, and the diff has the
+dependency without the reason. The reason is the fault that the PR would have without the
+dependency. A compile-only dependency gets a row too.
+
+```
+| Before | After |
+|---|---|
+| The timetable app didn't depend on GeoTiles. | The timetable app has a new compile-only dependency on GeoTiles 3.2. When GeoTiles is missing, the timetable app draws each bus lane of the route map as a road. |
+```
 
 Leave out each value that the PR doesn't change, including as the reason for a change, such as `The
 menu had 12 loaves before this PR too`.
@@ -80,28 +96,44 @@ the fact of another section. Leave the summary out of the check, because a summa
 the sections again.
 
 When the diff, the commits, and the issue don't show the problem that the PR fixes, ask the person who
-asked you for the PR, before you write the summary. Leave each old and new value and the history of each
-bug for the sections after the summary. Put `[Breaking]` before the title of a PR with a break.
+asked you for the PR, before you write the summary. Leave a table of old and new values and the history of
+each bug for the sections after the summary. Put `[Breaking]` before the title of a PR with a break.
 
-A summary with a row for each of 6 bugs of a settings screen and a row for each of 2 new sliders →
-one row for the bugs, and one row for the sliders. The fix to the default of the effects volume goes
-in the row of the sliders:
+**Give the facts that a maintainer needs to judge the change, and leave out each fact that the
+maintainer gets from the diff, the images, or the names of the code.** (R13-pr-length) A long body
+has costs:
+- A maintainer puts off a PR that is hard to understand.
+- Each claim is one more chance of a wrong claim.
+- Among many details, a maintainer can miss the main change.
+- An AI writes more than the reader needs out of habit.
+
+**Leave out each sentence about how to read a table, or about how you measured the values.** (R13-pr-table-method)
+For example, leave out a sentence about:
+- the order of the two values in a cell
+- a setting that is the same in each row, such as the test phone
+- the statistic of each value, such as a median
+
+This rule replaces `R13-footnotes` of `nar:page` for such a sentence. Keep the conclusion of the table by `R13-tables`
+of `nar:page`. Put a setting that the maintainer needs in a column header when the setting is the same in each row, and
+in the row label when the setting differs between rows, such as `Depot, 40 departures`:
 
 ```
-| Before | After |
-|---|---|
-| A setting on the settings screen was lost or wrong in 6 cases. | - The game saves each setting.<br>- The settings screen has the saved value of each setting. |
-| - Music and effects shared one volume slider.<br>- Effects started at full volume. | - Music and effects have a slider each.<br>- Effects start at half volume. |
+| Departure board, 4G | Load time |
+|---|---:|
+| Depot, 40 departures | 1.8 s → 0.6 s |
+| Stop, 6 departures | 0.4 s → 0.3 s |
 ```
 
 **Give in the body each change of the diff that changes the game for a player or changes the
 behaviour for code of another project.** (R13-pr-side-effects) A refactor can change what a player
-sees, such as a new recipe order in a crafting menu after a change to the recipe registry. When the
-commits and the issue don't mention a change, ask the user whether the author meant the change.
+sees, such as a new recipe order in a crafting menu after a change to the recipe registry. Write each
+change as what a player sees, and leave out the rule of the code behind the change, such as the
+formula of a distance. When the commits and the issue don't mention a change, ask the user whether
+the author meant the change.
 
 **List each related defect that stays after this PR in a section of the body, and give a link and
 one fact for each defect.** (R13-pr-scope) Fix a defect that is new in this PR in the same PR, or ask
-the user.
+the user. Leave out a defect that you couldn't reproduce.
 
 ```
 - #57: the oven timer resets on a server restart. The defect is in the save code.
@@ -116,15 +148,11 @@ Acclimatiser and Drone Domestication Station)`, then `Mega Apiary`.
 `the config "oven" section` → `new config "oven" section`.
 
 **Leave out a tour of the diff, because the reviewer has the diff.** (R13-pr-diff) This is
-`R13-reader-knows` for a PR. Leave out a list of changed classes and a list of commits. Leave out a
+`R13-reader-knows` for a PR. Leave out a list of changed classes and a list of commits. A new dependency stays in the summary
+by R13-pr-dependency. Leave out a
 fact that each player of the modpack knows, such as a restart of the server after an update of a
 mod. When code of another project must change, give that code before and after the PR:
 `registry.add(new HarvesterItem())` → `registry.add(HarvesterItem.of(config))`.
-
-**When the reviewer has to check the cause of a bug or a behaviour, link the lines of code at a
-pinned commit.** (R13-pr-code-evidence) Link the lines at the commit of the base branch, such as
-`https://github.com/<owner>/<repo>/blob/<commit>/src/oven/Oven.java#L40-L42`. Quote the lines in a
-code block only when a sentence or a table of the body doesn't have the fact of the lines.
 
 **Tick a checklist item of a template only for a step you took in this session, or for a statement
 about the PR that is true.** (R13-pr-checklist) The author must tick each statement about the
@@ -157,15 +185,16 @@ has for the kind. A PR can have two kinds of change, such as a bug fix and a new
   - replacement
 - Bug fix
   - symptom
-  - cause in one short sentence or two, unless the whole cause is in the diff, such as a typo in
-    the layout of a structure
+  - cause as a clause in the row of the bug in the summary, such as `The timer reset on a restart,
+    because the save left out the timer`, unless the whole cause is in the diff, such as a typo in the
+    layout of a structure
   - steps to reproduce, only for a bug without an issue. For a bug that you can show with a command,
     give the command and the output in code blocks
 - Visual bug fix
   - image of the bug and of the fix
-  - versions with the bug
+  - the first version with the bug, when one commit added the bug
 - Performance
-  - numbers before and after, at a stated load
+  - numbers before and after in a table (`R13-pr-table-method`)
 - Change for other mods
   - mods affected
   - change each mod needs
@@ -181,8 +210,19 @@ evidence that you can't make or find.** (R13-pr-ask-facts)
 - a measurement: run the benchmark or profiler on the build before and after the PR.
 - the first version with a bug: run `git tag --contains` on the commit that added the bug.
 
-Don't open a PR with a placeholder. When neither you nor the user can make or find a piece of
-evidence, leave the evidence out.
+Don't open a PR with a placeholder. An image line with the path of a screenshot isn't a placeholder
+(R13-pr-image). When neither you nor the user can make or find a piece of evidence, leave the evidence
+out.
+
+**Put each screenshot in the body as an image line, and leave out a description of the image.**
+(R13-pr-image) The reader sees what the image shows. You may put an image line in a table cell when
+the image shows the state of the cell, such as `![Oven light at 220 °C](oven-light-after.png)` in
+the `After` cell of the oven light. The caption of the image line may have the states side by side
+in the image in a few words, such as `![Oven light at 220 °C, before and after this
+PR](oven-light.png)`. The settings of the scene, such as the time of day, go in the caption only
+when the setting differs between the two sides of the image. `gh` can't upload an image, so the
+image line has the path of the screenshot. Before you open the PR, give the author the path of each
+screenshot, and the author drags the file into the GitHub editor.
 
 ## Steps for a PR
 
