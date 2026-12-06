@@ -1,6 +1,6 @@
 ---
 name: pr
-description: Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table with a row for each case of the change, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core.
+description: Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table with a row for each topic of the change, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core.
 ---
 **Before you write or review a page, load the skills `nar:core` and `nar:page` with the Skill
 tool**, unless they are loaded already. This skill has the rules for the kind of page in the title
@@ -56,21 +56,21 @@ tense, in place of a noun phrase of `R13-heading-noun`.
 
 ## PR rules
 
-**Open the summary with a before-and-after table, and give each case of the change a row.**
-(R13-pr-summary) A case is a situation that a reader can set up to see the change, such as a setting
-or an effect on the player. A reviewer reads the problem first, then the change. Put the main case in
-the first row. The left column has the problem of the case before the PR. The right column has the
-state of the case after the PR. Write the state in the terms of the case, such as a distance or a
-count. Give two or more facts of one case as a list in the cell: `- fact<br>- fact`.
+**Open the summary with a before-and-after table, and give each topic of the change a row.**
+(R13-pr-summary) A topic is one thing that the PR changes for a player or for the code of another
+project, such as ticket prices or the departure board in power-saver mode. A case is a setting or a
+condition, such as a group of 5 at a ticket machine. Put the main topic in the first row. Give the
+number of a case, such as a distance or a count, when the case has one. Give each case of a topic a
+bullet in both cells, and keep the order of the cases in both cells. A cell with two cases is
+`- case<br>- case`.
 
-One row with `The departure board blanked in 2 cases` and `The board stays on while a bus is due` → a
-row for each case:
+Child fares and group fares are both ticket prices, so give them one row and a bullet each:
 
 ```
 | Before | After |
 |---|---|
+| - A child ticket on a night bus cost the adult fare.<br>- A group of 5 paid 5 adult fares. | - A child ticket on a night bus costs half the adult fare.<br>- A group of 5 or more pays 20% less. |
 | When the power saver is on, the departure board blanked after 30 s. | When the power saver is on, the departure board stays on while a bus is due within 10 minutes. |
-| When the departure board is at a depot, the board blanked at closing time. | When the departure board is at a depot, the board stays on until the last bus leaves. |
 ```
 
 **Give each new dependency of the PR a row of the summary, and give the reason for the dependency in
@@ -185,7 +185,7 @@ has for the kind. A PR can have two kinds of change, such as a bug fix and a new
   - replacement
 - Bug fix
   - symptom
-  - cause as a clause in the row of the bug in the summary, such as `The timer reset on a restart,
+  - cause as a clause after the bug in the summary, such as `The timer reset on a restart,
     because the save left out the timer`, unless the whole cause is in the diff, such as a typo in the
     layout of a structure
   - steps to reproduce, only for a bug without an issue. For a bug that you can show with a command,

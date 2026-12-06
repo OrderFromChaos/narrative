@@ -158,7 +158,7 @@ modules = [
 requires = ["page"]
 
 [pr]
-description = "Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table with a row for each case of the change, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core."
+description = "Write or review the title and body of a pull request to a GTNH (GregTech New Horizons) mod or modpack repository in the Narrative house style. The title is an imperative clause of the visible change, the PR template's headings stay as written, the summary is a before-and-after table with a row for each topic of the change, evidence fits the kind of change, internals the reviewer reads in the diff stay out, and links come with the fact the reader needs. Loads nar:page and nar:core."
 modules = [
     "page/categories/load-page.md",
     "page/categories/pr.md",
