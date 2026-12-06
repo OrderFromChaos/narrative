@@ -1,12 +1,15 @@
 """Print the SKILL.md of an entry skill of Narrative, or the skills to load for a repository.
 
-For a skill with `modules` in skills.toml, the output is a whole SKILL.md: the frontmatter, then
-each module in the order of skills.toml. build_skills.py writes that output to skills/<name>/.
+For a skill with `modules` in skills.toml, the output is a whole SKILL.md: the frontmatter, then each module in the
+order of skills.toml. build_skills.py writes that output to skills/<name>/. A skill with `extends` has the modules of
+the table, then each module of the extended skill that isn't on the `drop` list of the table. A cut span of a module
+starts with `<!-- cut: TAG... -->` and ends with `<!-- end cut -->`. The SKILL.md of a skill whose `cut` is one of the
+tags doesn't have the span, and the SKILL.md of every other skill has the text of the span without the marks.
 
-For a skill with `combines`, such as `code`, the output is one short paragraph: the languages of
-the current directory, with the most files first, and the skills to load with the Skill tool. The
-SKILL.md of `code` runs this script when the skill loads. Claude Code shows an agent at most 2 KB of
-such output, and saves longer output to a file, so the paragraph names skills and has no rules.
+For a skill with `combines`, such as `code`, the output is one short paragraph: the languages of the current directory,
+with the most files first, and the skills to load with the Skill tool. The SKILL.md of `code` runs this script when the
+skill loads. Claude Code shows an agent at most 2 KB of such output, and saves longer output to a file, so the paragraph
+names skills and has no rules.
 
 With --requires, the output is the skills that a skill requires, one per line, for install.sh.
 
@@ -25,11 +28,13 @@ from __future__ import annotations
 import argparse
 import collections
 import os
+import re
 import subprocess
 import sys
 import tomllib
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Any
 
 
 ROOT = Path(__file__).resolve().parent
@@ -41,9 +46,15 @@ PLUGIN_NAME = 'nar'
 CORE_LANGUAGES = 'C, C++, JavaScript, TypeScript, or Verilog'
 # the directories left out of a walk of a directory with no git repository
 SKIPPED_DIRECTORIES = frozenset({'.git', '.gradle', 'build', 'node_modules', '.venv', '__pycache__'})
-# the largest number of files in a walk, so the load time of a skill on a large directory with no git
-# repository has a bound
+# the largest number of files in a walk, so the load time of a skill on a large directory with no git repository has a
+# bound
 MAX_WALKED_FILES = 200_000
+# matches a span that a skill with a cut tag leaves out:
+# `<!-- cut: hunt words -->**Comments are not thinking traces.** ...<!-- end cut -->`
+CUT_SPAN = re.compile(r'<!-- cut: (?P<tags>[\w -]+?) -->(?P<body>.*?)<!-- end cut -->', re.DOTALL)
+CUT_MARK = re.compile(r'<!-- (?:cut: [\w -]+?|end cut) -->')
+# the place of a cut span until the spaces and the blank lines around the span are gone
+CUT_PLACE = '\x00'
 EXIT_SUCCESS = 0
 EXIT_BAD_REQUEST = 2
 
@@ -102,6 +113,8 @@ def readManifest(manifest_path: Path) -> Manifest:
     copied: dict[str, CopiedSkill] = {}
     try:
         for name, table in tables.items():
+            if 'extends' in table:
+                continue
             if 'modules' in table:
                 marker = table.get('marker')
                 modular[name] = ModularSkill(
@@ -112,6 +125,8 @@ def readManifest(manifest_path: Path) -> Manifest:
                     tuple(table.get('suffixes', ())),
                     tuple(table.get('requires', ())),
                     BuildMarker(tuple(marker['files']), marker['contains']) if marker else None,
+                    table.get('cut'),
+                    table.get('user-invocable', True),
                 )
             elif 'combines' in table:
                 combined[name] = CombinedSkill(name, table['description'], tuple(table['combines']))
@@ -119,6 +134,9 @@ def readManifest(manifest_path: Path) -> Manifest:
                 copied[name] = CopiedSkill(name, table['source'])
             else:
                 raise ManifestError(f"[{name}] in skills.toml doesn't have modules, combines or source")
+        for name, table in tables.items():
+            if 'extends' in table:
+                modular[name] = extendedSkill(name, table, modular)
     except KeyError as exc:
         raise ManifestError(f'a table in skills.toml has no {exc.args[0]}') from exc
     named = [(skill.name, skill.combines) for skill in combined.values()]
@@ -130,24 +148,76 @@ def readManifest(manifest_path: Path) -> Manifest:
     return Manifest(modular, combined, copied)
 
 
-def staticSkill(skill: ModularSkill) -> str:
-    """Write the whole SKILL.md of one skill: the frontmatter, then each module.
+def extendedSkill(name: str, table: dict[str, Any], modular: dict[str, ModularSkill]) -> ModularSkill:
+    """Read a table with `extends`: the modules of the table, then the modules of the extended skill that aren't on the
+    `drop` list.
+
+    The skill has the files of the extended skill, and doesn't require a skill.
 
     Raises:
-        ManifestError: a module is missing.
+        ManifestError: the extended skill doesn't have a table with modules, or `drop` names a module that the extended
+            skill doesn't have.
     """
-    frontmatter = f'---\nname: {skill.name}\ndescription: {skill.description}\n---\n'
-    return frontmatter + ''.join(readModule(module) for module in skill.modules)
+    base = modular.get(str(table['extends']))
+    if base is None:
+        raise ManifestError(f'[{name}] extends {table["extends"]}, which skills.toml has no table with modules for')
+    dropped = [str(module) for module in table.get('drop', [])]
+    if unknown := [module for module in dropped if module not in base.modules]:
+        raise ManifestError(f"[{name}] drops {', '.join(unknown)}, which [{base.name}] doesn't have")
+    own = tuple(str(module) for module in table.get('modules', []))
+    cut = table.get('cut')
+    return ModularSkill(
+        name,
+        str(table['description']),
+        own + tuple(module for module in base.modules if module not in dropped),
+        base.files,
+        (),
+        (),
+        None,
+        str(cut) if cut is not None else None,
+        bool(table.get('user-invocable', True)),
+    )
+
+
+def staticSkill(skill: ModularSkill) -> str:
+    """Write the whole SKILL.md of one skill: the frontmatter, then each module, without the spans of the cut tag of the
+    skill.
+
+    Raises:
+        ManifestError: a module is missing, or has a cut mark without a pair.
+    """
+    hidden = '' if skill.user_invocable else 'user-invocable: false\n'
+    frontmatter = f'---\nname: {skill.name}\ndescription: {skill.description}\n{hidden}---\n'
+    return frontmatter + applyCuts(''.join(readModule(module) for module in skill.modules), skill.cut)
+
+
+def applyCuts(text: str, cut: str | None) -> str:
+    """Leave out each span with the tag `cut`, and the marks of every other span.
+
+    Raises:
+        ManifestError: a cut mark doesn't have a pair.
+    """
+    kept = CUT_SPAN.sub(lambda span: CUT_PLACE if cut in span['tags'].split() else span['body'], text)
+    if stray := CUT_MARK.search(kept):
+        raise ManifestError(f'a module of skills.toml has {stray.group(0)} without a pair')
+    if CUT_PLACE not in kept:
+        return kept
+    lines = []
+    for line in re.sub(r'[ \t]*\x00[ \t]*', CUT_PLACE, kept).split('\n'):
+        if CUT_PLACE in line and not line.replace(CUT_PLACE, '').strip():
+            continue
+        lines.append(re.sub(r'^\x00+|\x00+$|\x00+(?=[.,:;)])', '', line).replace(CUT_PLACE, ' '))
+    return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines))
 
 
 def loadList(manifest: Manifest, combined: CombinedSkill, directory: Path) -> str:
     """Name the skills to load for the combined languages with source files in the directory.
 
     Returns:
-        One paragraph: the languages with their file counts, most files first, and every skill to load,
-        each skill that a language skill requires first. A language skill whose build marker is missing
-        is left out, with one line on why, and the skills it requires still load. Without a source file
-        of a combined language, one line about the missing files.
+        One paragraph: the languages with their file counts, most files first, and every skill to load, each skill that
+        a language skill requires first. A language skill whose build marker is missing is left out, with one line on
+        why, and the skills it requires still load. Without a source file of a combined language, one line about the
+        missing files.
     """
     counts = collections.Counter(Path(name).suffix.lower() for name in sourceFiles(directory))
     skills = [manifest.modular[name] for name in combined.combines]
@@ -213,7 +283,8 @@ def sourceFiles(directory: Path) -> list[str]:
     for current, directories, files in os.walk(directory):
         # a directory with a .git entry is another checkout, such as a worktree of another branch
         directories[:] = [
-            name for name in directories
+            name
+            for name in directories
             if name not in SKIPPED_DIRECTORIES and not (Path(current) / name / '.git').exists()
         ]
         walked.extend(files)
@@ -252,6 +323,11 @@ class ModularSkill:
     requires: tuple[str, ...]
     # the build that a combined skill needs before it loads this skill, such as a GTNH Gradle build
     marker: BuildMarker | None
+    # the tag of the spans that the skill leaves out, for a subagent that loads only this skill, such as `hunt`
+    cut: str | None
+    # False for a skill that only an agent loads, such as the skill of a hunt subagent. Claude Code leaves such a skill
+    # out of the slash commands of the user
+    user_invocable: bool
 
 
 @dataclass(frozen=True)

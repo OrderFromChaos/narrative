@@ -490,6 +490,67 @@ class FunctionShape:
     shape: str
 
 
+@dataclass(frozen=True)
+class Declaration:
+    name: str
+    kind: DeclarationKind
+    # the class, and the method of a parameter or a local, such as `MobOverlayScan.update()`
+    owner: str
+    # the declared type, or the return type of a method. Empty for a name without a declared type or an annotation
+    type: str
+    parameter_types: tuple[str, ...]
+    line: int
+    # a method with `@Override`, or a function with the decorator `override`
+    override: bool = False
+
+    def signature(self) -> str:
+        match self.kind:
+            case DeclarationKind.METHOD | DeclarationKind.FUNCTION:
+                return f'({", ".join(item or "?" for item in self.parameter_types)}) -> {self.type or "?"}'
+            case DeclarationKind.CLASS:
+                return 'class'
+            case (
+                DeclarationKind.FIELD
+                | DeclarationKind.CONSTANT
+                | DeclarationKind.PARAMETER
+                | DeclarationKind.LOCAL
+                | DeclarationKind.RECORD_COMPONENT
+                | DeclarationKind.LAMBDA_PARAMETER
+            ):
+                return self.type or '?'
+
+    def place(self) -> str:
+        place = f'{self.kind.value} in {self.owner}' if self.owner else self.kind.value
+        return f'{place} override' if self.override else place
+
+
+@dataclass(frozen=True)
+class Scope:
+    """A Scope has the classes and the function around a declaration."""
+
+    # the classes from the outermost, such as ('MobOverlayScan', 'Column')
+    classes: tuple[str, ...]
+    # the method or the function, such as `update()`, or an empty text in a class body or a module
+    function: str
+    in_lambda: bool = False
+
+    def declare(
+        self,
+        name: str,
+        declared: str,
+        parameter_types: tuple[str, ...] = (),
+        *,
+        kind: DeclarationKind,
+        line: int,
+        override: bool = False,
+    ) -> Declaration:
+        """Return the declaration of `name` here. A method, a class and a field belong to the class around them."""
+        class_members = {DeclarationKind.METHOD, DeclarationKind.FUNCTION, DeclarationKind.CLASS, DeclarationKind.FIELD}
+        in_function = self.function and kind not in class_members
+        owner = '.'.join([*self.classes, self.function] if in_function else self.classes)
+        return Declaration(name, kind, owner, declared, parameter_types, line, override)
+
+
 class WrittenComment(Protocol):
     """readCommentLines() reads these properties of a `Comment` of slashcomments.py and of the codeprose.py of Java."""
 
@@ -518,6 +579,18 @@ class BlockKind(Enum):
     OTHER = 'other'
 
 
+class DeclarationKind(Enum):
+    CLASS = 'class'
+    FIELD = 'field'
+    CONSTANT = 'constant'
+    METHOD = 'method'
+    FUNCTION = 'function'
+    PARAMETER = 'parameter'
+    LOCAL = 'local'
+    RECORD_COMPONENT = 'record component'
+    LAMBDA_PARAMETER = 'lambda parameter'
+
+
 @dataclass(frozen=True)
 class BraceBlock:
     kind: BlockKind
@@ -528,3 +601,7 @@ class BraceBlock:
     closing: int
     # the index of the enclosing block in the list of scanBraceBlocks(), or None at the top level
     parent: int | None
+
+
+class ParseError(RuntimeError):
+    pass

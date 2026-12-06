@@ -3,28 +3,30 @@
 The skill text asks for the steps of Procedures. After a Narrative skill is loaded in the session, these calls and turn
 ends are refused:
 
-- before a shell command: `verify.py` output piped to `grep`, `head`, `tail`, `sed`, `awk` or a similar filter,
-  `grep -v` over finding codes, and a check run by hand that `verify.py` also runs: `checks.py`, `javachecks.py`,
-  `agentverbs.py`, `ruff check`, `ruff format`, `mypy`, `pylint`, `vermin`, and the spotless, Checkstyle and PMD tasks
-  of Gradle. The skill prescribes `javachecks.py --rewrap` and `checks.py --rewrap`, so both are allowed, and so is
-  `--help`
+- before a shell command: `verify.py` output piped to `grep`, `head`, `tail`, `sed`, `awk` or a similar filter, or
+  redirected to a file, a filter of that kind on verify-output.txt, `grep -v` over finding codes, and a check run by
+  hand that `verify.py` also runs: `checks.py`, `javachecks.py`, `agentverbs.py`, `ruff check`, `ruff format`, `mypy`,
+  `pylint`, `vermin`, and the spotless, Checkstyle and PMD tasks of Gradle. The skill prescribes
+  `javachecks.py --rewrap` and `checks.py --rewrap`, so both are allowed, and so is `--help`
 - at the end of a turn: a source file of the project edited in this turn after the last `verify.py` run for the language
-  of the file, or the review lists of a run of this turn never opened. For a `.py` file, only a run of nar:python
-  counts. For a `.java` file, only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript,
-  Verilog, or SystemVerilog file, only a run of nar:core counts. A run of nar:page checks no source file. Lists that the
-  run did not write, such as after an exit 2 or during a run in the background, need no read
+  of the file, the review lists of a run of this turn never opened, or the verify-output.txt of a run of this turn never
+  opened when the output was too long to print. For a `.py` file, only a run of nar:python counts. For a `.java` file,
+  only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript, Verilog, or SystemVerilog
+  file, only a run of nar:core counts. A run of nar:page checks no source file. A file in `.narrative_cache`, such as a
+  scratch script of an agent, isn't a source file of the project. Lists that the run did not write, such as after an
+  exit 2 or during a run in the background, need no read
 - at the end of a cleanup: in a cleanup, an edit counts as checked only after a later run with --cleanup, so a run
-  without the flag doesn't skip the measurement. When the totals of the last --cleanup run of the turn grew, or a file
-  differs from the base and the code of each file is the same as at the base, the end of the turn is refused, with the
-  background of the rule. The agent can keep a growth and give the reason in the report. When the last --cleanup run of
-  the turn wrote the review lists and didn't write cleanup.json, the run didn't measure the cleanup, and the end of the
-  turn is refused too
-- at a prompt of the user with `/nar:cleanup-off`: the end of the cleanup of the session. Claude can't run the command,
-  because the skill `cleanup-off` has `disable-model-invocation`
+  without the flag doesn't skip the measurement. When a file of the last --cleanup run of the turn differs from the base
+  and the code of each file is the same as at the base, the end of the turn is refused, with the background of the rule.
+  When the last --cleanup run of the turn wrote the review lists and didn't write cleanup.json, the run didn't measure
+  the cleanup, and the end of the turn is refused too
 - at the end of a subagent: the same tests, over the events of that subagent only
+- before the load of nar:cleanup-lead: a load when another agent loaded nar:cleanup-lead in the turn. Before the start
+  of a subagent: a brief with nar:cleanup-lead from a subagent. Only the user's session starts the lead of a cleanup,
+  with the command `/nar:cleanup`
 - each refusal at the end of a turn: once in the turn, so the agent can stop a turn to ask the user a question. A
   refusal of another Stop hook doesn't stop the tests of this hook. A cleanup with the same code as the base gets one
-  refusal for each base, and a growth gets a new refusal only for a new base or a larger total
+  refusal for each base
 - after nar:pr is loaded, before `gh pr create` or `gh pr edit`: a body given inline with --body, and a --body-file
   without a `verify.py` run on the file after the last edit of the file. verify.py reads a file, so an inline body is
   never checked
@@ -34,20 +36,21 @@ A `verify.py` run is a Python run of the `verify.py` in the folder of a Narrativ
 verify.py, and a read of a file named verify.py, are neither a run nor a refusal. The same rule covers `checks.py`,
 `javachecks.py` and `agentverbs.py`.
 
-Every hook does nothing until the session loads a skill of the plugin `nar`, or a skill installed by install.sh. The
-tests and the self-consistency passes of the narrative repository run the tools by hand, so in a checkout of the
-narrative repository every hook does nothing. With the environment variable `NARRATIVE_HOOKS=off`, every hook does
-nothing too.
+Every hook does nothing until the session loads a skill of the plugin `nar` or a skill installed by install.sh, or the
+user asks for a cleanup with the name of a skill for code. The tests and the self-consistency passes of the narrative
+repository run the tools by hand, so in a checkout of the narrative repository every hook does nothing. With the
+environment variable `NARRATIVE_HOOKS=off`, every hook does nothing too.
 
 A hook takes a snapshot of the files of the repository when a session loads the first Narrative skill, and at each
 prompt of the user after that. The snapshot is the tree of the tracked and the untracked files. A hook builds the tree
 in a temporary index with `git write-tree`. A branch, the stash list, the index and the files stay the same.
 
-A cleanup starts at the first `verify.py --cleanup` run of the session, and at the first --cleanup run after
-`/nar:cleanup-off` or after a move of `HEAD`, such as a commit of the user after a review. The base of the cleanup is
-the snapshot at the start of the turn of that run, so a feature from an earlier turn stays out of the totals. Before
-each --cleanup run, a hook writes the tree id of the base to snapshot.json in the cache directory of the run.
-`verify.py` measures the cleanup against the tree.
+A cleanup starts at a `verify.py --cleanup` or `--prose-cleanup` run when the session doesn't have a cleanup, or after a
+move of `HEAD`, such as a commit of the user after a review. A cleanup ends at the end of the lead subagent of
+`/nar:cleanup`, or at the end of the turn of the user's session, after the tests of the end of the turn. The base of the
+cleanup is the snapshot at the start of the turn of the first run, so a feature from an earlier turn stays out of the
+totals. Before each --cleanup run, a hook writes the tree id of the base to snapshot.json in the cache directory of the
+run. `verify.py` measures the cleanup against the tree.
 
 The log of each session is in the plugin data directory, and has one JSON line for each of these events:
 - a skill load
@@ -55,9 +58,12 @@ The log of each session is in the plugin data directory, and has one JSON line f
 - an edit
 - a `verify.py` run
 - a read of the review lists
-- a `/nar:cleanup-off`
-- the start of a cleanup
+- a read of verify-output.txt
+- the start and the end of a cleanup
 - a refusal at the end of a turn
+
+When a prompt of the user has the word of a suggestion, such as `clean up`, a hook adds the note of the suggestion for
+Claude, such as the note to suggest `/nar:cleanup`. The notes are in PROMPT_SUGGESTIONS.
 
 A hook appends to the log, so the hooks of parallel tool calls don't share a file.
 
@@ -92,7 +98,7 @@ from pathlib import Path
 
 # the skill names of the plugin `nar` and of install.sh
 NARRATIVE_SKILL = re.compile(
-    r'^(?:nar:(?:python|gtnh|core|code|repo|page|proposal|brief|runbook|pr)'
+    r'^(?:nar:(?:python|gtnh|core|code|repo|page|proposal|brief|runbook|pr|words|hunt-gtnh|cleanup|cleanup-lead)'
     r'|narrative-(?:python|java|gtnh|core|repo|page|proposal|brief|runbook|pr))$',
 )
 # the suffixes of the source files that the verify.py of each skill folder checks. The suffixes of `core` are the keys
@@ -122,6 +128,10 @@ NARRATIVE_SOURCE_FILES = ('skills.toml', 'assemble.py', 'build_skills.py')
 # the data directory when Claude Code sets no CLAUDE_PLUGIN_DATA, such as a hook in settings.json
 FALLBACK_DATA_DIR = Path.home() / '.cache' / 'narrative-hooks'
 LISTS_NAME = 'review-lists.txt'
+# the whole output of the last verify.py run, beside the review lists. OUTPUT_NAME and PRINTED_OUTPUT_BYTES are the
+# constants of verifycore.py of nar:core
+OUTPUT_NAME = 'verify-output.txt'
+PRINTED_OUTPUT_BYTES = 25_000
 # the cache directory of verify.py in the directory of the run, when the command passes no --cache-dir
 DEFAULT_CACHE_DIR = '.narrative_cache'
 # the measurements of the last verify.py --cleanup run. The file is beside the review lists
@@ -144,13 +154,19 @@ CACHE_DIR = re.compile(r'--cache-dir[\s=]+' + PATH_ARGUMENT)
 
 # a redirect of one stream into another, such as `2>&1`. The `&` of such a redirect is not a command separator
 STREAM_REDIRECT = re.compile(r'\d*>&\d+')
-# a Python interpreter, then a script in the folder of a Narrative skill: skills/python, skills/gtnh, skills/core, or
-# skills/page of the plugin and of the repository, a folder of install.sh, or the skill folder variable of SKILL.md.
-# `${CLAUDE_SKILL_DIR}` is the folder of nar:python, nar:gtnh, nar:core, or nar:page, so a run through
-# `${CLAUDE_SKILL_DIR}` counts for every suffix of CHECKED_SUFFIXES
+# matches:
+# `V=/x/skills/python/verify.py; `
+# `export VERIFY="/x/skills/gtnh/verify.py" && `
+SHELL_ASSIGNMENT = re.compile(
+    r'(?:^|(?<=[;&|\n\s]))(?:export\s+)?(?P<name>[A-Za-z_]\w*)=(?P<value>"[^"]*"|\'[^\']*\'|[^\s;&|]+)'
+)
+# a Python interpreter, then a script in the folder of a Narrative skill: skills/python, skills/gtnh, skills/core,
+# skills/page, or a hunt skill such as skills/hunt-gtnh, of the plugin and of the repository, a folder of install.sh, or
+# the skill folder variable of SKILL.md. `${CLAUDE_SKILL_DIR}` is the folder of nar:python, nar:gtnh, nar:core, or
+# nar:page, so a run through `${CLAUDE_SKILL_DIR}` counts for every suffix of CHECKED_SUFFIXES
 SKILL_SCRIPT = (
     r'\bpython[\d.]*(?:\.exe)?\s+(?:-\w+\s+)*["\']?\S*?'
-    r'(?P<folder>skills[/\\](?:python|gtnh|core|page)|narrative-(?:python|java|gtnh|core|page)'
+    r'(?P<folder>skills[/\\](?:hunt-)?(?:python|gtnh|core|page)|narrative-(?:python|java|gtnh|core|page)'
     r'|\$\{?CLAUDE_SKILL_DIR\}?)[/\\]'
 )
 # the option of the verify.py of nar:gtnh that skips Gradle. The verify.py of nar:python doesn't have the option
@@ -171,6 +187,23 @@ VERIFY_RUN = re.compile(SKILL_SCRIPT + r'verify\.py\b')
 VERIFY_PIPE = re.compile(
     SKILL_SCRIPT + r'verify\.py\b[^;&|\n]*\|&?(?!\|)\s*(?:\S*/)?'
     r'(?:grep|egrep|fgrep|rg|head|tail|sed|awk|cut|sort|uniq|wc|less|more)\b',
+)
+# matches:
+# `python3 skills/python/verify.py . > out.txt`
+# `python3 skills/gtnh/verify.py --words --files a.java &> words.txt`
+# rejects:
+# `python3 skills/python/verify.py . 2> errors.txt`
+# `python3 skills/python/verify.py . || echo failed`
+VERIFY_REDIRECT = re.compile(SKILL_SCRIPT + r'verify\.py\b[^;&|\n]*(?:(?<![\d>])>|&>)')
+# a command that prints part of a file
+FILTER = r'(?:grep|egrep|fgrep|rg|head|tail|sed|awk|cut|sort|uniq|less|more)'
+# matches:
+# `tail -40 .narrative_cache/verify-output.txt`
+# `cat .narrative_cache/verify-output.txt | grep NAR`
+# rejects:
+# `cat .narrative_cache/verify-output.txt`
+OUTPUT_FILTER = re.compile(
+    rf'\b{FILTER}\b[^;&|\n]*{re.escape(OUTPUT_NAME)}|{re.escape(OUTPUT_NAME)}[^;&|\n]*\|&?\s*(?:\S*/)?{FILTER}\b',
 )
 # matches:
 # `grep -v NAR101`
@@ -199,16 +232,19 @@ LINTER = re.compile(
 # `./gradlew --offline checkstyleMain pmdMain`
 GRADLE_CHECK = re.compile(r'gradlew\S*\s[^;&|\n]*\b(?P<task>spotless\w*|checkstyle\w*|pmd\w*)\b')
 ALLOWED_FLAGS = re.compile(r'--(?:rewrap|help)\b')
-CLEANUP_FLAG = re.compile(r'--cleanup\b')
+CLEANUP_FLAG = re.compile(r'--(?:prose-)?cleanup\b')
 # the events that start or end a cleanup for the main session and each subagent
-CLEANUP_BOUNDS = frozenset({'cleanup-off', 'cleanup-start'})
+CLEANUP_BOUNDS = frozenset({'cleanup-end', 'cleanup-start'})
+# a skill that the user starts with a slash command at the start of a prompt. The skill doesn't go through the Skill
+# tool
 # matches:
-# `/nar:cleanup-off`
-# `fix the test, then /nar:cleanup-off`
+# `/nar:cleanup moboverlay`
+# `/nar:gtnh clean up the overlay`
 # rejects:
-# `/nar:cleanup-offline`
-# `docs/nar:cleanup-off`
-CLEANUP_OFF_COMMAND = re.compile(r'(?:^|\s)/nar:cleanup-off(?![\w-])')
+# `run /nar:cleanup on moboverlay`
+SLASH_SKILL = re.compile(r'^\s*/(?P<name>nar:[a-z][\w-]*)(?![\w-])')
+# the skill of the lead of a cleanup. Only the user's session starts the lead, and one agent of a turn loads the skill
+CLEANUP_LEAD_SKILL = 'nar:cleanup-lead'
 # matches:
 # `gh pr create --title "Fix the harvester" --body-file .narrative_cache/pr-body.md`
 # `cd mod && gh pr edit 12 --body "text"`
@@ -228,9 +264,19 @@ INLINE_BODY = re.compile(r'(?:^|\s)(?:--body(?:=|\s)|-b\s)')
 BODY_FILE = re.compile(r'(?:^|\s)(?:--body-file[\s=]+|-F\s+)' + PATH_ARGUMENT)
 
 PIPE_REASON = (
-    'Narrative: run verify.py without a pipe. The findings are on stdout, and the file of the three review lists is'
-    ' named on the last line of the output. To keep the output, write the output to a file and read the whole file.'
+    'Narrative: run verify.py without a pipe or a redirect. The findings are on stdout, and the file of the three'
+    ' review lists is named on the last line of the output. verify.py writes the whole output to verify-output.txt'
+    ' beside the review lists. When stdout has only the path of verify-output.txt, read the whole file.'
     ' (R11-no-filter, R11-steps-summary)'
+)
+REDIRECT_REASON = (
+    'Narrative: run verify.py without a redirect to a file. verify.py writes the whole output to verify-output.txt'
+    ' beside the review lists, and prints an output that fits in the result of the run, so the findings are in that'
+    ' result. (R11-no-filter, R15-verify-output)'
+)
+OUTPUT_FILTER_REASON = (
+    'Narrative: read the whole verify-output.txt with the Read tool or cat, without grep, head, tail or another filter.'
+    ' A filter leaves findings out. (R11-no-filter, R15-verify-output)'
 )
 GREP_REASON = (
     'Narrative: keep every finding in the output. A finding that you take for a tool error goes in your report with'
@@ -257,30 +303,6 @@ CLEANUP_EDIT_REASON = (
     ' verify.py with --cleanup once for the batch of edits, and put the line of the totals in the report.'
     ' (R15-refactor-first)'
 )
-GROWTH_REASON = (
-    'Narrative: in the last verify.py --cleanup run against {base}, the change has {sizes}. The author of Narrative'
-    ' wrote: "in 95% of cases, if a major refactor leads to more LOC, something is seriously wrong", and "a'
-    ' professional programmer often is responsible for negative lines of code (when they clean up ridiculous and'
-    ' inelegant code that previous teams added)". The goal of a cleanup is code whose reviewers say "wow" for elegance'
-    ' and ease of understanding. Read the {term} as a question about the design of the change. Ask whether a reviewer'
-    ' would call the code simpler than at the base, and whether a larger change, such as a shared function or a type,'
-    ' would make the code simpler still. Make that change when you find one. NEVER change code only to lower the'
-    ' {term}. A change for the number alone is REWARD HACKING. The {term} goes down, and the code is harder to read,'
-    ' for example when a named helper function is inlined or a loop is packed into a comprehension. When the {term}'
-    ' stays above zero, give the reason for the positive {term} in the report, in a paragraph that starts with the'
-    ' totals line of verify.py, and end the turn again.'
-    ' (R15-refactor-first, R15-net-loc)'
-)
-# for each total of `grew` in cleanup.json: the term of the growth messages, the measures that the total adds up, and
-# the place of the words
-GROWTH_TERMS = {
-    'code lines': ('net LOC', ('code lines',), ''),
-    'comment and docstring words': (
-        'net word count',
-        ('comment words', 'docstring words'),
-        ' in the comments and docstrings',
-    ),
-}
 UNCHANGED_CODE_REASON = (
     'Narrative: in the last verify.py --cleanup run, the code is the same as at {base}, and the change is in comments,'
     ' docstrings, strings and layout. A cleanup changes the code first. For each comment, name the code change that'
@@ -298,6 +320,11 @@ UNMEASURED_REASON = (
     " verify.py of the skill doesn't measure source files, say so in the report, and end the turn again."
     ' (R15-refactor-first)'
 )
+OUTPUT_REASON = (
+    'Narrative: the output of the last verify.py run was too long to print, and verify-output.txt beside the review'
+    ' lists is not read. Read the whole file, take the steps for the findings, and end the turn again.'
+    ' (R15-verify-output)'
+)
 LISTS_REASON = (
     'Narrative: the review lists of the last verify.py run are not read. Read the review-lists.txt file named on the'
     ' last line of the output, take the steps of Prose review, and say in your report how many entries of each list'
@@ -312,11 +339,15 @@ UNVERIFIED_BODY_REASON = (
     'Narrative: {path} changed after the last verify.py run on the file, or verify.py never ran on the file. Run the'
     ' verify.py of nar:page on {path} with --pr-body, read the review lists, then run this command again.'
 )
-CLEANUP_OFF_CONTEXT = (
-    'The user ended the cleanup of this session with /nar:cleanup-off, and the hooks of the nar plugin turned off the'
-    ' cleanup checks. Say in one line of the reply that the cleanup checks of this session are off. Run verify.py'
-    ' without --cleanup from now on. A later verify.py --cleanup run starts a new cleanup, measured against the files'
-    ' at the start of the turn of that run.'
+CLEANUP_SUGGESTION = (
+    'The user asked for a cleanup. A cleanup of code runs as the command /nar:cleanup. A lead subagent runs the'
+    " cleanup, so this session's context stays small. Only the user can start the command. Before you"
+    ' clean up code, ask the user whether to run `/nar:cleanup SCOPE`. Replace SCOPE with the files or the package of'
+    ' the request. Clean up a page or other prose in this session with nar:page and verify.py --prose-cleanup.'
+)
+SECOND_LEAD_REASON = (
+    "Narrative: this cleanup's lead runs already. You are a subagent of the cleanup. Take only your brief's step, and"
+    " return the step's report."
 )
 COMPACT_CONTEXT = (
     'Before compaction, this session loaded the Narrative skills {skills}. The summary has no rules of those skills.'
@@ -373,6 +404,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         return None
     if tool == 'Skill':
         name = str(tool_input.get('skill', ''))
+        if name == CLEANUP_LEAD_SKILL and loadedByAnotherAgent(session, name):
+            return denial(SECOND_LEAD_REASON)
         if NARRATIVE_SKILL.match(name):
             session.record({'event': 'skill', 'name': name})
             if session.lastIndex(session.events(), 'snapshot-started', this_turn=False) < 0:
@@ -380,8 +413,14 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         return None
     if not session.skills():
         return None
+    if tool in ('Agent', 'Task'):
+        is_lead_brief = CLEANUP_LEAD_SKILL in str(tool_input.get('prompt', ''))
+        return denial(SECOND_LEAD_REASON) if is_lead_brief and session.agent is not None else None
     if tool == 'Read' and str(tool_input.get('file_path', '')).endswith(LISTS_NAME):
         session.record({'event': 'lists'})
+        return None
+    if tool == 'Read' and str(tool_input.get('file_path', '')).endswith(OUTPUT_NAME):
+        session.record({'event': 'output'})
         return None
     if tool != 'Bash':
         return None
@@ -391,14 +430,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
     if reason is None and any(PR_SKILL.match(name) for name in session.skills()):
         reason = bodyRefusalOf(session, command, cwd)
     if reason is not None:
-        return {
-            'hookSpecificOutput': {
-                'hookEventName': 'PreToolUse',
-                'permissionDecision': 'deny',
-                'permissionDecisionReason': reason,
-            },
-        }
-    joined = STREAM_REDIRECT.sub(' ', command)
+        return denial(reason)
+    joined = joinedOf(command)
     run = VERIFY_RUN.search(joined)
     if run is not None:
         directory = runDirectoryOf(joined, run.start(), cwd)
@@ -422,7 +455,28 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         )
     if LISTS_NAME in command:
         session.record({'event': 'lists'})
+    if OUTPUT_NAME in command:
+        session.record({'event': 'output'})
     return None
+
+
+def loadedByAnotherAgent(session: Session, skill: str) -> bool:
+    """Decide whether an agent other than the agent of the hook call loaded a skill in this turn."""
+    return any(
+        entry.get('event') == 'skill' and entry.get('name') == skill and entry.get('agent') != session.agent
+        for entry in session.events()
+        if session.inTurn(entry)
+    )
+
+
+def denial(reason: str) -> dict[str, object]:
+    return {
+        'hookSpecificOutput': {
+            'hookEventName': 'PreToolUse',
+            'permissionDecision': 'deny',
+            'permissionDecisionReason': reason,
+        },
+    }
 
 
 def takeSnapshot(session: Session, cwd: Path) -> None:
@@ -472,7 +526,7 @@ def startCleanup(session: Session, directory: Path) -> dict[str, object]:
     """Return the base of the cleanup of a `verify.py --cleanup` run, and start a new cleanup when the session doesn't
     have one.
 
-    A cleanup starts at the first --cleanup run after the last `/nar:cleanup-off`, and at the first --cleanup run after
+    A cleanup starts at the first --cleanup run after the end of the last cleanup, and at the first --cleanup run after
     a move of `HEAD`, such as a commit of the user after a review. The base of a new cleanup is the snapshot at the
     start of the turn of the run. The start goes to the log as a `cleanup-start` event, with the base and `HEAD`.
 
@@ -482,7 +536,7 @@ def startCleanup(session: Session, directory: Path) -> dict[str, object]:
     events = session.events()
     start = session.lastIndex(events, 'cleanup-start', this_turn=False)
     head = readHead(directory)
-    if start > session.lastIndex(events, 'cleanup-off', this_turn=False) and events[start].get('head') == head:
+    if start > session.lastIndex(events, 'cleanup-end', this_turn=False) and events[start].get('head') == head:
         return {key: events[start][key] for key in ('tree', 'repo', 'cause') if key in events[start]}
     base = turnSnapshotOf(session, events)
     session.record({'event': 'cleanup-start', 'head': head, **base})
@@ -527,11 +581,28 @@ def writeSnapshot(record: dict[str, object], cache_dir: Path) -> None:
         return
 
 
+def joinedOf(command: str) -> str:
+    """Return the command with each stream redirect such as `2>&1` blanked, and with each `$NAME` or `${NAME}` of a
+    variable that the command sets replaced by the value. An agent can run `V=/x/skills/python/verify.py; python3 $V .`,
+    and the checks of a `verify.py` run match only the path of the script.
+    """
+    joined = STREAM_REDIRECT.sub(' ', command)
+    for assignment in SHELL_ASSIGNMENT.finditer(joined):
+        value = assignment.group('value').strip('\'"')
+        name = re.escape(assignment.group('name'))
+        joined = re.sub(rf'\$(?:{name}\b|\{{{name}\}})', value.replace('\\', '\\\\'), joined)
+    return joined
+
+
 def refusalOf(command: str) -> str | None:
     """Return the reason to refuse a shell command, or None for a command with no skipped step."""
-    joined = STREAM_REDIRECT.sub(' ', command)
+    joined = joinedOf(command)
     if VERIFY_PIPE.search(joined):
         return PIPE_REASON
+    if VERIFY_REDIRECT.search(joined):
+        return REDIRECT_REASON
+    if OUTPUT_FILTER.search(joined):
+        return OUTPUT_FILTER_REASON
     if GREP_OUT_CODES.search(joined):
         return GREP_REASON
     for found in SKILL_CHECK.finditer(joined):
@@ -635,23 +706,33 @@ def skillOfFolder(folder: str) -> str | None:
 
 def userPrompt(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
     """Take a snapshot at each prompt of a session with a Narrative skill, as the base of a cleanup that starts in the
-    turn. A prompt with /nar:cleanup-off ends the cleanup of the session.
+    turn, and add the note of each suggestion of PROMPT_SUGGESTIONS that the prompt matches.
+
+    A skill that the user starts with a slash command, such as `/nar:cleanup moboverlay`, doesn't go through the Skill
+    tool, so userPrompt() records a load of the skill.
 
     Returns:
-        The note to Claude for /nar:cleanup-off, or None for another prompt.
+        The notes of the suggestions, or None for a prompt without a suggestion.
     """
+    prompt = str(hook_input.get('prompt') or '')
+    slash = SLASH_SKILL.match(prompt)
+    command = slash.group('name') if slash else None
+    if command is not None and NARRATIVE_SKILL.match(command):
+        session.record({'event': 'skill', 'name': command})
     if not session.skills():
         return None
-    off = bool(CLEANUP_OFF_COMMAND.search(str(hook_input.get('prompt') or '')))
-    if off:
-        session.record({'event': 'cleanup-off'})
     takeSnapshot(session, Path(str(hook_input.get('cwd') or '.')))
-    if not off:
+    notes = [
+        suggestion.note
+        for suggestion in PROMPT_SUGGESTIONS
+        if suggestion.pattern.search(prompt) and command != suggestion.command
+    ]
+    if not notes:
         return None
     return {
         'hookSpecificOutput': {
             'hookEventName': 'UserPromptSubmit',
-            'additionalContext': CLEANUP_OFF_CONTEXT,
+            'additionalContext': '\n\n'.join(notes),
         },
     }
 
@@ -665,11 +746,15 @@ def postTool(session: Session, hook_input: dict[str, object]) -> None:
     if not isinstance(edited, str):
         return
     path = Path(edited)
-    project = Path(os.environ.get('CLAUDE_PROJECT_DIR') or str(hook_input.get('cwd') or '.'))
-    if path.suffix in CHECKED_SUFFIXES and path.resolve().is_relative_to(project.resolve()):
+    project = Path(os.environ.get('CLAUDE_PROJECT_DIR') or str(hook_input.get('cwd') or '.')).resolve()
+    resolved = path.resolve()
+    is_project_source = (
+        resolved.is_relative_to(project) and DEFAULT_CACHE_DIR not in resolved.relative_to(project).parts
+    )
+    if path.suffix in CHECKED_SUFFIXES and is_project_source:
         session.record({'event': 'edit', 'path': edited})
     elif path.suffix.lower() in PAGE_SUFFIXES:
-        session.record({'event': 'page-edit', 'path': str(path.resolve())})
+        session.record({'event': 'page-edit', 'path': str(resolved)})
 
 
 def stop(session: Session, hook_input: dict[str, object], *, agent: str | None = None) -> dict[str, object] | None:
@@ -678,7 +763,7 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
     Only an edit or a `verify.py` run of the turn that ends counts, so a later turn in which the agent only answers a
     question ends with no refusal. The turn is the `prompt_id` of the hook input. When the hook input doesn't have a
     `prompt_id`, every event counts. A refusal of one kind comes once in a turn. So a turn can still stop to ask the
-    user a question, and an agent can keep a growth or a code without changes that the agent gives a reason for. The
+    user a question, and an agent can keep a code without changes that the agent gives a reason for. The
     hook reads the refusals of the turn from the log. After a refusal by another Stop hook, Claude Code sets
     `stop_hook_active` too, so the hook doesn't read `stop_hook_active`, and the checks of this hook still run.
 
@@ -690,7 +775,7 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
     """
     if not session.skills():
         return None
-    # the user's /nar:cleanup-off, and the start of a cleanup by any agent, are the same for each agent
+    # the start and the end of a cleanup by any agent are the same for each agent
     events = [
         entry
         for entry in session.events()
@@ -705,21 +790,28 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
         if refusal.kind not in refused:
             session.record({'event': 'refusal', 'kind': refusal.kind, **refusal.measured})
             return {'decision': 'block', 'reason': refusal.reason}
+    # a cleanup ends with the lead subagent of /nar:cleanup, or with the turn of the user's session
+    is_lead = any(entry.get('event') == 'skill' and entry.get('name') == CLEANUP_LEAD_SKILL for entry in events)
+    has_open_cleanup = session.lastIndex(events, 'cleanup-start', this_turn=False) > session.lastIndex(
+        events,
+        'cleanup-end',
+        this_turn=False,
+    )
+    if has_open_cleanup and (agent is None or is_lead):
+        session.record({'event': 'cleanup-end'})
     return None
 
 
 def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refusal]:
     """List the refusals of the end of the turn, in the order of the refusals: an edit of this turn after the last
     `verify.py` run for the language of the file, unread review lists, and a last `verify.py --cleanup` run without
-    cleanup.json, with the same code as the base, or with grown totals.
+    cleanup.json, or with the same code as the base.
 
-    A cleanup with the same code as the base gets one refusal for each base. A growth gets a refusal when the base is
-    new, or when a total is larger than at the last refusal of a growth from the base, so the agent doesn't give the
-    reason for the same totals in each turn.
+    A cleanup with the same code as the base gets one refusal for each base.
     """
     refusals = []
     cleanup_start = max(
-        session.lastIndex(events, 'cleanup-off', this_turn=False) + 1,
+        session.lastIndex(events, 'cleanup-end', this_turn=False) + 1,
         session.lastIndex(events, 'cleanup-start', this_turn=False),
     )
     edit = uncheckedEdit(session, events, cleanup_start)
@@ -735,6 +827,8 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
             reason = EDIT_REASON
         refusals.append(Refusal('edit', reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))))
     verify = session.lastIndex(events, 'verify', this_turn=True)
+    if verify > session.lastIndex(events, 'output', this_turn=False) and wroteLongOutput(events[verify]):
+        refusals.append(Refusal('output', OUTPUT_REASON))
     if verify > session.lastIndex(events, 'lists', this_turn=False) and wroteLists(events[verify]):
         refusals.append(Refusal('lists', LISTS_REASON))
     cleanup = [
@@ -762,54 +856,7 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
     if record.get('changed') and record.get('code_changed') == [] and not refused_base:
         reason = UNCHANGED_CODE_REASON.format(base=base) + cause
         refusals.append(Refusal('unchanged', reason, {'base': base_id}))
-    grown = record.get('grew')
-    if isinstance(grown, list) and grown:
-        totals = [str(total) for total in grown if total in GROWTH_TERMS]
-        sizes = sumTotals(record, totals)
-        last = next(
-            (entry for entry in reversed(earlier) if entry.get('kind') == 'growth' and entry.get('base') == base_id),
-            None,
-        )
-        last_sizes = last.get('totals') if last is not None else None
-        if not isinstance(last_sizes, dict) or any(
-            size > int(last_sizes.get(total, -1)) for total, size in sizes.items()
-        ):
-            term = ' and the '.join(GROWTH_TERMS[total][0] for total in totals)
-            reason = GROWTH_REASON.format(base=base, sizes=describeGrowth(record, totals), term=term)
-            refusals.append(Refusal('growth', reason + cause, {'base': base_id, 'totals': sizes}))
     return refusals
-
-
-def sumTotals(record: dict[str, object], totals: list[str]) -> dict[str, int]:
-    """Add up the measures of each total of cleanup.json at the time of the run, such as the comment words and the
-    docstring words of `comment and docstring words`.
-
-    Returns:
-        Each total and the sum, or an empty dict when cleanup.json doesn't have the sizes.
-    """
-    now = record.get('now')
-    if not isinstance(now, dict):
-        return {}
-    return {total: sum(int(now.get(measure, 0)) for measure in GROWTH_TERMS[total][1]) for total in totals}
-
-
-def describeGrowth(record: dict[str, object], totals: list[str]) -> str:
-    """Write each total that grew as a net change with the sizes, such as `a net LOC of +23 (5,469 -> 5,492)`.
-
-    Returns:
-        The net changes, or `a positive net LOC` for each total when cleanup.json doesn't have the sizes.
-    """
-    before, now = record.get('before'), record.get('now')
-    sizes = []
-    for total in totals:
-        term, measures, place = GROWTH_TERMS[total]
-        if not (isinstance(before, dict) and isinstance(now, dict)):
-            sizes.append(f'a positive {term}{place}')
-            continue
-        old = sum(int(before.get(measure, 0)) for measure in measures)
-        new = sum(int(now.get(measure, 0)) for measure in measures)
-        sizes.append(f'a {term} of {new - old:+,} ({old:,} -> {new:,}){place}')
-    return ' and '.join(sizes)
 
 
 def uncheckedEdit(session: Session, events: list[dict[str, object]], cleanup_start: int) -> int:
@@ -884,6 +931,20 @@ def wroteLists(verify: dict[str, object]) -> bool:
         return False
 
 
+def wroteLongOutput(verify: dict[str, object]) -> bool:
+    """Decide whether a `verify.py` run wrote a verify-output.txt too long to print. The file is beside the review
+    lists."""
+    started = verify.get('started')
+    lists = verify.get('lists')
+    if not isinstance(started, (int, float)) or not isinstance(lists, str):
+        return False
+    try:
+        output = Path(lists).with_name(OUTPUT_NAME).stat()
+    except OSError:
+        return False
+    return output.st_mtime >= started and output.st_size > PRINTED_OUTPUT_BYTES
+
+
 def sessionStart(session: Session) -> dict[str, object] | None:
     """After compaction, name the Narrative skills that the session loaded, so the agent loads them again."""
     skills = session.skills()
@@ -912,11 +973,31 @@ def inNarrativeSource(directory: Path) -> bool:
 class Refusal:
     """A refusal of the end of a turn, with the measures that the log keeps for a later turn."""
 
-    # `edit`, `lists`, `unmeasured`, `unchanged` or `growth`
+    # `edit`, `lists`, `output`, `unmeasured` or `unchanged`
     kind: str
     reason: str
-    # the base of a cleanup, and the totals of a growth
+    # the base of a cleanup
     measured: dict[str, object] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class PromptSuggestion:
+    """A note for Claude at a prompt of the user that matches a pattern, unless the prompt starts with the command."""
+
+    pattern: re.Pattern[str]
+    note: str
+    # the skill of the slash command that makes the note unnecessary, such as `nar:cleanup`
+    command: str | None = None
+
+
+# matches:
+# `clean up the comments of moboverlay`
+# `can you do a "cleanup" of the billing package?`
+# rejects:
+# `the cleanups of last week`
+PROMPT_SUGGESTIONS = (
+    PromptSuggestion(re.compile(r'\bclean[ -]?up\b', re.IGNORECASE), CLEANUP_SUGGESTION, command='nar:cleanup'),
+)
 
 
 @dataclass(frozen=True)

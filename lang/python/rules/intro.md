@@ -26,8 +26,9 @@ neither. (R3-P2-rank)
 1. Load `nar:core` and this skill before you plan a change.
 2. Run `verify.py` once on the files of the task: after a batch of edits, or on the files of a
    review without edits.
-3. Open the output and review lists of that run in full. Do not filter the output with `grep`,
-   `head`, or `tail`.
+3. Open the output and review lists of that run in full. Do not filter the output with `grep`, `head`, or `tail`. When
+   the output is too long for the run's result, `verify.py` prints the path of `verify-output.txt`. Open the whole file.
+   (R15-verify-output)
 4. Fix every finding and answer every list entry from that one run, then run `verify.py` once more.
 5. In the report, say how many entries of each list you checked, such as `checked 212 of 212 sentences`.
 

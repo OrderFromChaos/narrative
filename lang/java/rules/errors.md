@@ -41,7 +41,7 @@
     code from another mod whose exceptions you can't list
 
   In the second case, write the reason in a comment in the catch block, and ask the user whether to keep the `NAR142`
-  finding, by the steps under **noqa** in **Comments in Java**:
+  finding<!-- cut: hunt -->, by the steps under **noqa** in **Comments in Java**<!-- end cut -->:
 
   ```java
   for (MTEMultiBlockBase machine : machines) {

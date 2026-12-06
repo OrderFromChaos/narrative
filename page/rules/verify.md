@@ -9,8 +9,10 @@ the last edit of the turn. `verify.py` runs only the wording checks of `checks.p
 python3 "${CLAUDE_SKILL_DIR}/verify.py" docs/report.html --no-fix
 ```
 
-For a cleanup, add `--cleanup`. The last review list of the run has one entry for each section of the page. Label each
-entry `keep`, `move`, or `cut` (R14-triage).
+For a cleanup, add `--prose-cleanup`. The last review list of the run has one entry for each section of the page. Label
+each entry `keep`, `move`, or `cut` (R14-triage). The cleanup's base is the page at the start of the run's turn. In a
+later turn of the same cleanup, pass the `--cleanup-base` that the first run printed, so the word counts cover the whole
+cleanup.
 
 A path of `-` is a page read from stdin, such as a draft that is not in a file yet. Take the steps
 of **Prose review** (R10-prose-inventory) of `nar:core` for each review list of the run, and handle

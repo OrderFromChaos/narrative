@@ -181,7 +181,7 @@ CODE_NOUNS = frozenset({
 ROLES = frozenset({
     'i', 'you', 'we', 'he', 'she', 'they', 'who', 'someone', 'nobody', 'everyone', 'user', 'caller',
     'reader', 'developer', 'operator', 'customer', 'maintainer', 'reviewer', 'whoever', 'anyone',
-    'anybody', 'somebody', 'person', 'people', 'agent',
+    'anybody', 'somebody', 'person', 'people', 'agent', 'subagent',
 })  # fmt: skip
 # noun.person in WordNet, but programs in code
 PROGRAMS = frozenset({

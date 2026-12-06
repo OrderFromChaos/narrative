@@ -1,11 +1,14 @@
 """Run the steps of verify.py that are the same in every language: the cache directory, a page from stdin, --since,
---cleanup, --triage, and the review lists.
+--cleanup, --triage, --words, and the review lists.
 
 The verify.py of each language checks the code with the tools of the language, such as ruff or Gradle, and then calls
-finishRun() with one result for each tool. This module reads the source files of the language only through codeprose.py
-and codeshape.py of the skill folder. `CommentReader` and `ShapeReader` below have the names of the two modules.
-prepareRun() raises RunSetupError for each name that the two modules don't have, so a language without a part of the
-interface doesn't skip the part.
+finishRun() with one result for each tool. This module reads the source files of the language only through codeprose.py,
+codeshape.py and codenames.py of the skill folder. `CommentReader`, `ShapeReader` and `NameReader` below have the names
+of the three modules. prepareRun() raises RunSetupError for each name that the three modules don't have, so a language
+without a part of the interface doesn't skip the part.
+
+--words runs referents.py of the skill folder with the interpreter of the lint venv. referents.py reads the names of the
+code through codenames.py, and the docstring of referents.py has the options, the ledger and the exit codes.
 
 The review lists, in this order, go to review-lists.txt in the cache directory:
 - every sentence of every comment, docstring and page
@@ -23,15 +26,22 @@ places, and each function body with the shape of another body. A sample of the l
         invoice.py:40: return note.credit_for
     src/billing/export.py:57: same shape as report.py:88 writeTotals(): writeLines()
 
+verify.py runs again in a child process, and runRecordingOutput() writes the whole output of the child to
+verify-output.txt in the cache directory. A short output is printed too. For a longer output, verify.py prints the path
+of the file, and the reader reads the whole file.
+
 Usage, from the verify.py of a language:
     import verifycore
     run = verifycore.prepareRun(args, venv_python, discoverJava, page_command=['verify.py', '--prose-only', '--no-fix'])
     return verifycore.finishRun(run, results, extra_lists=[methods, parameters])
+    ...
+    sys.exit(verifycore.runRecordingOutput(main))
 """
 
 from __future__ import annotations
 
 import argparse
+import inspect
 import os
 import re
 import subprocess
@@ -41,13 +51,14 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Protocol, runtime_checkable
 
+import codenames
 import codeprose
 import codeshape
 import prose
 import refactors
 import wording
 from prose import Passage
-from refactors import Candidate, FieldComment, FunctionShape, Place
+from refactors import Candidate, Declaration, FieldComment, FunctionShape, Place
 from rewrap import Line
 from wording import ChangedLines, CleanupBase, GitError, ProseSize, Spans
 
@@ -69,9 +80,18 @@ PYTHON_FLOOR = '3.11'
 # run, and cleanup.json
 CACHE_DIR = Path('.narrative_cache')
 LISTS_NAME = 'review-lists.txt'
+# the whole output of the last run, beside the review lists. The hooks of the nar plugin block a filter on the file
+OUTPUT_NAME = 'verify-output.txt'
+# Claude Code saves a shell output of more than about 30 KB to a file, and puts the path of the file in the result of
+# the call. verify.py prints an output up to this size, so the output is in the result of the run
+PRINTED_OUTPUT_BYTES = 25_000
+# set in the environment of the child process of runRecordingOutput()
+CHILD_RUN_VARIABLE = 'NARRATIVE_VERIFY_CHILD'
 # the measurements of the last --cleanup run. The file is beside the review lists, and the hooks of the nar plugin read
 # the file
 CLEANUP_NAME = 'cleanup.json'
+# the Markdown table of --words in the cache directory. Each row is a name of a word
+WORDS_NAME = 'words.md'
 # the command-line path of a page read from stdin
 STDIN_PATH = Path('-')
 PASS_NOTE = 'These lint checks cover only some of the rules. Check the other rules by hand.'
@@ -142,7 +162,8 @@ def prepareRun(
         since = since if changed else ''
         raise RunSetupError(f'nothing to check: no {patterns} file, and no .md, .html or .txt file named{since}')
 
-    base = wording.readCleanupBase(cache_dir, args.cleanup_base) if args.cleanup else None
+    is_cleanup = args.cleanup or args.prose_cleanup
+    base = wording.readCleanupBase(cache_dir, args.cleanup_base) if is_cleanup else None
     return VerifyRun(
         paths=tuple(paths),
         sources=tuple(sources),
@@ -204,6 +225,39 @@ def finishRun(run: VerifyRun, results: Sequence[Result], *, extra_lists: Sequenc
     return EXIT_SUCCESS
 
 
+def runRecordingOutput(main: Callable[[], int]) -> int:
+    """Run verify.py again in a child process, write the whole output of the child to OUTPUT_NAME in the cache
+    directory, and return the exit code of the child.
+
+    An output up to PRINTED_OUTPUT_BYTES is printed whole. For a longer output, the run prints the path of the file. The
+    output of a filter such as `tail` has part of the findings, so the hooks of the nar plugin block a pipe of verify.py
+    and a filter on the file. The child runs `main`, and the tools of the child write to the pipe of the child too.
+    """
+    if os.environ.get(CHILD_RUN_VARIABLE):
+        return main()
+    cache_option = argparse.ArgumentParser(add_help=False)
+    cache_option.add_argument('--cache-dir', type=Path, default=CACHE_DIR)
+    cache_dir = cache_option.parse_known_args()[0].cache_dir
+    child = subprocess.run(
+        [sys.executable, *sys.argv],
+        env={**os.environ, CHILD_RUN_VARIABLE: '1'},
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        check=False,
+    )
+    output_path = prepareCache(cache_dir) / OUTPUT_NAME
+    output_path.write_bytes(child.stdout)
+    if len(child.stdout) <= PRINTED_OUTPUT_BYTES:
+        sys.stdout.buffer.write(child.stdout)
+    else:
+        lines = child.stdout.count(b'\n')
+        print(
+            f'verify.py: the output has {lines} lines, more than the result of a shell command shows. The whole output'
+            f' is in {output_path}. Read the whole file, without grep, head or tail.',
+        )
+    return child.returncode
+
+
 def addArguments(parser: argparse.ArgumentParser) -> None:
     """Add the options that every verify.py has. The verify.py of the language adds the paths and the options of the
     language.
@@ -227,9 +281,17 @@ def addArguments(parser: argparse.ArgumentParser) -> None:
         ),
     )
     parser.add_argument(
+        '--prose-cleanup',
+        action='store_true',
+        help='for the cleanup of a page: compare the words of each page with the snapshot of the turn',
+    )
+    parser.add_argument(
         '--cleanup-base',
         metavar='REF',
-        help='with --cleanup, compare with the commit REF in place of the snapshot of the cleanup',
+        help=(
+            'with --cleanup or --prose-cleanup, compare with the commit or the snapshot REF in place of the snapshot '
+            'of the turn'
+        ),
     )
     parser.add_argument(
         '--triage',
@@ -242,23 +304,105 @@ def addArguments(parser: argparse.ArgumentParser) -> None:
             'of a cut names a place or an item of Never. Give --triage once for each file'
         ),
     )
+    parser.add_argument(
+        '--words',
+        action='store_true',
+        help=(
+            'list the words of --files, --since or --name against the names of the package, take the verdicts of '
+            'judged-words.md in the cache directory, and exit'
+        ),
+    )
+    parser.add_argument('--files', nargs='+', type=Path, help='with --words, judge the words of these files')
+    parser.add_argument(
+        '--name',
+        nargs='+',
+        help='with --words, list the words of these proposed names. Name the package before --name',
+    )
+    parser.add_argument('--page', type=int, default=1, help='with --words and --name, print this page of the words')
+    parser.add_argument(
+        '--proposed',
+        type=Path,
+        help=(
+            'with --words and --name, the table of the rows of the proposed names, such as '
+            '.narrative_cache/proposed-a.md'
+        ),
+    )
+    parser.add_argument(
+        '--open',
+        action='store_true',
+        help=(
+            'with --words and --name, print only the words without a verdict in judged-words.md. --files and --since '
+            'print only those words'
+        ),
+    )
+
+
+def parseArguments(parser: argparse.ArgumentParser, *, paths_required: bool) -> argparse.Namespace:
+    """Parse the options of the parser of a verify.py. The parser has the positional `paths` and the options of
+    addArguments().
+
+    The parser of each verify.py has `paths` with nargs='*', because a run with --words can be without a path. When
+    `paths_required` is True, parseArguments() stops a run without a path and without --words.
+    """
+    args = parser.parse_args()
+    if paths_required and not (args.paths or args.words):
+        parser.error('the following arguments are required: paths')
+    if (args.files or args.name) and not args.words:
+        parser.error('--files and --name go with --words')
+    if (args.page != 1 or args.proposed) and not args.name:
+        parser.error('--page and --proposed go with --words and --name')
+    if args.open and not args.words:
+        parser.error('--open goes with --words')
+    return args
+
+
+def runWords(args: argparse.Namespace, package: Sequence[Path]) -> int:
+    """Run referents.py on the words of --files, --since or --name against the names of `package`, and return the exit
+    code of referents.py."""
+    venv_python = (args.venv / VENV_PYTHON).absolute()
+    if missing := findMissingModules(venv_python, codenames.REQUIRED_MODULES):
+        locks = ' '.join(f'-r {lock}' for lock in sorted(Path(__file__).resolve().parent.glob('requirements-*.txt')))
+        print(f'toolchain incomplete: {" and ".join(missing)} not found for {venv_python}', file=sys.stderr)
+        print(
+            f'  fix: uv venv --python {PYTHON_FLOOR} {args.venv} && uv pip install --python {venv_python} {locks}',
+            file=sys.stderr,
+        )
+        return EXIT_NO_TOOLCHAIN
+    cache_dir = prepareCache(args.cache_dir)
+    scope = [
+        *(['--files', *map(str, args.files)] if args.files else []),
+        *(['--since', args.since] if args.since else []),
+        *(['--name', *args.name, '--page', str(args.page)] if args.name else []),
+        *(['--proposed', str(args.proposed)] if args.proposed else []),
+        *(['--open'] if args.open else []),
+    ]
+    referents = Path(__file__).resolve().parent / 'referents.py'
+    command = [str(venv_python), str(referents), *map(str, package), *scope, '--table', str(cache_dir / WORDS_NAME)]
+    sys.stdout.flush()
+    return subprocess.run(command, check=False).returncode
 
 
 def findMissingInterface() -> list[str]:
-    """List each name of `CommentReader` and `ShapeReader` that codeprose.py or codeshape.py of this skill doesn't have.
+    """List each name of `CommentReader`, `ShapeReader` and `NameReader` that codeprose.py, codeshape.py or codenames.py
+    of this skill doesn't have.
 
-    mypy checks the two assignments below against the interface, and the list checks the names at run time.
+    mypy checks the three assignments below against the interface, and the list checks the names at run time.
     """
     comment_reader: CommentReader = codeprose
     shape_reader: ShapeReader = codeshape
+    name_reader: NameReader = codenames
     return [
         *(f'codeprose.{name}' for name in listInterfaceNames(CommentReader) if not hasattr(comment_reader, name)),
         *(f'codeshape.{name}' for name in listInterfaceNames(ShapeReader) if not hasattr(shape_reader, name)),
+        *(f'codenames.{name}' for name in listInterfaceNames(NameReader) if not hasattr(name_reader, name)),
     ]
 
 
 def listInterfaceNames(protocol: type) -> list[str]:
-    return [name for name in vars(protocol) if not name.startswith('_')]
+    """List the functions and the constants of `protocol`. A constant, such as `REQUIRED_MODULES`, has only an
+    annotation in the class body, so the constant is in the annotations and not in the class namespace."""
+    names = dict.fromkeys([*vars(protocol), *inspect.get_annotations(protocol)])
+    return [name for name in names if not name.startswith('_')]
 
 
 def prepareCache(cache_dir: Path) -> Path:
@@ -296,9 +440,14 @@ def measureCleanup(run: VerifyRun, base: CleanupBase) -> list[str]:
     comparison_path = run.cache_dir / CLEANUP_NAME
     lines = wording.describeMissing(base) if run.pages and not run.sources else []
     lines.extend(wording.pageSize(page, base) for page in run.pages)
+    later = (
+        [f'To measure a later turn of this cleanup from the same base, pass --cleanup-base {base.ref}.']
+        if base.name == wording.SNAPSHOT_BASE_NAME
+        else []
+    )
     if not run.sources:
         wording.writePagesComparison(base, comparison_path)
-        return lines
+        return [*lines, *later]
 
     measure, shape, patterns = codeprose.measureSource, codeshape.computeCodeShape, codeprose.GIT_PATTERNS
     try:
@@ -312,7 +461,8 @@ def measureCleanup(run: VerifyRun, base: CleanupBase) -> list[str]:
     except GitError as exc:
         return [*lines, f"cleanup: the source files don't have a base to compare: {exc}"]
     wording.writeComparison(comparison, comparison_path)
-    return [*lines, *wording.describeComparison(comparison), *([] if whole is None else [wording.describeSince(whole)])]
+    since_lines = [] if whole is None else [wording.describeSince(whole)]
+    return [*lines, *wording.describeComparison(comparison), *since_lines, *later]
 
 
 def writeReviewLists(run: VerifyRun, extra_lists: Sequence[ReviewList], lists_path: Path) -> str | None:
@@ -443,15 +593,15 @@ def listRefactorCandidates(run: VerifyRun) -> list[str]:
     return listed
 
 
-def findMissingParserModules(venv_python: Path) -> list[str]:
-    """List the parser modules that the interpreter of the lint venv doesn't import, or the interpreter when it is
-    missing."""
+def findMissingModules(venv_python: Path, modules: Sequence[str]) -> list[str]:
+    """List `modules` when the interpreter of the lint venv doesn't import one of them, or the interpreter when the
+    interpreter is missing."""
     if not venv_python.is_file():
         return [str(venv_python)]
     probe = 'import importlib.util, sys; sys.exit(any(importlib.util.find_spec(m) is None for m in sys.argv[1:]))'
-    if runTool([str(venv_python), '-c', probe, *PARSER_MODULES]).code == 0:
+    if runTool([str(venv_python), '-c', probe, *modules]).code == 0:
         return []
-    return list(PARSER_MODULES)
+    return list(modules)
 
 
 def readInstalledVersion() -> str:
@@ -513,6 +663,17 @@ class ShapeReader(Protocol):
     def findFieldComments(self, source: str, suffix: str, /) -> list[FieldComment]: ...
 
     def listFieldUses(self, fields: Mapping[Path, Sequence[FieldComment]], /) -> dict[Place, tuple[str, ...]]: ...
+
+
+@runtime_checkable
+class NameReader(Protocol):
+    """codenames.py of each language has these names. `REQUIRED_MODULES` has the modules of the lint venv that
+    listDeclarations() imports, and listDeclarations() raises `refactors.ParseError` for a file that doesn't parse.
+    """
+
+    REQUIRED_MODULES: tuple[str, ...]
+
+    def listDeclarations(self, source: str, suffix: str, /) -> list[Declaration]: ...
 
 
 class RunSetupError(RuntimeError):

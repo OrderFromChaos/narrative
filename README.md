@@ -175,10 +175,14 @@ script of your project with one of those names is not affected. Claude doesn't n
 doesn't write review lists, such as a run that ends with exit 2. After a compaction, Claude gets the names of the Narrative skills to load
 again. In a checkout of this repository, the hooks don't refuse a tool call.
 
-After a `verify.py --cleanup` run, the hooks also check the cleanup at the end of each turn of the session. To end
-those checks in a long session after the cleanup is done, type `/nar:cleanup-off`. The other checks stay on, and Claude
-can't run the command. A cleanup also ends when `HEAD` moves, such as at your commit after a review. A later
-`verify.py --cleanup` run starts a new cleanup, measured against the files at the start of the turn of that run.
+To clean up the comments and the code of a package or a codebase, type `/nar:cleanup` and the files or the package. A
+lead subagent runs the steps of the cleanup in subagents, so the context of your session stays small. When you ask for a
+cleanup in other words, Claude suggests the command, and Claude can't run the command.
+
+After a `verify.py --cleanup` or `--prose-cleanup` run, the hooks also check the cleanup at the end of the turn. A
+cleanup of `/nar:cleanup` ends with the lead subagent, and a cleanup in your session ends with the turn. A cleanup also
+ends when `HEAD` moves, such as at your commit after a review. A later run starts a new cleanup, measured against the
+files at the start of the turn of that run, unless the run gets the `--cleanup-base` that the first run printed.
 
 When Python 3.11 or later isn't on the path as `python3`, `python` or `py -3`, or Git Bash isn't installed on Windows, the
 hooks don't refuse a tool call. To turn the hooks off, set the variable `NARRATIVE_HOOKS` to `off`, for example

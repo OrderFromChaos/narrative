@@ -45,12 +45,14 @@ files = [
     "lang/python/tools/checks.py",
     "lang/python/tools/codeprose.py",
     "lang/python/tools/codeshape.py",
+    "lang/python/tools/codenames.py",
     "core/tools/refactors.py",
     "core/tools/rewrap.py",
     "lang/python/tools/verify.py",
     "core/tools/verifycore.py",
     "lang/python/tools/pyproject-snippet.toml",
     "core/tools/agentverbs.py",
+    "core/tools/referents.py",
     "core/tools/prose.py",
     "core/tools/wording.py",
     "core/tools/words.json",
@@ -60,11 +62,56 @@ suffixes = [".py"]
 requires = ["core", "repo"]
 
 
+[words]
+description = "The Narrative rules of nar:core for names and the words of names: the term tests, guard names, one sense for each word of a package, and the steps and the table of verify.py --words. The judge of the words of a cleanup loads this skill in place of nar:core and the language skill."
+cut = "words"
+user-invocable = false
+modules = [
+    "core/rules/words-intro.md",
+    "core/rules/names.md",
+]
+
+
+[cleanup-lead]
+description = "The steps of the lead of a Narrative cleanup of code: the lead finds the scope, makes the refactors and the renames, cleans up the comments and reviews the result, and starts the judges of the words and two Hunts from a brief template for each. The command /nar:cleanup starts a lead subagent that loads this skill."
+user-invocable = false
+modules = [
+    "core/rules/cleanup-intro.md",
+    "core/rules/cleanup.md",
+]
+
+
+[hunt-gtnh]
+description = "The Narrative rules that the hunt for refactors and renames of a cleanup of Java in a GTNH mod uses: comments that a code change can make unnecessary, names and the words of names, and the code rules of nar:gtnh. A hunt subagent loads this skill in place of nar:core and nar:gtnh."
+cut = "hunt"
+user-invocable = false
+extends = "gtnh"
+modules = [
+    "core/rules/hunt-intro.md",
+    "core/rules/comments.md",
+    "core/rules/names.md",
+    "core/rules/comment-kinds.md",
+    "core/rules/writing-a-comment.md",
+]
+drop = [
+    "lang/java/rules/load-core.md",
+    "lang/java/rules/javadoc.md",
+    "lang/java/rules/show-the-thing.md",
+    "lang/java/rules/javadoc-rules.md",
+    "lang/java/rules/comments-java.md",
+    "lang/java/rules/procedures.md",
+    "lang/java/rules/setup.md",
+    "lang/java/rules/verify.md",
+]
+
+
 [core]
 description = "The Narrative rules for comments, docstrings, javadoc, error messages, help text and published pages such as a README, in every language. Load with nar:repo and a language skill whenever code is written or reviewed, and with nar:page to write or review a page."
 modules = [
     "core/rules/intro.md",
     "core/rules/comments.md",
+    "core/rules/names.md",
+    "core/rules/comment-kinds.md",
     "core/rules/writing-a-comment.md",
     "core/rules/prose-review.md",
     "core/rules/published-prose.md",
@@ -74,6 +121,7 @@ files = [
     "core/tools/verifycore.py",
     "core/tools/codeprose.py",
     "core/tools/codeshape.py",
+    "core/tools/codenames.py",
     "core/tools/refactors.py",
     "core/tools/slashcomments.py",
     "core/tools/ccomments.py",
@@ -81,10 +129,12 @@ files = [
     "core/tools/verilogcomments.py",
     "core/tools/rewrap.py",
     "core/tools/agentverbs.py",
+    "core/tools/referents.py",
     "core/tools/prose.py",
     "core/tools/wording.py",
     "core/tools/words.json",
     "core/tools/requirements-lock.txt",
+    "core/tools/requirements-names.txt",
 ]
 # the suffixes that codeprose.py of nar:core reads, for nar:code. core/tests/run_comments.py fails when the two lists
 # differ
@@ -116,12 +166,14 @@ files = [
     "lang/python/tools/checks.py",
     "lang/python/tools/codeprose.py",
     "lang/python/tools/codeshape.py",
+    "lang/python/tools/codenames.py",
     "core/tools/refactors.py",
     "core/tools/rewrap.py",
     "lang/python/tools/verify.py",
     "core/tools/verifycore.py",
     "lang/python/tools/pyproject-snippet.toml",
     "core/tools/agentverbs.py",
+    "core/tools/referents.py",
     "core/tools/prose.py",
     "core/tools/wording.py",
     "core/tools/words.json",
@@ -206,6 +258,7 @@ files = [
     "lang/java/tools/javachecks.py",
     "lang/java/tools/codeprose.py",
     "lang/java/tools/codeshape.py",
+    "lang/java/tools/codenames.py",
     "core/tools/refactors.py",
     "core/tools/rewrap.py",
     "lang/java/tools/verify.py",
@@ -214,10 +267,12 @@ files = [
     "lang/java/tools/checkstyle.xml",
     "lang/java/tools/pmd-ruleset.xml",
     "core/tools/agentverbs.py",
+    "core/tools/referents.py",
     "core/tools/prose.py",
     "core/tools/wording.py",
     "core/tools/words.json",
     "core/tools/requirements-lock.txt",
+    "core/tools/requirements-names.txt",
 ]
 suffixes = [".java"]
 # a GTNH build applies the GTNH settings plugin in settings.gradle or settings.gradle.kts
@@ -228,5 +283,5 @@ requires = ["core", "repo"]
 description = "Write or review code in the Narrative house style in a repository with more than one language, such as a GTNH mod with Python scripts. Loads the rules of each language the repository has: Python, and Java in a GTNH build. Use when a change spans languages; for one language, nar:python or nar:gtnh load less. For C, C++, JavaScript, TypeScript, or Verilog files, nar:code also loads nar:repo and names the verify.py of nar:core."
 combines = ["python", "gtnh"]
 
-[cleanup-off]
-source = "hooks/cleanup-off.md"
+[cleanup]
+source = "core/rules/cleanup-command.md"

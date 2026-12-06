@@ -25,24 +25,25 @@ Run the `verify.py` of this skill with this command:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first,
-R15-cleanup-start) `verify.py` prints the code lines, the comment words, and the docstring words of each changed
-file, at the base and now. Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count
-(the change of the comment words and the docstring words) of the change. The base is the files at the start of the
-turn of the first `verify.py --cleanup` run of the cleanup. The cleanup ends at the user's `/nar:cleanup-off`, or when
-`HEAD` moves, and the next `--cleanup` run starts a new cleanup. When the cleanup
-started in an earlier session, pass the commit where the cleanup started with `--cleanup-base`, and that commit is the
-base. When the run has `--since REF`, `verify.py` prints the net LOC and the net word count since merge-base(HEAD, REF)
-on a second line, such as for a PR. Put both lines in the report. Pass each triage file with `--triage`. A triage file
-has a line with `cut` or `keep` and a reason for each fact of the comments, by step 2 of **Cleaning up comments** in
-this skill. (R15-triage-form)
+**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first, R15-cleanup-start)
+`verify.py` prints the code lines, the comment words, and the docstring words of each changed file, at the base and now.
+Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count (the change of the comment
+words and the docstring words) of the change. The base is the files at the start of the turn of the first
+`verify.py --cleanup` run of the cleanup. A cleanup that `/nar:cleanup` starts ends with the lead subagent. A cleanup in
+the user's session ends with the turn. A move of `HEAD` ends a cleanup too, and the next `--cleanup` run starts a new
+cleanup. To measure a later turn or session of a cleanup from the same base, pass the `--cleanup-base` that the first
+run printed, or the commit at the cleanup's start. When the run has `--since REF`, `verify.py` prints the net LOC and
+the net word count since merge-base(HEAD, REF) on a second line, such as for a PR. Put both lines in the report. Pass
+each triage file with `--triage`. A triage file has a line with `cut` or `keep` and a reason for each fact of the
+comments, by step 2 of **Cleaning up comments** in this skill. (R15-triage-form)
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section
 of `nar:<language>`.
 1. Load this skill and the other skills for the text before you plan a change.
 2. Make a batch of edits, then run `verify.py` once for the batch.
-3. Open the output and review lists of that run in full. Do not filter the output with `grep`,
-   `head`, or `tail`.
+3. Open the output and review lists of that run in full. Do not filter the output with `grep`, `head`, or `tail`. When
+   the output is too long for the run's result, `verify.py` prints the path of `verify-output.txt`. Open the whole file.
+   (R15-verify-output)
 4. Fix each finding, and judge each entry of the review lists of that run. Then run `verify.py` once
    more.
 5. In the report, say how many entries of each list you judged, such as `judged 212 of 212 entries`.

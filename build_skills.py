@@ -7,7 +7,14 @@ The SKILL.md of a skill with modules is the output of assemble.py: the frontmatt
 skill with `combines`, such as `code`, has the frontmatter and one line. When the skill loads, Claude Code runs
 assemble.py and puts the output in place of that line. The output is the list of skills to load. When the frontmatter
 has `allowed-tools`, the line runs without a permission prompt. The SKILL.md of a skill with `source`, such as
-`cleanup-off`, is a copy of the source file.
+`cleanup`, is a copy of the source file.
+
+A skill with a cut tag, such as nar:words, is the only skill of a subagent, so each pointer of the skill has to point at
+a part of the same skill. A pointer outside the skill is an error of the build and of --check. A pointer is a bold name
+after a word such as `in`, `of` or `by`, such as **Sentence form**, a skill name with `nar:`, a step of a part without a
+bold name, such as `step 2 of the rewrite`, or a decision id outside parentheses, such as `R15-one-word`. A bold name
+points at a heading or at a bold label at the start of a line, and a decision id points at a rule with the id in
+parentheses.
 
 --check doesn't write a file. A file of skills/ that differs from the build, is missing, or isn't part of the build is
 an error. verify_docs.py runs the check.
@@ -19,12 +26,14 @@ Usage:
 Exit codes:
     0  every skill was written, or every file of skills/ matches the build
     1  --check found a difference
-    2  skills.toml names a file that is missing, or two files of one skill have one name
+    2  skills.toml names a file that is missing, two files of one skill have one name, or a skill with a cut tag has a
+       pointer outside the skill
 """
 
 from __future__ import annotations
 
 import argparse
+import re
 import sys
 from pathlib import Path
 
@@ -36,6 +45,24 @@ OUTPUT_DIR = ROOT / 'skills'
 # the command in SKILL.md that runs assemble.py. allowed-tools names the same command, so the command runs with no
 # permission prompt
 LOAD_COMMAND = 'python3 ${CLAUDE_PLUGIN_ROOT}/assemble.py'
+# matches the text of a heading: `### Writing a comment`
+HEADING = re.compile(r'^#{1,6} (?P<name>.+)$', re.MULTILINE)
+# matches a bold label at the start of a line: `**Comment kinds:**`, `1. **Describe the value.**`, `- A **Marker** is`
+BOLD_LABEL = re.compile(r'^[ \t]*(?:[-*] |\d+\. )?(?:An? |The )?\*\*(?P<name>[^*\n]+)\*\*', re.MULTILINE)
+# matches a bold name after a word that points: `by **Depth**`, `the step **Hunt** of`. A bold sentence such as
+# `**Calls are exempt.**` ends with a period, and a bold number such as `**8 lines or fewer**` starts with a digit, and
+# neither is a pointer
+BOLD_POINTER = re.compile(
+    r'\b(?:in|of|by|under|from|see|follow|step|steps|and|or)\s+\*\*(?P<name>[^\d*\n][^*\n]*?[^.*\n])\*\*',
+)
+# matches a skill name: `nar:core`, `nar:<language>`
+SKILL_POINTER = re.compile(r'\bnar:[\w<>-]+')
+# matches a step of a part without a bold name: `step 2 of the rewrite`
+STEP_POINTER = re.compile(r'\bsteps? \d+(?: to \d+)? of (?!\*\*)[\w`]+')
+# matches a decision id: `R15-one-word`, `R10-Q25`, `J1-F12`
+DECISION_ID = re.compile(r'\b(?:R\d+[a-z]?|J\d+)-[\w-]*\w')
+# matches the text in parentheses: `(R10-Q25, R15-refactor-first)`
+PARENTHESES = re.compile(r'\([^()]*\)')
 EXIT_SUCCESS = 0
 EXIT_DIFFERS = 1
 EXIT_BAD_MANIFEST = 2
@@ -87,7 +114,12 @@ def buildAll() -> dict[Path, bytes]:
         loader = loaderSkill(combined.name, combined.description)
         built[OUTPUT_DIR / combined.name / 'SKILL.md'] = loader.encode('utf-8')
     for skill in manifest.modular.values():
-        built[OUTPUT_DIR / skill.name / 'SKILL.md'] = staticSkill(skill).encode('utf-8')
+        text = staticSkill(skill)
+        body = text.split('\n---\n', 1)[1]
+        if skill.cut is not None and (pointers := findOutsidePointers(body, skill.name)):
+            listed = '\n'.join(f'  {pointer}' for pointer in pointers)
+            raise ManifestError(f'[{skill.name}] has a cut tag, and these pointers point outside the skill:\n{listed}')
+        built[OUTPUT_DIR / skill.name / 'SKILL.md'] = text.encode('utf-8')
         for source in skill.files:
             target = OUTPUT_DIR / skill.name / Path(source).name
             if target in built:
@@ -96,6 +128,39 @@ def buildAll() -> dict[Path, bytes]:
     for copied in manifest.copied.values():
         built[OUTPUT_DIR / copied.name / 'SKILL.md'] = readSource(copied.source)
     return built
+
+
+def findOutsidePointers(text: str, skill_name: str) -> list[str]:
+    """List each pointer of `text` whose target isn't in `text`, with the line number of the pointer."""
+    targets = {normalName(found['name']) for pattern in (HEADING, BOLD_LABEL) for found in pattern.finditer(text)}
+    cited = {decision for found in PARENTHESES.finditer(text) for decision in DECISION_ID.findall(found.group(0))}
+    bare = PARENTHESES.sub(lambda found: ' ' * len(found.group(0)), text)
+    pointers = [
+        *(
+            (found.start(), found['name'])
+            for found in BOLD_POINTER.finditer(text)
+            if not pointsAt(found['name'], targets)
+        ),
+        *(
+            (found.start(), found.group(0))
+            for found in SKILL_POINTER.finditer(text)
+            if found.group(0) != f'nar:{skill_name}'
+        ),
+        *((found.start(), found.group(0)) for found in STEP_POINTER.finditer(text)),
+        *((found.start(), found.group(0)) for found in DECISION_ID.finditer(bare) if found.group(0) not in cited),
+    ]
+    return [f'line {text.count(chr(10), 0, start) + 1}: {pointer}' for start, pointer in sorted(pointers)]
+
+
+def pointsAt(name: str, targets: set[str]) -> bool:
+    """Decide whether a bold name is a target, or the start of a target before a comma, such as **Never** for **Never,
+    even when a kind's test passes:**."""
+    wanted = normalName(name)
+    return any(target == wanted or target.startswith(f'{wanted},') for target in targets)
+
+
+def normalName(name: str) -> str:
+    return name.strip().rstrip('.:').lower()
 
 
 def loaderSkill(name: str, description: str) -> str:

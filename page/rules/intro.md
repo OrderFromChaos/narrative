@@ -36,4 +36,4 @@ check the page against the checklist at the end of this skill.
 3. Move each `move` section to the page named in the section's label, cut each `cut` section, and
    check that each moved fact is on that page.
 4. Replace each word that is relative to the time of writing (R14-dated).
-5. Run `verify.py --cleanup`, fix each finding, and take **Prose review**.
+5. Run `verify.py --prose-cleanup`, fix each finding, and take **Prose review**.

@@ -46,7 +46,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 EVAL_RUN_PATH = REPO_ROOT / 'eval' / 'run.py'
 DEFAULT_OUT_DIR = Path.home() / '.cache' / 'narrative-eval' / 'cleanup'
 WORKTREE_SOURCE = 'worktree'
-PLUGIN_PARTS = ('skills', 'hooks')
+PLUGIN_PARTS = ('skills', 'hooks', 'agents')
 DEFAULT_TIMEOUT_MINUTES = 180
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
@@ -62,6 +62,13 @@ def main() -> int:
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument('--timeout-minutes', type=int, default=DEFAULT_TIMEOUT_MINUTES)
     parser.add_argument('--dry-run', action='store_true', help='build the plugin and the copy, and call no model')
+    parser.add_argument(
+        '--env',
+        action='append',
+        default=[],
+        metavar='NAME=VALUE',
+        help='a variable for the environment of the session, such as CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1',
+    )
     arguments = parser.parse_args()
 
     trial_dir: Path = arguments.out / arguments.name
@@ -146,10 +153,13 @@ def buildPlugin(source: str, plugins_dir: Path) -> Path:
         if check.returncode != 0:
             raise SetupError(f'skills/ is stale. Run build_skills.py first: {check.stdout.strip()}')
         for part in PLUGIN_PARTS:
-            shutil.copytree(REPO_ROOT / part, staging / part, ignore=shutil.ignore_patterns('__pycache__', 'tests'))
+            if (REPO_ROOT / part).is_dir():
+                shutil.copytree(REPO_ROOT / part, staging / part, ignore=shutil.ignore_patterns('__pycache__', 'tests'))
     else:
+        # a ref from before the agent types doesn't have agents/, and git archive fails on a missing path
+        parts = [part for part in PLUGIN_PARTS if refHasPath(source, part)]
         archive = subprocess.run(
-            ['git', '-C', str(REPO_ROOT), 'archive', '--format=tar', source, *PLUGIN_PARTS],
+            ['git', '-C', str(REPO_ROOT), 'archive', '--format=tar', source, *parts],
             capture_output=True,
             check=False,
         )
@@ -172,6 +182,15 @@ def buildPlugin(source: str, plugins_dir: Path) -> Path:
         # another trial built the same plugin first
         shutil.rmtree(staging)
     return plugin_dir
+
+
+def refHasPath(ref: str, path: str) -> bool:
+    probe = subprocess.run(
+        ['git', '-C', str(REPO_ROOT), 'cat-file', '-e', f'{ref}:{path}'],
+        capture_output=True,
+        check=False,
+    )
+    return probe.returncode == 0
 
 
 def hashTree(root: Path) -> str:
@@ -233,6 +252,15 @@ def prepareSession(
     environment: dict[str, str] = bugfind.buildClaudeEnvironment(config_dir)
     # uv, ruff and the other tools of the user are in ~/.local/bin. A normal session has the folder on PATH too
     environment['PATH'] = f'{Path.home() / ".local" / "bin"}:{environment["PATH"]}'
+    # claude -p kills a background subagent after 10 minutes in which the lead agent doesn't take a turn. A trial whose
+    # lead agent starts the hunt subagents in the background and then ends the turn stops without a change. claude runs
+    # each subagent in the foreground when the variable is set, so the lead agent waits for each report
+    environment['CLAUDE_CODE_DISABLE_BACKGROUND_TASKS'] = '1'
+    for setting in arguments.env:
+        name, separator, value = setting.partition('=')
+        if not (name and separator):
+            raise SetupError(f'--env {setting}: give NAME=VALUE')
+        environment[name] = value
     return Session(
         command=command,
         environment=environment,

@@ -33,6 +33,10 @@ started in an earlier session. When the session doesn't have a snapshot, --clean
 cause. Pass --cleanup when the user asks for a cleanup of a page or of comments. --triage FILE checks each line of the
 triage file of a cleanup, and a line with a fault is a finding of the check `triage`.
 
+When the run has --words, the run prints the names of the package with each word of the names of --files, --since or
+--name, and doesn't run another check. The run exits with the exit code of referents.py, and the docstring of
+referents.py has the options and the ledger.
+
 --pr-body marks each named page as the body of a pull request, and checks.py doesn't run NAR015 on the page.
 
 --since REF limits the findings and the list entries to lines that the diff against merge-base(HEAD, REF) adds or
@@ -114,12 +118,12 @@ def main() -> int:
         0 when everything passed, 1 on findings, 2 when a tool could not be found.
     """
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('paths', nargs='+', type=Path)
+    parser.add_argument('paths', nargs='*', type=Path)
     parser.add_argument('--config', type=Path, default=Path('pyproject.toml'))
     parser.add_argument('--no-fix', action='store_true', help='report only, do not rewrite files')
     parser.add_argument('--pr-body', action='store_true', help='skip NAR015 on the pages, as PR bodies')
     verifycore.addArguments(parser)
-    args = parser.parse_args()
+    args = verifycore.parseArguments(parser, paths_required=True)
     print(f'narrative skill: {verifycore.readInstalledVersion()}')
 
     toolchain = resolveToolchain(args.venv)
@@ -131,6 +135,8 @@ def main() -> int:
         print(f'  looked in {args.venv / verifycore.VENV_BIN} and on PATH', file=sys.stderr)
         print(f'  fix: uv venv --python {verifycore.PYTHON_FLOOR} {args.venv} && {install}', file=sys.stderr)
         return verifycore.EXIT_NO_TOOLCHAIN
+    if args.words:
+        return verifycore.runWords(args, args.paths)
 
     try:
         page_command = ['verify.py', '--no-fix']
@@ -484,7 +490,7 @@ def resolveToolchain(venv: Path) -> Toolchain:
     # not resolved. The symlink's target runs without the venv's packages
     venv_python = (venv / verifycore.VENV_PYTHON).absolute()
     python = str(venv_python) if venv_python.is_file() else sys.executable
-    if verifycore.findMissingParserModules(Path(python)):
+    if verifycore.findMissingModules(Path(python), verifycore.PARSER_MODULES):
         missing.append(' and '.join(verifycore.PARSER_MODULES))
 
     return Toolchain(resolved, python, tuple(missing))
@@ -593,4 +599,4 @@ class Toolchain:
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(verifycore.runRecordingOutput(main))

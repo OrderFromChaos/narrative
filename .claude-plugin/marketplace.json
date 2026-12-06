@@ -19,6 +19,9 @@
         "./skills/python",
         "./skills/gtnh",
         "./skills/core",
+        "./skills/words",
+        "./skills/hunt-gtnh",
+        "./skills/cleanup-lead",
         "./skills/repo",
         "./skills/code",
         "./skills/page",
@@ -26,7 +29,10 @@
         "./skills/brief",
         "./skills/runbook",
         "./skills/pr",
-        "./skills/cleanup-off"
+        "./skills/cleanup"
+      ],
+      "agents": [
+        "./agents/cleanup-lead.md"
       ]
     }
   ]

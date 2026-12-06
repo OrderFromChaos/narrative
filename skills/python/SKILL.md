@@ -33,8 +33,9 @@ neither. (R3-P2-rank)
 1. Load `nar:core` and this skill before you plan a change.
 2. Run `verify.py` once on the files of the task: after a batch of edits, or on the files of a
    review without edits.
-3. Open the output and review lists of that run in full. Do not filter the output with `grep`,
-   `head`, or `tail`.
+3. Open the output and review lists of that run in full. Do not filter the output with `grep`, `head`, or `tail`. When
+   the output is too long for the run's result, `verify.py` prints the path of `verify-output.txt`. Open the whole file.
+   (R15-verify-output)
 4. Fix every finding and answer every list entry from that one run, then run `verify.py` once more.
 5. In the report, say how many entries of each list you checked, such as `checked 212 of 212 sentences`.
 
@@ -902,14 +903,15 @@ too, such as a function over the length limit before the PR, list the finding un
 `upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 (R11-since, R11-same-workflow)
 
-**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-start) `verify.py` prints the
-number of code lines, comment words, and docstring words of each changed file, against the base of the cleanup, and
-the net LOC and net word count of the change. The base is the files at the start of the turn of the first
-`verify.py --cleanup` run of the cleanup. The cleanup ends at the user's `/nar:cleanup-off`, or when `HEAD` moves, and
-the next `--cleanup` run starts a new cleanup. When the run has `--since REF`, `verify.py` prints a second line with the same counts for the change since
-`merge-base(HEAD, REF)`, such as a whole PR. When the cleanup started in an earlier session, pass the commit of the
-start with `--cleanup-base`. Put the net LOC and net word count in the report. Pass with `--triage` each file of `keep`
-and `cut` lines from step 2 of **Cleaning up comments** in `nar:core`. (R15-triage-form)
+**For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-start) `verify.py` prints the number
+of code lines, comment words, and docstring words of each changed file, against the base of the cleanup, and the net LOC
+and net word count of the change. The base is the files at the start of the turn of the first `verify.py --cleanup` run
+of the cleanup. A cleanup that `/nar:cleanup` starts ends with the lead subagent. A cleanup in the user's session ends
+with the turn. A move of `HEAD` ends a cleanup too, and the next `--cleanup` run starts a new cleanup. When the run has
+`--since REF`, `verify.py` prints a second line with the same counts for the change since `merge-base(HEAD, REF)`, such
+as a whole PR. To measure a later turn or session of a cleanup from the same base, pass the `--cleanup-base` that the
+first run printed, or the commit at the cleanup's start. Put the net LOC and net word count in the report. Pass with
+`--triage` each file of `keep` and `cut` lines from step 2 of **Cleaning up comments** in `nar:core`. (R15-triage-form)
 
 `verify.py` resolves every tool to an absolute path. **Do not replace `verify.py` with a loop that greps tool output
 for findings.**

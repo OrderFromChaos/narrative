@@ -44,7 +44,7 @@ check the page against the checklist at the end of this skill.
 3. Move each `move` section to the page named in the section's label, cut each `cut` section, and
    check that each moved fact is on that page.
 4. Replace each word that is relative to the time of writing (R14-dated).
-5. Run `verify.py --cleanup`, fix each finding, and take **Prose review**.
+5. Run `verify.py --prose-cleanup`, fix each finding, and take **Prose review**.
 ## Reader
 
 **Name the readers of the page before you write.** (R13-name-reader) A job title is too broad, so
@@ -522,8 +522,10 @@ the last edit of the turn. `verify.py` runs only the wording checks of `checks.p
 python3 "${CLAUDE_SKILL_DIR}/verify.py" docs/report.html --no-fix
 ```
 
-For a cleanup, add `--cleanup`. The last review list of the run has one entry for each section of the page. Label each
-entry `keep`, `move`, or `cut` (R14-triage).
+For a cleanup, add `--prose-cleanup`. The last review list of the run has one entry for each section of the page. Label
+each entry `keep`, `move`, or `cut` (R14-triage). The cleanup's base is the page at the start of the run's turn. In a
+later turn of the same cleanup, pass the `--cleanup-base` that the first run printed, so the word counts cover the whole
+cleanup.
 
 A path of `-` is a page read from stdin, such as a draft that is not in a file yet. Take the steps
 of **Prose review** (R10-prose-inventory) of `nar:core` for each review list of the run, and handle

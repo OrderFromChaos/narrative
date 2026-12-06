@@ -1,9 +1,9 @@
 {
-  "description": "Narrative procedures: no filtered verify.py output, no checks run by hand, verify.py and the review lists before a turn or a subagent ends, a second look at a cleanup that grew, /nar:cleanup-off to end the cleanup of a session, and the skills loaded again after compaction",
+  "description": "Narrative procedures: no filtered verify.py output, no checks run by hand, verify.py and the review lists before a turn or a subagent ends, a second look at a cleanup that grew, the end of a cleanup with its turn or its lead subagent, one lead for each cleanup, a suggestion of /nar:cleanup, and the skills loaded again after compaction",
   "hooks": {
     "PreToolUse": [
       {
-        "matcher": "Skill|Bash|Read",
+        "matcher": "Skill|Bash|Read|Agent|Task",
         "hooks": [
           {
             "type": "command",

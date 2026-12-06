@@ -1,7 +1,7 @@
 ### Writing a comment
 
-Take these steps in order before writing or rewording a comment. **Comment kinds**, **Never**,
-**Depth**, and **Sentence form** are in **Comments**.
+Take these steps in order before writing or rewording a comment. <!-- cut: hunt -->**Comment kinds**, **Never**,
+**Depth**, and **Sentence form** are in **Comments**.<!-- end cut -->
 
 1. **Rename first.** If the information of the comment fits in a name or a type, rename, and don't write a
    comment (R10-Q25, R10-Q27, R10-Q16):
@@ -16,22 +16,24 @@ Take these steps in order before writing or rewording a comment. **Comment kinds
    clause, extract the step into a function with a name, or use the standard construct of the
    language, and don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word
    becomes `Counter(words)`. (R10-Q19, R10-footgun, R10-hard-comment)
-3. **Match a kind.** Write a comment only if it is one of the four **Comment kinds**, passes that
+<!-- cut: hunt -->3. **Match a kind.** Write a comment only if it is one of the four **Comment kinds**, passes that
    kind's test, and is not under **Never**. Deleting is a valid outcome of a rewrite when the content
    fails the test. When only the wording breaks a rule, rewrite the wording and keep the content:
    `without the lock, two writers interleave their lines` → `two writers can interleave lines in
    the log`. (R10-keep-content)
-4. **Set depth and sentence form** by **Depth** and **Sentence form**.
+4. **Set depth and sentence form** by **Depth** and **Sentence form**.<!-- end cut -->
 
 
-### Cleaning up comments
+<!-- cut: hunt -->### Cleaning up comments
 
 **To clean up comments, make each code change first, then judge each comment that is left, then fix the wording.**
 (R15-refactor-first) A cleanup is a pass over the comments and docstrings that exist, such as a request to clean up the
 comments of a module. Take these steps in order for each comment and docstring in the scope of the change. The scope is
 under **Scope of a change** in `nar:repo`.
 
-1. **Change the code.** For each comment, name the code change that makes the comment unnecessary, when one exists:
+1. **Change the code.** Before you name a code change, take the steps of R15-referents for a cleanup of the scope files,
+   until the last line of `verify.py --words --files` is `judged M of M words`. For each comment, name the code change
+   that makes the comment unnecessary, when one exists:
    - a rename
    - a type or an enum
    - a class
@@ -82,8 +84,8 @@ under **Scope of a change** in `nar:repo`.
 
 **In a cleanup, check each name in the files that you clean up against Naming of the language skill, such as
 `nar:python` or `nar:gtnh`, against the two term tests of Comments, and against `R15-guard-names`.** (R15-cleanup-names)
-For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup of more
-than one file, the renames that the hunt of `R15-codebase-cleanup` lists replace the check of each name. In a generated
+For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup that
+`nar:cleanup-lead` runs, the Hunts' renames replace the check of each name. In a generated
 codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that the program
 looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human codebase, keep
 the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report, and name the
@@ -116,41 +118,9 @@ Take step 1 with one agent, over each file in the scope, and run the tests. Then
 subagents. A subagent with a list of files can't make a change outside the list.
 
 **Clean up each file in the scope, even a file that the user reviewed or committed.** (R15-reviewed-files) A reviewer of
-a diff checks the changed lines, and the other lines of the file can still fail a rule.
+a diff checks the changed lines, and the other lines of the file can still fail a rule.<!-- end cut -->
 
-### Cleaning up a codebase
-
-**To clean up the comments of more than one file, such as a package, a folder, or a codebase, hunt for refactors and
-renames, and build a check of behaviour before you change a comment.** (R15-codebase-cleanup)
-
-1. **Hunt.** Give two subagents with a fresh context the files of the scope and these questions:
-   - `[are there] situations where comments are used as a mitigation measure to avoid doing a code refactor?`
-   - Which names would be clearer with a plainer or a fuller word? A short name may stay on a field of a domain
-     object, such as `period` in `bill = Billing(...); bill.period`. Cases:
-     - `ts` for the time an invoice was sent → `sentAt`
-     - `cnt` for the number of lines of an order → `lineCount`
-     - a local `period` for a billing period → `billingPeriod`
-   - Which guards would be clearer with the domain's word for the condition, or with a name for the step or for
-     the defect that the code would have without the step? Cases:
-     - `invoice.check()` before `chargeLateFee(invoice)` → `invoice.isPastDue()`
-     - `user.isNew()` before `loadOnboardingAssets(user)` → `user.needsOnboardingAssets()`
-
-   Each subagent opens each file of the scope, and returns two lists:
-   - refactors, ranked, each with the files, the comments that the refactor makes unnecessary, and the net LOC
-   - renames, each with the name in the code, the new name, and the question behind the rename
-
-   Merge the lists of the two subagents. Before the hunt, run `verify.py --cleanup` on
-   the base, and give each subagent the list of refactor candidates of the run, even when a check of the run fails.
-2. **Build a check of behaviour.** Before the first refactor, run each entry point of the program on a copy of real
-   data, at the base and after each batch of changes, and compare the outputs. In a billing program, run each report
-   command and each export on a copy of the invoice data. Each difference is a change you meant, or a defect.
-3. **Make the refactors of the list in one tree.** Write the merged list in the report, with each refactor made or left
-   out. Leave out a refactor only when you find a reason against the refactor during the work, and give the reason in
-   the report. A change of an output, such as an error message or a status code, isn't a reason. Make the refactor,
-   and list the change of behaviour. (R15-clear-behaviour)
-4. **Take the steps of Cleaning up comments**, with the split of R15-refactor-before-split.
-5. **Judge again each change that a subagent left out.** Read each review list of the last `verify.py` run, and
-   measure with `--cleanup`.
+### Clients and dead code
 
 **Leave a change out for compatibility only when you can name the client or the stored data that the change breaks.**
 (R15-name-reader) Change a client in the same repository, such as a page script or a data file, in the same diff. For

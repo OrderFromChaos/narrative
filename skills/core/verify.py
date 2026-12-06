@@ -36,6 +36,10 @@ doesn't have a snapshot, --cleanup measures against HEAD and names the cause. Pa
 cleanup of a page or of comments. --triage FILE checks each line of the triage file of a cleanup, and a line with a
 fault is a finding of the check `triage`.
 
+When the run has --words, the run prints the names of the package with each word of the names of --files, --since or
+--name, and doesn't run another check. The run exits with the exit code of referents.py, and the docstring of
+referents.py has the options and the ledger.
+
 verify.py looks for the line limit of a file in the directory of the file and in each directory above the file up to the
 repository root. The limit comes from the first of these directories with one of these files:
 - an `.editorconfig` section for the file with `max_line_length`
@@ -107,14 +111,14 @@ SCRIPT_SUFFIXES = frozenset({'.js', '.mjs', '.cjs', '.jsx', '.ts', '.mts', '.cts
 def main() -> int:
     """Check the named files and pages, print one line per check, and write the review lists."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('paths', nargs='+', type=Path)
+    parser.add_argument('paths', nargs='*', type=Path)
     parser.add_argument('--no-fix', action='store_true', help='report only, do not re-wrap comments')
     verifycore.addArguments(parser)
-    args = parser.parse_args()
+    args = verifycore.parseArguments(parser, paths_required=True)
     print(f'narrative skill: {verifycore.readInstalledVersion()}')
 
     python = args.venv.absolute() / verifycore.VENV_PYTHON
-    if missing := verifycore.findMissingParserModules(python):
+    if missing := verifycore.findMissingModules(python, verifycore.PARSER_MODULES):
         lock = Path(__file__).resolve().parent / 'requirements-lock.txt'
         print(f'toolchain incomplete: {" and ".join(missing)} not found for {python}', file=sys.stderr)
         print(
@@ -123,6 +127,8 @@ def main() -> int:
             file=sys.stderr,
         )
         return verifycore.EXIT_NO_TOOLCHAIN
+    if args.words:
+        return verifycore.runWords(args, args.paths)
 
     unreadable = [path for path in args.paths if path.is_file() and not (wording.isPage(path) or readable(path))]
     for path in unreadable:
@@ -388,4 +394,4 @@ def gradeAgentVerbs(output: Output) -> Result:
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(verifycore.runRecordingOutput(main))

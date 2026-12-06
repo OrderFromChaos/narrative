@@ -72,6 +72,8 @@ PAGE_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in prose.PROSE_SUFFIXES))
 # write the file before the run. verify.py deletes snapshot.json after the read, so a later run by hand doesn't read a
 # snapshot of an old session
 SNAPSHOT_NAME = 'snapshot.json'
+# the name of the base in the lines of --cleanup when the base is the snapshot of the hooks
+SNAPSHOT_BASE_NAME = 'the snapshot'
 # the second sentence of each line on a run without a snapshot
 NO_SNAPSHOT_EFFECT = (
     'The numbers include each change since HEAD, such as the uncommitted changes of a PR. Pass --cleanup-base REF to'
@@ -369,7 +371,7 @@ def readCleanupBase(cache_dir: Path, cleanup_base: str | None) -> CleanupBase:
         return CleanupBase('HEAD', 'HEAD', repo=None, missing=NO_HOOKS_CAUSE)
     tree, repo = record.get('tree'), record.get('repo')
     if isinstance(tree, str) and isinstance(repo, str):
-        return CleanupBase(tree, 'the snapshot', repo=repo, missing=None)
+        return CleanupBase(tree, SNAPSHOT_BASE_NAME, repo=repo, missing=None)
     cause = NO_SNAPSHOT_CAUSES.get(str(record.get('cause')), NO_SNAPSHOT_CAUSES['error'])
     return CleanupBase('HEAD', 'HEAD', repo=None, missing=cause)
 

@@ -52,9 +52,19 @@ REFUSED_COMMANDS = [
     'cd mod && ./gradlew --offline checkstyleMain pmdMain',
     'python3 /x/skills/page/verify.py docs/report.html --no-fix | head -40',
     'python3 ~/.claude/skills/narrative-page/verify.py - 2>&1 | grep NAR',
+    'python3 /x/skills/hunt-gtnh/verify.py src --words --name cellCount | head',
+    'python3 /x/skills/python/verify.py . > out.txt; echo exit=$?',
+    'python3 /x/skills/gtnh/verify.py --words --files a.java &> words.txt',
+    'python3 /x/skills/gtnh/verify.py --words --name cellCount >> words.txt',
+    'tail -40 .narrative_cache/verify-output.txt',
+    'cat .narrative_cache/verify-output.txt | grep NAR',
+    'V=/x/skills/python/verify.py; python3 $V . | tail -5',
+    'export VERIFY="/x/skills/gtnh/verify.py" && python3 "${VERIFY}" --since HEAD > out.txt',
 ]
 ALLOWED_COMMANDS = [
-    'python3 /x/skills/python/verify.py . > out.txt; echo exit=$?',
+    'python3 /x/skills/python/verify.py . 2>&1',
+    'python3 /x/skills/python/verify.py . 2> errors.txt',
+    'cat .narrative_cache/verify-output.txt',
     'python3 /x/skills/python/verify.py . || echo failed',
     'cat /x/skills/python/verify.py | head -20',
     'grep -n main scripts/verify.py | head',
@@ -92,7 +102,7 @@ def commandCases() -> list[Case]:
     other_skill = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'pdf'}})
     pipe = bash('python3 /x/skills/python/verify.py . | tail -5')
     cases.append(Case('no skill loaded: allow a pipe', [pipe], None))
-    for skill in ('nar:brief', 'narrative-runbook', 'nar:repo'):
+    for skill in ('nar:brief', 'narrative-runbook', 'nar:repo', 'nar:words', 'nar:hunt-gtnh'):
         load = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': skill}})
         cases.append(Case(f'{skill} loaded: refuse a pipe', [load, pipe], 'deny'))
     cases.append(Case('another skill loaded: allow a pipe', [other_skill, pipe], None))
@@ -116,10 +126,15 @@ def sessionCases() -> list[Case]:
     cat_lists = bash('cat .narrative_cache/review-lists.txt')
     lists_path = '/p/.narrative_cache/review-lists.txt'
     read_lists = Call('pre-tool', {'tool_name': 'Read', 'tool_input': {'file_path': lists_path}})
+    output_path = '/p/.narrative_cache/verify-output.txt'
+    read_output = Call('pre-tool', {'tool_name': 'Read', 'tool_input': {'file_path': output_path}})
+    long_output = writeOutput('.narrative_cache', 30_000)
+    short_output = writeOutput('.narrative_cache', 2_000)
     outside = Call('post-tool', {'tool_name': 'Write', 'tool_input': {'file_path': '/tmp/scratch/probe.py'}})
     compact = Call('session-start', {'source': 'compact'})
     cleanup = bash('python3 /x/skills/python/verify.py . --cleanup --no-fix')
     java_cleanup = bash('python3 /x/skills/gtnh/verify.py --cleanup --prose-only')
+    prose_cleanup = bash('python3 /x/skills/page/verify.py docs/report.md --prose-cleanup --no-fix')
     grew = writeCleanup(['code lines'], ['src/a.py'])
     shrank = writeCleanup([], ['src/a.py'])
     unchanged = writeCleanup([], [])
@@ -127,49 +142,9 @@ def sessionCases() -> list[Case]:
     sub_verify = asAgent(verify, 'a1')
     sub_lists = asAgent(cat_lists, 'a1')
     sub_stop = Call('subagent-stop', {'stop_hook_active': False, 'agent_id': 'a1'})
-    off_in_sentence = Call('user-prompt', {'prompt': 'fix the test, then /nar:cleanup-off'})
-    off_lookalike = Call('user-prompt', {'prompt': 'what is /nar:cleanup-offline?'})
-    grew_10 = writeCleanup(['code lines'], ['src/a.py'], base='tree1', now={'code lines': 10})
-    grew_12 = writeCleanup(['code lines'], ['src/a.py'], base='tree1', now={'code lines': 12})
     same_code = writeCleanup([], [], base='tree1')
     same_code_new_base = writeCleanup([], [], base='tree2')
     return [
-        Case(
-            'growth refused in turn 1, the same totals in turn 2: allow the end',
-            [
-                SKILL_LOAD,
-                cleanup,
-                grew_10,
-                cat_lists,
-                STOP,
-                *inTurns([edit('src/a.py'), cleanup, grew_10, cat_lists, STOP], 'p2'),
-            ],
-            None,
-        ),
-        Case(
-            'growth refused in turn 1, a larger total in turn 2: refuse the end',
-            [
-                SKILL_LOAD,
-                cleanup,
-                grew_10,
-                cat_lists,
-                STOP,
-                *inTurns([edit('src/a.py'), cleanup, grew_12, cat_lists, STOP], 'p2'),
-            ],
-            'block-growth',
-        ),
-        Case(
-            'growth refused in turn 1, /nar:cleanup-off, the same totals in turn 2: refuse the end',
-            [
-                SKILL_LOAD,
-                cleanup,
-                grew_10,
-                cat_lists,
-                STOP,
-                *inTurns([CLEANUP_OFF, cleanup, grew_10, cat_lists, STOP], 'p2'),
-            ],
-            'block-growth',
-        ),
         Case(
             'code of the base refused in turn 1, the same base in turn 2: allow the end',
             [
@@ -205,20 +180,10 @@ def sessionCases() -> list[Case]:
             None,
         ),
         Case('edit, verify without --cleanup in no cleanup: allow', [SKILL_LOAD, edit('a.py'), verify, STOP], None),
-        Case('cleanup whose totals grew: refuse the end', [SKILL_LOAD, cleanup, grew, cat_lists, STOP], 'block-growth'),
+        Case('cleanup whose totals grew: allow the end', [SKILL_LOAD, cleanup, grew, cat_lists, STOP], None),
         Case(
-            'cleanup whose totals grew, second end: allow',
-            [SKILL_LOAD, cleanup, grew, cat_lists, STOP, STOP_AGAIN],
-            None,
-        ),
-        Case(
-            'cleanup that grew, unread lists: refuse for the lists, then for the growth',
+            'cleanup that grew, unread lists, lists read after the refusal: allow the second end',
             [SKILL_LOAD, cleanup, grew, lists, STOP, cat_lists, STOP_AGAIN],
-            'block-growth',
-        ),
-        Case(
-            'cleanup that grew, unread lists, two refusals: allow the third end',
-            [SKILL_LOAD, cleanup, grew, lists, STOP, cat_lists, STOP_AGAIN, STOP_AGAIN],
             None,
         ),
         Case('cleanup whose totals fell: allow the end', [SKILL_LOAD, cleanup, shrank, cat_lists, STOP], None),
@@ -269,47 +234,86 @@ def sessionCases() -> list[Case]:
             None,
         ),
         Case(
-            'cleanup, /nar:cleanup-off, edit, verify without --cleanup: allow the end',
-            [SKILL_LOAD, cleanup, cat_lists, *inTurns([CLEANUP_OFF, edit('src/a.py'), verify, cat_lists, STOP], 'p2')],
-            None,
-        ),
-        Case(
-            '/nar:cleanup-off, then a cleanup that grew: refuse the end',
-            [SKILL_LOAD, cleanup, grew, cat_lists, *inTurns([CLEANUP_OFF, cleanup, grew, cat_lists, STOP], 'p2')],
-            'block-growth',
-        ),
-        Case(
-            '/nar:cleanup-off, then cleanup, edit, verify without --cleanup: refuse the end',
-            [SKILL_LOAD, CLEANUP_OFF, cleanup, cat_lists, edit('src/a.py'), verify, cat_lists, STOP],
-            'block-cleanup',
-        ),
-        Case(
-            'cleanup, /nar:cleanup-off in a sentence, edit, verify without --cleanup: allow the end',
+            'cleanup in turn 1, edit and verify without --cleanup in turn 2: allow the end',
             [
                 SKILL_LOAD,
                 cleanup,
                 cat_lists,
-                *inTurns([off_in_sentence, edit('src/a.py'), verify, cat_lists, STOP], 'p2'),
+                STOP,
+                STOP_AGAIN,
+                *inTurns([edit('src/a.py'), verify, cat_lists, STOP], 'p2'),
             ],
             None,
         ),
         Case(
-            'cleanup, /nar:cleanup-offline, edit, verify without --cleanup: refuse the end',
+            "cleanup, the end of a subagent that isn't the lead, edit, verify without --cleanup: refuse the end",
+            [SKILL_LOAD, cleanup, cat_lists, sub_stop, edit('src/a.py'), verify, cat_lists, STOP],
+            'block-cleanup',
+        ),
+        Case(
+            'a prose cleanup, edit, verify without --cleanup: refuse the end',
+            [SKILL_LOAD, prose_cleanup, cat_lists, edit('src/a.py'), verify, cat_lists, STOP],
+            'block-cleanup',
+        ),
+        Case('clean up in a prompt: suggest /nar:cleanup', [SKILL_LOAD, CLEAN_UP_PROMPT], 'context'),
+        Case('clean up with no skill loaded: nothing', [CLEAN_UP_PROMPT], None),
+        Case(
+            '/nar:gtnh clean up with no skill loaded: suggest /nar:cleanup',
+            [Call('user-prompt', {'prompt': '/nar:gtnh clean up the overlay'})],
+            'context',
+        ),
+        Case('/nar:cleanup with no skill loaded: no suggestion', [CLEANUP_COMMAND], None),
+        Case('/nar:cleanup: the hooks turn on', [CLEANUP_COMMAND, edit('src/a.py'), STOP], 'block'),
+        Case(
+            'a second agent loads nar:cleanup-lead in the turn: refuse the load',
+            [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(LEAD_LOAD, 'w1')],
+            'deny',
+        ),
+        Case(
+            'the lead loads nar:cleanup-lead again: allow the load',
+            [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(LEAD_LOAD, 'lead')],
+            None,
+        ),
+        Case("the user's session starts the lead: allow the start", [CLEANUP_COMMAND, LEAD_START], None),
+        Case(
+            'a subagent starts a lead: refuse the start',
+            [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(LEAD_START, 'w1')],
+            'deny',
+        ),
+        Case(
+            'the lead starts a subagent of a step: allow the start',
+            [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(STEP_START, 'lead')],
+            None,
+        ),
+        Case(
+            'cleanup of a subagent, then an edit of the session without --cleanup: refuse the end',
             [
-                SKILL_LOAD,
-                cleanup,
+                CLEANUP_COMMAND,
+                asAgent(LEAD_LOAD, 'lead'),
+                asAgent(cleanup, 'w1'),
+                asAgent(cat_lists, 'w1'),
+                edit('src/a.py'),
+                verify,
                 cat_lists,
-                *inTurns([off_lookalike, edit('src/a.py'), verify, cat_lists, STOP], 'p2'),
+                STOP,
             ],
             'block-cleanup',
         ),
         Case(
-            'subagent cleanup, /nar:cleanup-off, subagent edit and verify without --cleanup: allow the subagent end',
-            [SKILL_LOAD, asAgent(cleanup, 'a1'), sub_lists, CLEANUP_OFF, sub_edit, sub_verify, sub_lists, sub_stop],
+            'the lead ends, then an edit of the session without --cleanup: allow the end',
+            [
+                CLEANUP_COMMAND,
+                asAgent(LEAD_LOAD, 'lead'),
+                asAgent(cleanup, 'w1'),
+                asAgent(cat_lists, 'w1'),
+                subagentStop('lead'),
+                edit('src/a.py'),
+                verify,
+                cat_lists,
+                STOP,
+            ],
             None,
         ),
-        Case('/nar:cleanup-off: tell Claude', [SKILL_LOAD, CLEANUP_OFF], 'context'),
-        Case('/nar:cleanup-off with no skill loaded: nothing', [CLEANUP_OFF], None),
         Case('subagent edit, main verify: refuse the subagent end', [SKILL_LOAD, sub_edit, verify, sub_stop], 'block'),
         Case(
             'subagent edit and verify: allow the subagent end',
@@ -322,8 +326,18 @@ def sessionCases() -> list[Case]:
             None,
         ),
         Case('edit, no verify: refuse the end', [SKILL_LOAD, edit('src/a.py'), STOP], 'block'),
+        Case(
+            'edit of a scratch script in the cache directory, no verify: allow the end',
+            [SKILL_LOAD, edit('.narrative_cache/scratch/ledger.py'), STOP],
+            None,
+        ),
         Case('edit, verify, unread lists: refuse', [SKILL_LOAD, edit('src/a.py'), verify, lists, STOP], 'block'),
         Case('edit, verify that wrote no lists: allow the end', [SKILL_LOAD, edit('src/a.py'), verify, STOP], None),
+        Case(
+            'edit, verify through a shell variable, unread lists: refuse',
+            [SKILL_LOAD, edit('src/a.py'), bash('V=/x/skills/python/verify.py; python3 $V .'), lists, STOP],
+            'block',
+        ),
         Case('lists of an earlier run only: allow the end', [SKILL_LOAD, lists, verify, STOP], None),
         Case(
             'verify with --cache-dir, unread lists: refuse the end',
@@ -414,6 +428,21 @@ def sessionCases() -> list[Case]:
         Case('Python edit, page verify: refuse the end', [SKILL_LOAD, edit('src/a.py'), page, STOP], 'block'),
         Case('page verify, unread lists: refuse the end', [PAGE_LOAD, page, lists, STOP], 'block'),
         Case('page verify, Read lists: allow the end', [PAGE_LOAD, page, lists, read_lists, STOP], None),
+        Case(
+            'verify with a long output, lists read, output unread: refuse the end',
+            [SKILL_LOAD, verify, lists, long_output, cat_lists, STOP],
+            'block',
+        ),
+        Case(
+            'verify with a long output, lists and output read: allow the end',
+            [SKILL_LOAD, verify, lists, long_output, cat_lists, read_output, STOP],
+            None,
+        ),
+        Case(
+            'verify with a short output, lists read: allow the end',
+            [SKILL_LOAD, verify, lists, short_output, cat_lists, STOP],
+            None,
+        ),
         Case('edit outside the project: allow the end', [SKILL_LOAD, outside, STOP], None),
         Case('compaction after a skill load: name the skill', [SKILL_LOAD, compact], 'context'),
         Case('compaction with no skill: nothing', [compact], None),
@@ -505,13 +534,14 @@ def checkSnapshots() -> dict[str, bool]:
         checks['snapshot: the change since --since has the code of the feature'] = whole.grew() == ['code lines']
 
         source_path.write_text(CART_BASE, encoding='utf-8')
-        callHook(CLEANUP_OFF, project, data_dir)
-        callHook(cleanup, project, data_dir)
+        callHook(STOP, project, data_dir)
+        callHook(inTurn(Call('user-prompt', {'prompt': 'clean up the cart'}), 'p2'), project, data_dir)
+        callHook(inTurn(cleanup, 'p2'), project, data_dir)
         record = json.loads((cache_dir / 'snapshot.json').read_text(encoding='utf-8'))
-        at_command = runGit(project, 'show', f'{record.get("tree")}:src/cart.js')
-        checks['/nar:cleanup-off: the next cleanup has the snapshot of the command'] = at_command == CART_BASE
+        at_prompt = runGit(project, 'show', f'{record.get("tree")}:src/cart.js')
+        checks['the end of a turn: the next cleanup has the snapshot of the next prompt'] = at_prompt == CART_BASE
         log = (Path(data_dir) / 'sessions' / 'test-session.jsonl').read_text(encoding='utf-8')
-        checks['/nar:cleanup-off: a second snapshot'] = log.count('"snapshot-started"') == 2
+        checks['the end of a turn: a second snapshot'] = log.count('"snapshot-started"') == 2
     checks.update(checkCleanupStarts(wording, measure, cleanup))
     checks['no snapshot: a project without git names git'] = 'git failed' in str(missingCause([SKILL_LOAD, cleanup]))
     checks['no snapshot: a start without a result names the timeout'] = 'time limit' in str(
@@ -650,6 +680,11 @@ def passes(case: Case) -> bool:
                     encoding='utf-8',
                 )
                 continue
+            if call.event == 'write-output':
+                output_path = project / str(call.fields['directory']) / 'verify-output.txt'
+                output_path.parent.mkdir(parents=True, exist_ok=True)
+                output_path.write_text('x' * int(str(call.fields['size'])), encoding='utf-8')
+                continue
             if call.event == 'write-lists':
                 lists_path = project / str(call.fields['directory']) / 'review-lists.txt'
                 lists_path.parent.mkdir(parents=True, exist_ok=True)
@@ -691,8 +726,6 @@ def outcomeOf(reply: dict[str, object]) -> str | None:
         return 'context'
     if reply.get('decision') == 'block':
         reason = str(reply.get('reason'))
-        if 'Read the net' in reason:
-            return 'block-growth'
         if 'the code is the same as' in reason:
             return 'block-unchanged'
         if "didn't write cleanup.json" in reason:
@@ -729,6 +762,10 @@ def interpreterPath(kind: str, project: Path) -> str:
 
 def writeLists(directory: str) -> Call:
     return Call('write-lists', {'directory': directory})
+
+
+def writeOutput(directory: str, size: int) -> Call:
+    return Call('write-output', {'directory': directory, 'size': size})
 
 
 def writeCleanup(
@@ -787,7 +824,7 @@ class Case:
     name: str
     calls: list[Call]
     # `deny`, `block`, `block-prose-only` for a refusal that names --prose-only, `block-cleanup` for a refusal with a
-    # request for a run with --cleanup, `block-growth` for a refusal of a cleanup that grew, `block-unchanged` for a
+    # request for a run with --cleanup, `block-unchanged` for a
     # refusal of a cleanup without a code change, `block-unmeasured` for a refusal of a cleanup run without
     # cleanup.json, `context`, or None for a reply with no refusal and no added context
     expected: str | None
@@ -810,7 +847,14 @@ CART_FEATURE = (
     '}\n'
 )
 PAGE_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:page'}})
-CLEANUP_OFF = Call('user-prompt', {'prompt': '/nar:cleanup-off'})
+CLEANUP_COMMAND = Call('user-prompt', {'prompt': '/nar:cleanup src/billing'})
+CLEAN_UP_PROMPT = Call('user-prompt', {'prompt': 'clean up the comments of src/billing'})
+LEAD_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:cleanup-lead'}})
+LEAD_START = Call(
+    'pre-tool',
+    {'tool_name': 'Agent', 'tool_input': {'prompt': 'Load nar:cleanup-lead with the Skill tool'}},
+)
+STEP_START = Call('pre-tool', {'tool_name': 'Agent', 'tool_input': {'prompt': 'You are the judge of the words'}})
 STOP = Call('stop', {'stop_hook_active': False})
 STOP_AGAIN = Call('stop', {'stop_hook_active': True})
 

@@ -29,24 +29,25 @@ Run the `verify.py` of this skill with this command:
 python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first,
-R15-cleanup-start) `verify.py` prints the code lines, the comment words, and the docstring words of each changed
-file, at the base and now. Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count
-(the change of the comment words and the docstring words) of the change. The base is the files at the start of the
-turn of the first `verify.py --cleanup` run of the cleanup. The cleanup ends at the user's `/nar:cleanup-off`, or when
-`HEAD` moves, and the next `--cleanup` run starts a new cleanup. When the cleanup
-started in an earlier session, pass the commit where the cleanup started with `--cleanup-base`, and that commit is the
-base. When the run has `--since REF`, `verify.py` prints the net LOC and the net word count since merge-base(HEAD, REF)
-on a second line, such as for a PR. Put both lines in the report. Pass each triage file with `--triage`. A triage file
-has a line with `cut` or `keep` and a reason for each fact of the comments, by step 2 of **Cleaning up comments** in
-this skill. (R15-triage-form)
+**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first, R15-cleanup-start)
+`verify.py` prints the code lines, the comment words, and the docstring words of each changed file, at the base and now.
+Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count (the change of the comment
+words and the docstring words) of the change. The base is the files at the start of the turn of the first
+`verify.py --cleanup` run of the cleanup. A cleanup that `/nar:cleanup` starts ends with the lead subagent. A cleanup in
+the user's session ends with the turn. A move of `HEAD` ends a cleanup too, and the next `--cleanup` run starts a new
+cleanup. To measure a later turn or session of a cleanup from the same base, pass the `--cleanup-base` that the first
+run printed, or the commit at the cleanup's start. When the run has `--since REF`, `verify.py` prints the net LOC and
+the net word count since merge-base(HEAD, REF) on a second line, such as for a PR. Put both lines in the report. Pass
+each triage file with `--triage`. A triage file has a line with `cut` or `keep` and a reason for each fact of the
+comments, by step 2 of **Cleaning up comments** in this skill. (R15-triage-form)
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section
 of `nar:<language>`.
 1. Load this skill and the other skills for the text before you plan a change.
 2. Make a batch of edits, then run `verify.py` once for the batch.
-3. Open the output and review lists of that run in full. Do not filter the output with `grep`,
-   `head`, or `tail`.
+3. Open the output and review lists of that run in full. Do not filter the output with `grep`, `head`, or `tail`. When
+   the output is too long for the run's result, `verify.py` prints the path of `verify-output.txt`. Open the whole file.
+   (R15-verify-output)
 4. Fix each finding, and judge each entry of the review lists of that run. Then run `verify.py` once
    more.
 5. In the report, say how many entries of each list you judged, such as `judged 212 of 212 entries`.
@@ -118,24 +119,101 @@ each comparison and each operator that joins the comparisons.
   `ConversionRateCache.ratesFor()` → `final boolean isReloadDue = !(hasConversionRates && currency == loadedCurrency
   && ageSeconds < RATE_TTL_SECONDS);` and `if (isReloadDue) reload(currency);`
 
-**Use each word in one sense in the names and the comments of a package.** (R15-one-word) When one word stands for
-two things in a package, give each thing a word that passes the two term tests.
+**Give each word one definition in the names and the comments of a package.** (R15-one-word) When one word has multiple
+definitions in a package, give each definition a word that passes the two term tests.
 
 - `period` is the billing period in `Invoice` and the wait between two retries in `RetryPolicy` → `retryInterval` in
   `RetryPolicy`
 - `count` is the retry limit in `RetryPolicy` and the byte length in `Buffer` → `maxRetries` in `RetryPolicy` and
   `byteLength` in `Buffer`
 
+**Before you add or rename a field, a method, a class, or a parameter, check each word of the new name for a second
+definition.** (R15-referents) For each word of a name, write the row of the value that the word stands for in the name.
+For the last noun of a name, write the row of the value of the name:
+
+- in a field or a variable, the value
+- in a collection, one element
+- in a class, one instance
+
+For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row has
+one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts on:
+the parameter with the word, or else the value that the function reads or changes, or else the return value. For a word
+for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
+`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null`
+for `taken` in `isSeatTaken()`.
+
+1. **Describe the value.** Write the row of the new name in `.narrative_cache/words.md`. When the brief names a file
+   of proposed rows, such as `.narrative_cache/proposed-a.md`, write the row in that file, and pass the file with
+   `--proposed FILE` on each run. (R15-proposed-rows)
+2. **Write the rows.** Run `verify.py PACKAGE --words --name NAME...` once, and pass each new name of the change as a
+   `NAME`. `PACKAGE` is the folder of the package of the new name, and each file outside the folder that uses the
+   package, such as `src/main/java/com/example/billing` and `src/main/java/com/example/Checkout.java`. `verify.py
+   --words` prints each name of `PACKAGE` with a word of a `NAME`, and the declared type of each name. For a word with a
+   verdict that counts in `.narrative_cache/judged-words.md`, the run prints the rows of the word in place of the names.
+   Write a row for each printed declaration with a word of the new name. Put the class or the method before a name with
+   two or more declarations. When the last line names the next page, run the command with that page.
+3. **Judge each word.** Judge a word with a verdict from the rows of the output of **Write the rows**. Run the command
+   of **Write the rows** again with `--open`. The review list of the run has the rows of each word without a verdict
+   side by side. For each word, judge whether the rows have one definition or multiple definitions.
+4. **Pick another word.** When a word of the new name has multiple definitions, pick another word, and write the rows
+   again.
+5. **Rename a name that exists.** When a word of names that exist has multiple definitions, rename by `R15-one-word`.
+
+A row has the type of the value, the quantity, and one example value or the code that computes the value. The
+quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin,
+or the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value
+that isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one
+word, and the rows of a plural under the singular:
+
+```markdown
+| Word | Name | Type | Quantity | Example |
+|---|---|---|---|---|
+| slot | `findSlot()` | `int` | | `14`, the index of a seat on a flight |
+| slot | `SeatMap.slots` | `byte` | `SeatStatus` | `SeatStatus.HELD` |
+| width | `Seat.width` | `int` | length | `18`, in inches |
+| width | `SeatMap.width` | `int` | count of seats | `6`, the seats in one row |
+```
+
+Two rows have two definitions when the rows differ in type or in quantity, or when the examples are two kinds of thing,
+such as the index of a seat and the count of seats. Two rows have one definition when the rows differ only in one of
+these:
+- the thing that the value belongs to, such as `fareId` and `crewId`
+- a subtype, or the width of an integer type, such as a `byte` and an `int` with one `SeatStatus` value
+- the unit, such as a time in milliseconds and a time in seconds
+
+For the rows of the table, rename `SeatMap.slots` → `SeatMap.seatStatuses` and `SeatMap.width` → `SeatMap.rowLength`.
+For a new field with the `SeatStatus` of the selected seat, `selectedSlot` has a second definition of `slot`, because
+the row of `findSlot()` has the index of a seat → `selectedSeatStatus`. In the report, give the rows of each definition
+of each word with multiple definitions, and say how many words of the review list you judged, such as `judged 41 of 41
+words`. In a cleanup, give the last line of the last run of `verify.py --words`, and list each word with the verdict
+`skip` and the reason.
+
+Keep the rows of `words.md` from one change to the next. When you rename or remove a name, change or delete the row of
+the name. When an agent gives you a task, such as a hunt, use the rows that the agent wrote in `words.md`. `verify.py
+--words --name` prints the rows of each word of the names. Don't open `words.md` to judge a word. In a cleanup, run
+`verify.py --words --files FILES` with the files that you clean up. `verify.py` compares the words of the files with
+each other. Each run prints the next 40 words without a verdict in `.narrative_cache/judged-words.md`, and a row of the
+ledger for each word. For each word of the batch, take the steps **Write the rows** and **Rename a name that exists**,
+judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or
+`multiple`. Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict
+counts only for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a
+batch. (R15-batch-judge) Write `skip` for a word
+whose names in the scope are all outside the code of the task, with a reason that starts with `outside`. `verify.py`
+takes `one` or `multiple` only for a word with a row in `words.md` for each name of the word. Run the command again
+until the last line is `judged M of M words`. Keep each name with the mark `override`, because the name comes from the
+supertype, and give a new name a word that isn't in the name of an override. In a cleanup, a
+subagent takes these steps in the step **Word judge** of `nar:cleanup-lead`, and each Hunt takes the steps from
+**Describe the value** to **Pick another word** for each new name that the Hunt proposes.
+
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 
-An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of
-thing is a descriptive word too, such as `helpers` in `the read helpers`. Each descriptive word is a
-claim. `parsed` is a claim that the config is parsed, and `helpers` with `read` is a claim that the
-helpers only read. Check each descriptive word against its source by step 2 of the rewrite. Keep
-the word only when the word is true of everything the term names. `parsed` is false for the
-defaults. `loadConfig()` returns the defaults without parsing. When a word is false, use the domain's word
-or an identifier instead. Don't add words to cover other cases. `parsed or default config` is
-neither the domain's word nor an identifier.
+An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of thing is a descriptive
+word too, such as `helpers` in `the read helpers`. Each descriptive word is a claim. `parsed` is a claim that the config
+is parsed, and `helpers` with `read` is a claim that the helpers only read. Check each descriptive word against the
+code, or against the documentation of the language or the library. Keep the word only when the word is true of
+everything the term names. `parsed` is false for the defaults. `loadConfig()` returns the defaults without parsing. When
+a word is false, use the domain's word or an identifier instead. Don't add words to cover other cases. `parsed or
+default config` is neither the domain's word nor an identifier.
 
 When the reader needs a fact about a library, and you can't open the library's source or find the
 fact in the library's documentation, write what your code does at the call: `the SDK retries on
@@ -559,7 +637,9 @@ Take these steps in order before writing or rewording a comment. **Comment kinds
 comments of a module. Take these steps in order for each comment and docstring in the scope of the change. The scope is
 under **Scope of a change** in `nar:repo`.
 
-1. **Change the code.** For each comment, name the code change that makes the comment unnecessary, when one exists:
+1. **Change the code.** Before you name a code change, take the steps of R15-referents for a cleanup of the scope files,
+   until the last line of `verify.py --words --files` is `judged M of M words`. For each comment, name the code change
+   that makes the comment unnecessary, when one exists:
    - a rename
    - a type or an enum
    - a class
@@ -610,8 +690,8 @@ under **Scope of a change** in `nar:repo`.
 
 **In a cleanup, check each name in the files that you clean up against Naming of the language skill, such as
 `nar:python` or `nar:gtnh`, against the two term tests of Comments, and against `R15-guard-names`.** (R15-cleanup-names)
-For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup of more
-than one file, the renames that the hunt of `R15-codebase-cleanup` lists replace the check of each name. In a generated
+For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup that
+`nar:cleanup-lead` runs, the Hunts' renames replace the check of each name. In a generated
 codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that the program
 looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human codebase, keep
 the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report, and name the
@@ -646,39 +726,7 @@ subagents. A subagent with a list of files can't make a change outside the list.
 **Clean up each file in the scope, even a file that the user reviewed or committed.** (R15-reviewed-files) A reviewer of
 a diff checks the changed lines, and the other lines of the file can still fail a rule.
 
-### Cleaning up a codebase
-
-**To clean up the comments of more than one file, such as a package, a folder, or a codebase, hunt for refactors and
-renames, and build a check of behaviour before you change a comment.** (R15-codebase-cleanup)
-
-1. **Hunt.** Give two subagents with a fresh context the files of the scope and these questions:
-   - `[are there] situations where comments are used as a mitigation measure to avoid doing a code refactor?`
-   - Which names would be clearer with a plainer or a fuller word? A short name may stay on a field of a domain
-     object, such as `period` in `bill = Billing(...); bill.period`. Cases:
-     - `ts` for the time an invoice was sent → `sentAt`
-     - `cnt` for the number of lines of an order → `lineCount`
-     - a local `period` for a billing period → `billingPeriod`
-   - Which guards would be clearer with the domain's word for the condition, or with a name for the step or for
-     the defect that the code would have without the step? Cases:
-     - `invoice.check()` before `chargeLateFee(invoice)` → `invoice.isPastDue()`
-     - `user.isNew()` before `loadOnboardingAssets(user)` → `user.needsOnboardingAssets()`
-
-   Each subagent opens each file of the scope, and returns two lists:
-   - refactors, ranked, each with the files, the comments that the refactor makes unnecessary, and the net LOC
-   - renames, each with the name in the code, the new name, and the question behind the rename
-
-   Merge the lists of the two subagents. Before the hunt, run `verify.py --cleanup` on
-   the base, and give each subagent the list of refactor candidates of the run, even when a check of the run fails.
-2. **Build a check of behaviour.** Before the first refactor, run each entry point of the program on a copy of real
-   data, at the base and after each batch of changes, and compare the outputs. In a billing program, run each report
-   command and each export on a copy of the invoice data. Each difference is a change you meant, or a defect.
-3. **Make the refactors of the list in one tree.** Write the merged list in the report, with each refactor made or left
-   out. Leave out a refactor only when you find a reason against the refactor during the work, and give the reason in
-   the report. A change of an output, such as an error message or a status code, isn't a reason. Make the refactor,
-   and list the change of behaviour. (R15-clear-behaviour)
-4. **Take the steps of Cleaning up comments**, with the split of R15-refactor-before-split.
-5. **Judge again each change that a subagent left out.** Read each review list of the last `verify.py` run, and
-   measure with `--cleanup`.
+### Clients and dead code
 
 **Leave a change out for compatibility only when you can name the client or the stored data that the change breaks.**
 (R15-name-reader) Change a client in the same repository, such as a page script or a data file, in the same diff. For

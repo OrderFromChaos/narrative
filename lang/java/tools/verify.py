@@ -53,6 +53,10 @@ merge-base(HEAD, REF), such as the change of a PR. --cleanup-base REF measures a
 snapshot. When the session doesn't have a snapshot, --cleanup measures against HEAD and names the cause. --triage FILE
 checks each line of the triage file of a cleanup, and a line with a fault is a finding of the check `triage`.
 
+When the run has --words, the run prints the names of the package with each word of the names of --files, --since or
+--name, and doesn't run another check. The package is the named paths, or each src/*/java of the project. The run exits
+with the exit code of referents.py, and the docstring of referents.py has the options and the ledger.
+
 --keep FILE:LINE:CODE adds the finding to the keep-list and doesn't run a check. A kept finding isn't printed in later
 runs. The keep-list is described in the docstring of javachecks.py.
 
@@ -136,11 +140,11 @@ def main() -> int:
     )
     parser.add_argument('--reason', help='with --keep, the reason, as a # line above the entry')
     verifycore.addArguments(parser)
-    args = parser.parse_args()
+    args = verifycore.parseArguments(parser, paths_required=False)
     print(f'narrative-gtnh skill: {verifycore.readInstalledVersion()}', flush=True)
 
     venv_python = (args.venv / verifycore.VENV_PYTHON).absolute()
-    if missing := verifycore.findMissingParserModules(venv_python):
+    if missing := verifycore.findMissingModules(venv_python, verifycore.PARSER_MODULES):
         print(f'verify.py: {", ".join(missing)} missing from {args.venv}. Set the venv up with:', file=sys.stderr)
         print(setupCommands(args.venv), file=sys.stderr)
         return verifycore.EXIT_NO_TOOLCHAIN
@@ -155,7 +159,12 @@ def main() -> int:
         # the named paths are relative to the directory of the command, and the project is the directory of the run
         args.cache_dir = args.cache_dir.absolute()
         args.paths = [path if path == verifycore.STDIN_PATH else path.absolute() for path in args.paths]
+        args.files = [path.absolute() for path in args.files] if args.files else None
         os.chdir(args.project)
+    if args.words:
+        # when the run names only --files, referents.py takes the files of --files as the package
+        package = listSourceRoots(args.paths) if args.paths or not args.files else []
+        return verifycore.runWords(args, package)
     page_command = ['verify.py', '--prose-only', '--no-fix']
     try:
         run = verifycore.prepareRun(args, venv_python, discoverSources, page_command=page_command)
@@ -325,8 +334,9 @@ def readListFile(list_path: Path) -> tuple[str, ...]:
 
 
 def setupCommands(venv: Path) -> str:
-    lock_path = SKILL_DIR / 'requirements-lock.txt'
-    install = f'uv pip install --python {venv / verifycore.VENV_PYTHON} -r {lock_path}'
+    # requirements-names.txt has the modules of --words
+    locks = ' '.join(f'-r {SKILL_DIR / name}' for name in ('requirements-lock.txt', 'requirements-names.txt'))
+    install = f'uv pip install --python {venv / verifycore.VENV_PYTHON} {locks}'
     return f'    uv venv --python {verifycore.PYTHON_FLOOR} {venv}\n    {install}'
 
 
@@ -562,4 +572,4 @@ class GradleRun:
 
 
 if __name__ == '__main__':
-    sys.exit(main())
+    sys.exit(verifycore.runRecordingOutput(main))

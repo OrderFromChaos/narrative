@@ -208,7 +208,7 @@ def manifestProblems() -> list[str]:
     """
     # matches:
     # `[pr]`
-    # `[cleanup-off]`
+    # `[cleanup]`
     # rejects:
     # `[pr.hooks]`
     table = re.compile(r'^\[(?P<name>[a-z][a-z-]*)\]$', re.MULTILINE)
