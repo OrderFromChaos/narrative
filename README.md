@@ -97,6 +97,7 @@ flowchart TD
     runbook["<b>nar:runbook</b><br/>step-by-step manuals"]
     page["<b>nar:page</b><br/>base rules for pages"]
     core["<b>nar:core</b><br/>comments and sentences<br/>verify.py for C, C++, JS/TS, Verilog"]
+    critic["<b>nar:rule-critic</b><br/>critic passes on a draft rule"]
     code --> python
     code --> gtnh
     code --> repo
@@ -107,18 +108,22 @@ flowchart TD
     brief --> page
     runbook --> page
     page --> core
+    critic --> page
     subgraph legend [Legend]
         direction LR
         lcode["code skill"]
         lpage["page skill"]
         lcore["shared by both"]
+        lcritic["skill for rule authors"]
     end
     classDef code fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
     classDef page fill:#fef3c7,stroke:#b45309,color:#78350f
     classDef core fill:#e5e7eb,stroke:#374151,color:#111827
+    classDef critic fill:#ede9fe,stroke:#6d28d9,color:#4c1d95
     class code,python,gtnh,repo,lcode code
     class proposal,brief,runbook,page,lpage page
     class core,lcore core
+    class critic,lcritic critic
 ```
 
 ## Install

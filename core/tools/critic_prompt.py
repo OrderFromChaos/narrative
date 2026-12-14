@@ -1,8 +1,8 @@
 """Print the prompt of the rule critic for a draft rule.
 
-The script fills the template `new-narrative-rule/prompts/critic.md` with the checklist `new-narrative-rule/critic.md`,
-the Claudish inbox of the repository, the draft, and the review lists of `verify.py`. The session agent sends the prompt
-to the critic in one `claude -p` call, and the critic answers with a JSON object of findings.
+The script fills the template `prompt-template.md` with the checklist `critic.md`, the Claudish inbox of Narrative, the
+draft, and the review lists of `verify.py`. The template and the checklist are in the folder of the script. The session
+agent sends the prompt to the critic in one `claude -p` call, and the critic answers with a JSON object of findings.
 
 Usage:
     $ python3 critic_prompt.py --fault 'a docstring that restates the signature' --diff rule.diff \
@@ -32,10 +32,10 @@ from pathlib import Path
 from string import Template
 
 
-SKILLS_DIR = Path(__file__).resolve().parents[1]
-TEMPLATE_PATH = SKILLS_DIR / 'new-narrative-rule' / 'prompts' / 'critic.md'
-CHECKLIST_PATH = SKILLS_DIR / 'new-narrative-rule' / 'critic.md'
-INBOX_PATH = SKILLS_DIR.parents[1] / 'eval' / 'units' / 'claudish_inbox.jsonl'
+SKILL_DIR = Path(__file__).resolve().parent
+TEMPLATE_PATH = SKILL_DIR / 'prompt-template.md'
+CHECKLIST_PATH = SKILL_DIR / 'critic.md'
+INBOX_PATH = SKILL_DIR.parents[1] / 'eval' / 'units' / 'claudish_inbox.jsonl'
 NOTE_CHARS = 400
 EXIT_SUCCESS = 0
 EXIT_BAD_INPUT = 2

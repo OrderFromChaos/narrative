@@ -131,7 +131,7 @@ def readManifest(manifest_path: Path) -> Manifest:
             elif 'combines' in table:
                 combined[name] = CombinedSkill(name, table['description'], tuple(table['combines']))
             elif 'source' in table:
-                copied[name] = CopiedSkill(name, table['source'])
+                copied[name] = CopiedSkill(name, table['source'], tuple(table.get('files', ())))
             else:
                 raise ManifestError(f"[{name}] in skills.toml doesn't have modules, combines or source")
         for name, table in tables.items():
@@ -349,10 +349,12 @@ class CombinedSkill:
 
 @dataclass(frozen=True)
 class CopiedSkill:
-    """A table of skills.toml with `source`: a whole SKILL.md, relative to the repository root."""
+    """A table of skills.toml with `source`: a whole SKILL.md, and the files of the skill, relative to the repository
+    root."""
 
     name: str
     source: str
+    files: tuple[str, ...]
 
 
 @dataclass(frozen=True)

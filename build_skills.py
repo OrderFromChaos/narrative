@@ -7,7 +7,7 @@ The SKILL.md of a skill with modules is the output of assemble.py: the frontmatt
 skill with `combines`, such as `code`, has the frontmatter and one line. When the skill loads, Claude Code runs
 assemble.py and puts the output in place of that line. The output is the list of skills to load. When the frontmatter
 has `allowed-tools`, the line runs without a permission prompt. The SKILL.md of a skill with `source`, such as
-`cleanup`, is a copy of the source file.
+`cleanup`, is a copy of the source file, and the skill gets a copy of each file in `files`.
 
 A skill with a cut tag, such as nar:words, is the only skill of a subagent, so each pointer of the skill has to point at
 a part of the same skill. A pointer outside the skill is an error of the build and of --check. A pointer is a bold name
@@ -100,7 +100,7 @@ def main() -> int:
 
 
 def buildAll() -> dict[Path, bytes]:
-    """Render the SKILL.md of every entry skill, and copy the tools of every skill with modules.
+    """Render the SKILL.md of every entry skill, and copy the files of each skill.
 
     Raises:
         ManifestError: skills.toml is wrong, a file is missing, or two files of one skill have one name.
@@ -120,14 +120,23 @@ def buildAll() -> dict[Path, bytes]:
             listed = '\n'.join(f'  {pointer}' for pointer in pointers)
             raise ManifestError(f'[{skill.name}] has a cut tag, and these pointers point outside the skill:\n{listed}')
         built[OUTPUT_DIR / skill.name / 'SKILL.md'] = text.encode('utf-8')
-        for source in skill.files:
-            target = OUTPUT_DIR / skill.name / Path(source).name
-            if target in built:
-                raise ManifestError(f'[{skill.name}] has two files named {target.name}')
-            built[target] = readSource(source)
+        copyFiles(skill.name, skill.files, built)
     for copied in manifest.copied.values():
         built[OUTPUT_DIR / copied.name / 'SKILL.md'] = readSource(copied.source)
+        copyFiles(copied.name, copied.files, built)
     return built
+
+
+def copyFiles(skill_name: str, sources: tuple[str, ...], built: dict[Path, bytes]) -> None:
+    """
+    Raises:
+        ManifestError: a file is missing, or two files of the skill have one name.
+    """
+    for source in sources:
+        target = OUTPUT_DIR / skill_name / Path(source).name
+        if target in built:
+            raise ManifestError(f'[{skill_name}] has two files named {target.name}')
+        built[target] = readSource(source)
 
 
 def findOutsidePointers(text: str, skill_name: str) -> list[str]:

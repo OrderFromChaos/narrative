@@ -1,16 +1,19 @@
 ---
 name: rule-critic
-description: Lint a draft rule of a skill with verify.py, check the draft against the critic checklist critic.md and the Claudish inbox in one fresh `claude -p` call for each pass, then fix the correct findings and show each fix before and after. Use when the user says "/rule-critic", "check this against critic.md", "run the critic", or asks for another critic pass on a draft rule or a proposal page of rules.
+description: Lint a draft rule of a skill with verify.py, check the draft against the critic checklist critic.md and the Claudish inbox in one fresh `claude -p` call for each pass, then fix the correct findings and show each fix before and after. Use when the user says "/nar:rule-critic", "check this against critic.md", "run the critic", or asks for another critic pass on a draft rule or a proposal page of rules.
 ---
 
 # Critic passes on a draft rule
 
 A draft rule is a change to the rule files of a skill, a proposal page for the change, or both. Run this skill on the
-rule files of any skill. Each item of the checklist `.claude/skills/new-narrative-rule/critic.md` is a correction that
-the author of Narrative made to an earlier draft. Each item with a C number has the id of a rule of Narrative or the
-name of a step of the skill `new-narrative-rule`. Each gap item has a G number, and is a candidate for a rule. The
-critic prompt has the records of the Claudish inbox too. Each record has a sentence that the user flagged, and the
-user's rewrite or a note on the fault.
+rule files of any skill. Each item of the checklist `critic.md` is a correction that the author of Narrative made to an
+earlier draft. Each item with a C number has the id of a rule of Narrative or the name of a step of the skill
+`new-narrative-rule` of the Narrative repository. Each gap item has a G number, and is a candidate for a rule. The
+critic prompt has the records of the Claudish inbox of Narrative too. Each record has a sentence that the author of
+Narrative flagged, and the author's rewrite or a note on the fault.
+
+`SKILL_DIR` below is the base directory of this skill. The base directory is on the first line of the skill after the
+session agent loads the skill. The checklist `critic.md` and the script `critic_prompt.py` are in `SKILL_DIR`.
 
 `S` below is the folder `~/.local/share/narrative/rule-critic/SLUG/`, where `SLUG` is a short name of the draft, such
 as `cleanup-rules`. `N` is the number of the pass, and the first pass is pass 1. Each call of a session reads the whole
@@ -42,7 +45,7 @@ starts from, such as `git merge-base HEAD master`. Run `git diff BASE RULE_FILES
 the draft of the next pass against the draft of this pass. Then write the prompt:
 
 ```bash
-python3 .claude/skills/rule-critic/critic_prompt.py --fault 'FAULT' --diff S/pass-N.diff --proposal PROPOSAL.md \
+python3 SKILL_DIR/critic_prompt.py --fault 'FAULT' --diff S/pass-N.diff --proposal PROPOSAL.md \
     --review S/lint/review-lists.txt > S/critic-prompt-N.md
 ```
 

@@ -4,7 +4,7 @@
 # that one of them must contain, or a combined skill does not load the skill. A table with `combines`
 # is a skill for a repository with several languages: the rules of each combined language that the
 # repository has. A table with `source` names a whole SKILL.md that build_skills.py copies as written,
-# such as the command of a hook.
+# such as the command of a hook, and the files of the skill in `files`.
 #
 # build_skills.py writes skills/<name>/: a SKILL.md with the frontmatter and one line that runs
 # assemble.py when the skill loads, and a copy of each file in `files`. skills/ is generated. Edit
@@ -285,3 +285,11 @@ combines = ["python", "gtnh"]
 
 [cleanup]
 source = "core/rules/cleanup-command.md"
+
+[rule-critic]
+source = "core/rules/rule-critic.md"
+files = [
+    "core/tools/critic_prompt.py",
+    "core/critic/critic.md",
+    "core/critic/prompt-template.md",
+]

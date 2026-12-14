@@ -29,7 +29,8 @@
         "./skills/brief",
         "./skills/runbook",
         "./skills/pr",
-        "./skills/cleanup"
+        "./skills/cleanup",
+        "./skills/rule-critic"
       ],
       "agents": [
         "./agents/cleanup-lead.md"
