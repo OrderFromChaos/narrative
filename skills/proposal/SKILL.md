@@ -1,6 +1,6 @@
 ---
 name: proposal
-description: Write or review a proposal in the Narrative house style: a page that recommends a course of action to a decision-maker, such as a refund policy for a finance director, or a plan of a change for the user's approval. Suggestions, not decisions or prohibitions, no mechanism the rule works without, schedules as guidelines, a diagram of each changed workflow, a weaknesses section, and an order by the reader's role. Loads nar:page and nar:core.
+description: Write or review a proposal in the Narrative house style: a page that recommends a course of action to a decision-maker, such as a refund policy for a finance director, or a plan of a change for the user's approval. Suggestions, not decisions or prohibitions, no mechanism the rule works without, schedules as guidelines, a diagram of each changed workflow, a weaknesses section, an alternatives section, and an order by the reader's role. Loads nar:page and nar:core.
 ---
 **Before you write or review a page, load the skills `nar:core` and `nar:page` with the Skill
 tool**, unless they are loaded already. This skill has the rules for the kind of page in the title
@@ -54,14 +54,25 @@ several agents, gets one diagram. Leave out of the diagram the calls that a load
 for each change, such as a run of the checks of the skill, unless those calls change under the
 proposal.
 
-**Add a weaknesses section for the decision-maker.** (R13-weaknesses, R15-weakness-reader) Compare
-the recommendation with each alternative that the page or the request names, such as the refund
-features of the payment provider. Write each weakness as a risk to the decision, and give evidence
-that the decision-maker can check. Put a description of the design in the design section, and a risk
-in the weaknesses section:
+**Add a weaknesses section for the decision-maker.** (R13-weaknesses, R15-weakness-reader) Write each
+weakness as a risk to the decision, and give evidence that the decision-maker can check. Put a description of the design
+in the design section, and a risk in the weaknesses section:
 - design: `The refund form has a field for the order number.`
 - weakness: `A customer without the order number can't ask for a refund. In March, 14 of 60 refund
   requests had no order number.`
+
+**Add an alternatives section after the weaknesses section.** (R15-alternatives) List each alternative that the
+decision-maker names. List each other alternative that you weighed and that meets each requirement of the request.
+Describe each alternative and the part of the recommended approach that the alternative replaces. For each alternative,
+give each gain and each loss against the recommended approach that the choice depends on, and evidence that the
+decision-maker can check:
+- alternative: `Refund requests by email, in place of the refund form.`
+- gain: `Customers and the finance director keep the steps that they follow today. In March, 52 of 60 refund requests
+  came by email.`
+- loss: `The finance director looks up the order for each refund email by hand. In March, the lookups for 60 refund
+  emails took 6 hours.`
+
+When the section doesn't have an alternative, write `I didn't weigh an alternative.`
 
 **Order the page by the decision-maker's role.** (R13-proposal-order) Put first the parts that the
 decision-maker acts on, such as steps, forms, and the legal basis for a finance director. Put a

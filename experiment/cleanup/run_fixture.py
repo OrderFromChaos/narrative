@@ -7,6 +7,7 @@ memory and plugins don't reach the session. After the session, the fixture's `me
 Usage:
     $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name baseline --prompt-file PROMPT
     $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source worktree --name test --prompt-file PROMPT
+    $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name plan-a --prompt-file PROMPT --plan
 
 FIXTURE_DIR has `new_run.sh DEST`, which makes DEST a git repository with one commit of the base, and `measure.sh DEST`,
 which prints the measurements of a copy. `--source` is a git ref of this repository, or `worktree` for the files of the
@@ -18,6 +19,10 @@ working tree. The skills of `worktree` are the skills that build_skills.py wrote
     diff.patch         the change of the session against the base commit, with new files
     measure.txt        the output of measure.sh
     summary.json       the source, the minutes, the cost and the token counts of the session
+    plan.md            with --plan, the last plan file that the session wrote
+
+When --plan is given, the session runs in plan mode. Claude Code then refuses a write of each file but the plan file, so
+the prompt leaves out the sentence on writes inside the copy.
 
 Exit codes:
     0  the session ended, and measure.sh ran
@@ -48,6 +53,7 @@ DEFAULT_OUT_DIR = Path.home() / '.cache' / 'narrative-eval' / 'cleanup'
 WORKTREE_SOURCE = 'worktree'
 PLUGIN_PARTS = ('skills', 'hooks', 'agents')
 DEFAULT_TIMEOUT_MINUTES = 180
+PLAN_MODE_EDIT_TOOLS = ('Edit', 'Write', 'NotebookEdit')
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 EXIT_UNUSABLE = 2
@@ -62,6 +68,7 @@ def main() -> int:
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT_DIR)
     parser.add_argument('--timeout-minutes', type=int, default=DEFAULT_TIMEOUT_MINUTES)
     parser.add_argument('--dry-run', action='store_true', help='build the plugin and the copy, and call no model')
+    parser.add_argument('--plan', action='store_true', help='run the session in plan mode, and save the plan file')
     parser.add_argument(
         '--env',
         action='append',
@@ -96,12 +103,16 @@ def main() -> int:
         check=False,
     )
     (trial_dir / 'measure.txt').write_text(measure.stdout + measure.stderr, encoding='utf-8')
+    plan_path = lastPlanPath(session.transcript_path) if arguments.plan else None
+    if plan_path is not None and plan_path.is_file():
+        shutil.copyfile(plan_path, trial_dir / 'plan.md')
     summary = {
         'name': arguments.name,
         'source': arguments.source,
         'plugin_dir': str(plugin_dir),
         'exit_code': outcome.exit_code,
         'timed_out': outcome.timed_out,
+        'plan_path': str(plan_path) if plan_path is not None else None,
         'minutes': round(outcome.seconds / 60, 1),
         'result': outcome.result,
     }
@@ -229,10 +240,20 @@ def prepareSession(
         raise SetupError(f'{new_run} failed: {made.stderr.strip()}')
 
     skill_dir = plugin_dir / 'skills'
-    confinement = eval_run.EDIT_CONFINEMENT.format(skill_dir=skill_dir, lint_venv=eval_run.LINT_VENV)
-    prompt = f'{arguments.prompt_file.read_text(encoding="utf-8").strip()} {confinement}'
-    (trial_dir / 'prompt.txt').write_text(prompt + '\n', encoding='utf-8')
+    prompt = arguments.prompt_file.read_text(encoding='utf-8').strip()
     tools = [*eval_run.EDIT_TOOLS, 'Skill']
+    allowed_tools = tools
+    permission_mode = 'acceptEdits'
+    if arguments.plan:
+        tools.append('ExitPlanMode')
+        # Claude Code doesn't document whether Claude Code checks an edit tool with an allow rule in plan mode, a skip
+        # of the check assumed
+        allowed_tools = [tool for tool in tools if tool not in PLAN_MODE_EDIT_TOOLS]
+        permission_mode = 'plan'
+    else:
+        confinement = eval_run.EDIT_CONFINEMENT.format(skill_dir=skill_dir, lint_venv=eval_run.LINT_VENV)
+        prompt = f'{prompt} {confinement}'
+    (trial_dir / 'prompt.txt').write_text(prompt + '\n', encoding='utf-8')
     claude_binary: Path = bugfind.findNewestClaude() if not arguments.dry_run else Path('claude')
     command = [
         str(claude_binary), '-p', prompt,
@@ -240,8 +261,8 @@ def prepareSession(
         '--effort', bugfind.EFFORT,
         '--restricted',
         '--tools', ','.join(tools),
-        '--allowedTools', *tools,
-        '--permission-mode', 'acceptEdits',
+        '--allowedTools', *allowed_tools,
+        '--permission-mode', permission_mode,
         '--strict-mcp-config',
         '--permission-prompts', 'none',
         '--output-format', 'stream-json',
@@ -296,6 +317,27 @@ def runSession(session: Session, timeout_minutes: int) -> Outcome:
         if line.startswith('{') and '"type":"result"' in line.replace(' ', ''):
             result = json.loads(line)
     return Outcome(exit_code=exit_code, timed_out=timed_out, seconds=time.monotonic() - started, result=result)
+
+
+def lastPlanPath(transcript_path: Path) -> Path | None:
+    """Find the file of the last Write or Edit of the session into a `plans` directory.
+
+    Claude Code puts the path of the plan file in the prompt of plan mode. The plan file is in the `plans` directory of
+    the config directory.
+    """
+    plan_path = None
+    for line in transcript_path.read_text(encoding='utf-8', errors='replace').splitlines():
+        if not line.startswith('{'):
+            continue
+        event = json.loads(line)
+        if event.get('type') != 'assistant':
+            continue
+        for block in event['message']['content']:
+            if block.get('type') == 'tool_use' and block['name'] in PLAN_MODE_EDIT_TOOLS:
+                file_path = Path(block['input'].get('file_path', ''))
+                if file_path.parent.name == 'plans':
+                    plan_path = file_path
+    return plan_path
 
 
 def writeDiff(repo_dir: Path, diff_path: Path) -> None:

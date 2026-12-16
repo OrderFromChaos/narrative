@@ -1,0 +1,1 @@
+When an agent cuts the docstring of a function in a cleanup, the function is sometimes left with a blank first line in its body. verify.py doesn't flag the blank line. Plan a check for it.

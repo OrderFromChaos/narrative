@@ -113,6 +113,11 @@ this version on have a route column` → `Exports from 1.1.0 on have a route col
 name the cause. Tread depth only falls, so each puncture happens at the lowest tread depth on
 record. A puncture at that depth isn't evidence that low tread causes punctures.
 
+**Leave out an estimate of the time to write or change code, or to take a git step, such as a commit, a rebase, or a
+merge.** (R15-no-code-time) Cut `the refund form takes about 2 days to build` and `the fix takes an hour`. A time of a
+run with a structured runtime may stay, such as `the route index has 3,000 routes, and the last rebuild ran at 300
+routes a minute, so a rebuild takes about 10 minutes`.
+
 **Leave out each remark that a stakeholder could read as a dig.** (R13-no-dig) Don't argue against a
 phrase that a reader of the page used in passing, such as `the current system is fine`.
 

@@ -1,0 +1,1 @@
+Rewrite the steps of the new-narrative-rule skill (.claude/skills/new-narrative-rule/SKILL.md) for the eval split, as item 2 of benchmark/OPEN_WORK.md describes. Plan the change.

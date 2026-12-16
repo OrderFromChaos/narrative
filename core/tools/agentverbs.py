@@ -165,7 +165,7 @@ LITERAL = frozenset({
     'look', 'seem', 'appear', 'specify', 'require', 'signal', 'point', 'check', 'will', 'decode',
     'encode', 'subtract', 'refer', 'resolve', 'iterate', 'compute', 'rewrite', 'use', 'open', 'close',
     'copy', 'shadow', 'nest', 'implement', 'put', 'import', 'reach', 'remove', 'collect', 'load',
-    'feed', 'receive',
+    'feed', 'receive', 'meet',
 })  # fmt: skip
 # verbs of a relation, never an act. reviewPairs() skips them for every subject
 RELATION_VERBS = frozenset({'be', 'have', 'will'})

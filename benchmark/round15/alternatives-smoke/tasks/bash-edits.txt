@@ -1,0 +1,1 @@
+The Narrative hooks log an edit only when the agent uses the Edit or Write tool. Agents often edit files with Python scripts through Bash, and those edits don't reach the event log of hooks/narrative_hooks.py, so the block on an edit after the last `verify.py --cleanup` run doesn't fire. Plan a change so that the hooks also log an edit that an agent makes through Bash.
