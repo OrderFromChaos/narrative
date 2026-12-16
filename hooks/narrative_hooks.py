@@ -30,16 +30,25 @@ ends are refused:
 - after nar:pr is loaded, before `gh pr create` or `gh pr edit`: a body given inline with --body, and a --body-file
   without a `verify.py` run on the file after the last edit of the file. verify.py reads a file, so an inline body is
   never checked
-- after compaction: a reminder to load the Narrative skills again, because the summary has no rules
+- after compaction: a reminder to load the Narrative skills again, because the summary doesn't have the rules of the
+  skills
+- in plan mode: at each prompt, a note to load nar:proposal, and before a Write or an Edit, a refusal until the main
+  session loads nar:proposal. In plan mode, the plan file is the only file that Claude can write
 
 A `verify.py` run is a Python run of the `verify.py` in the folder of a Narrative skill. A script of the project named
 verify.py, and a read of a file named verify.py, are neither a run nor a refusal. The same rule covers `checks.py`,
 `javachecks.py` and `agentverbs.py`.
 
-Every hook does nothing until the session loads a skill of the plugin `nar` or a skill installed by install.sh, or the
-user asks for a cleanup with the name of a skill for code. The tests and the self-consistency passes of the narrative
-repository run the tools by hand, so in a checkout of the narrative repository every hook does nothing. With the
-environment variable `NARRATIVE_HOOKS=off`, every hook does nothing too.
+Until the session loads a skill of the plugin `nar` or a skill installed by install.sh, or the user asks for a cleanup
+with the name of a skill for code, only the plan-mode hooks run. The tests and the self-consistency passes of the
+narrative repository run the tools by hand, so in a checkout of the narrative repository only the plan-mode hooks run.
+When `NARRATIVE_HOOKS` is `off`, or the plugin option `hooks` is `false`, each hook exits before the hook reads the
+input.
+
+Each group of checks has a boolean option in the `userConfig` of the plugin: `plan_proposal`, `verify_output`,
+`checks_by_hand`, `turn_end`, `cleanup`, `pr_body`, and `compaction_reminder`. Claude Code passes each option to the
+hook as the variable `CLAUDE_PLUGIN_OPTION_<KEY>`, and an unset variable counts as on. When a group is off, the hook
+still writes the events of the session to the log.
 
 A hook takes a snapshot of the files of the repository when a session loads the first Narrative skill, and at each
 prompt of the user after that. The snapshot is the tree of the tracked and the untracked files. A hook builds the tree
@@ -91,6 +100,7 @@ import subprocess
 import sys
 import time
 from dataclasses import dataclass, field
+from enum import Enum
 from pathlib import Path
 
 
@@ -121,6 +131,8 @@ CHECKED_SUFFIXES_OF_FOLDER = {
 CHECKED_SUFFIXES = frozenset(suffix for suffixes in CHECKED_SUFFIXES_OF_FOLDER.values() for suffix in suffixes)
 # skill names of nar:pr
 PR_SKILL = re.compile(r'^(?:nar:pr|narrative-pr)$')
+PROPOSAL_SKILL = re.compile(r'^(?:nar:proposal|narrative-proposal)$')
+PLAN_WRITE_TOOLS = frozenset({'Write', 'Edit'})
 # suffixes of a page that the verify.py of nar:page checks
 PAGE_SUFFIXES = frozenset({'.md', '.html', '.htm', '.txt'})
 # the files at the root of the narrative repository
@@ -353,6 +365,11 @@ COMPACT_CONTEXT = (
     'Before compaction, this session loaded the Narrative skills {skills}. The summary has no rules of those skills.'
     ' Load each skill again with the Skill tool before the next edit or verify.py run.'
 )
+PLAN_MODE_NOTE = 'Plan mode is on. Load nar:proposal with the Skill tool before you write the plan file.'
+PLAN_WRITE_REASON = (
+    'Narrative: in plan mode, load nar:proposal with the Skill tool before you write the plan file, then write the plan'
+    ' by the rules of nar:proposal.'
+)
 
 
 def main() -> int:
@@ -362,18 +379,30 @@ def main() -> int:
     nothing, and no session is blocked.
     """
     event = sys.argv[1] if len(sys.argv) > 1 else ''
-    if os.environ.get('NARRATIVE_HOOKS', '').strip().lower() in OFF_VALUES:
+    if os.environ.get('NARRATIVE_HOOKS', '').strip().lower() in OFF_VALUES or not optionOn(HookOption.HOOKS):
         return 0
     try:
         hook_input = json.loads(sys.stdin.read() or '{}')
     except json.JSONDecodeError:
         return 0
     session = Session.of(hook_input)
-    if session is None or inNarrativeSource(Path(hook_input.get('cwd') or '.')):
+    if session is None:
         return 0
+    in_narrative_source = inNarrativeSource(Path(hook_input.get('cwd') or '.'))
+    if in_narrative_source:
+        recordProposalLoad(session, event, hook_input)
     match event:
         case 'pre-tool':
-            reply = preTool(session, hook_input)
+            reply = planWriteDenial(session, hook_input)
+            if reply is None and not in_narrative_source:
+                reply = preTool(session, hook_input)
+        case 'user-prompt':
+            notes = [] if in_narrative_source else userPrompt(session, hook_input)
+            if planWithoutProposal(session, hook_input):
+                notes.append(PLAN_MODE_NOTE)
+            reply = promptReply(notes)
+        case _ if in_narrative_source:
+            reply = None
         case 'post-tool':
             postTool(session, hook_input)
             reply = None
@@ -381,8 +410,6 @@ def main() -> int:
             reply = stop(session, hook_input)
         case 'subagent-stop':
             reply = stop(session, hook_input, agent=str(hook_input.get('agent_id') or ''))
-        case 'user-prompt':
-            reply = userPrompt(session, hook_input)
         case 'session-start':
             reply = sessionStart(session)
         case _:
@@ -390,6 +417,41 @@ def main() -> int:
     if reply is not None:
         print(json.dumps(reply))
     return 0
+
+
+def optionOn(option: HookOption) -> bool:
+    """Claude Code passes a boolean plugin option as `true` or `false`. An unset option is on."""
+    raw_value = os.environ.get(f'CLAUDE_PLUGIN_OPTION_{option.value.upper()}', '')
+    return raw_value.strip().lower() not in OFF_VALUES
+
+
+def recordProposalLoad(session: Session, event: str, hook_input: dict[str, object]) -> None:
+    tool_input = hook_input.get('tool_input')
+    if event == 'pre-tool' and hook_input.get('tool_name') == 'Skill' and isinstance(tool_input, dict):
+        name = str(tool_input.get('skill', ''))
+    elif event == 'user-prompt' and (slash := SLASH_SKILL.match(str(hook_input.get('prompt') or ''))):
+        name = slash.group('name')
+    else:
+        return
+    if PROPOSAL_SKILL.match(name):
+        session.record({'event': 'skill', 'name': name})
+
+
+def planWriteDenial(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
+    is_plan_write = hook_input.get('tool_name') in PLAN_WRITE_TOOLS and planWithoutProposal(session, hook_input)
+    return denial(PLAN_WRITE_REASON) if is_plan_write else None
+
+
+def planWithoutProposal(session: Session, hook_input: dict[str, object]) -> bool:
+    if hook_input.get('permission_mode') != 'plan' or session.agent is not None:
+        return False
+    if not optionOn(HookOption.PLAN_PROPOSAL):
+        return False
+    # the Skill call of a subagent puts the skill in the context of the subagent only
+    return not any(
+        entry.get('event') == 'skill' and entry.get('agent') is None and PROPOSAL_SKILL.match(str(entry.get('name')))
+        for entry in session.events()
+    )
 
 
 def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
@@ -404,7 +466,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         return None
     if tool == 'Skill':
         name = str(tool_input.get('skill', ''))
-        if name == CLEANUP_LEAD_SKILL and loadedByAnotherAgent(session, name):
+        is_second_lead = name == CLEANUP_LEAD_SKILL and loadedByAnotherAgent(session, name)
+        if is_second_lead and optionOn(HookOption.CLEANUP):
             return denial(SECOND_LEAD_REASON)
         if NARRATIVE_SKILL.match(name):
             session.record({'event': 'skill', 'name': name})
@@ -415,7 +478,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
         return None
     if tool in ('Agent', 'Task'):
         is_lead_brief = CLEANUP_LEAD_SKILL in str(tool_input.get('prompt', ''))
-        return denial(SECOND_LEAD_REASON) if is_lead_brief and session.agent is not None else None
+        is_second_lead = is_lead_brief and session.agent is not None
+        return denial(SECOND_LEAD_REASON) if is_second_lead and optionOn(HookOption.CLEANUP) else None
     if tool == 'Read' and str(tool_input.get('file_path', '')).endswith(LISTS_NAME):
         session.record({'event': 'lists'})
         return None
@@ -427,7 +491,8 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
     command = str(tool_input.get('command', ''))
     cwd = Path(str(hook_input.get('cwd') or '.'))
     reason = refusalOf(command)
-    if reason is None and any(PR_SKILL.match(name) for name in session.skills()):
+    is_pr_session = any(PR_SKILL.match(name) for name in session.skills())
+    if reason is None and is_pr_session and optionOn(HookOption.PR_BODY):
         reason = bodyRefusalOf(session, command, cwd)
     if reason is not None:
         return denial(reason)
@@ -597,14 +662,17 @@ def joinedOf(command: str) -> str:
 def refusalOf(command: str) -> str | None:
     """Return the reason to refuse a shell command, or None for a command with no skipped step."""
     joined = joinedOf(command)
-    if VERIFY_PIPE.search(joined):
-        return PIPE_REASON
-    if VERIFY_REDIRECT.search(joined):
-        return REDIRECT_REASON
-    if OUTPUT_FILTER.search(joined):
-        return OUTPUT_FILTER_REASON
-    if GREP_OUT_CODES.search(joined):
-        return GREP_REASON
+    if optionOn(HookOption.VERIFY_OUTPUT):
+        if VERIFY_PIPE.search(joined):
+            return PIPE_REASON
+        if VERIFY_REDIRECT.search(joined):
+            return REDIRECT_REASON
+        if OUTPUT_FILTER.search(joined):
+            return OUTPUT_FILTER_REASON
+        if GREP_OUT_CODES.search(joined):
+            return GREP_REASON
+    if not optionOn(HookOption.CHECKS_BY_HAND):
+        return None
     for found in SKILL_CHECK.finditer(joined):
         if not ALLOWED_FLAGS.search(found.group('rest')):
             script = re.search(r'\w+\.py', found.group(0))
@@ -704,15 +772,12 @@ def skillOfFolder(folder: str) -> str | None:
     return language if language in CHECKED_SUFFIXES_OF_FOLDER else None
 
 
-def userPrompt(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
+def userPrompt(session: Session, hook_input: dict[str, object]) -> list[str]:
     """Take a snapshot at each prompt of a session with a Narrative skill, as the base of a cleanup that starts in the
-    turn, and add the note of each suggestion of PROMPT_SUGGESTIONS that the prompt matches.
+    turn, and return the note of each suggestion of PROMPT_SUGGESTIONS that the prompt matches.
 
     A skill that the user starts with a slash command, such as `/nar:cleanup moboverlay`, doesn't go through the Skill
     tool, so userPrompt() records a load of the skill.
-
-    Returns:
-        The notes of the suggestions, or None for a prompt without a suggestion.
     """
     prompt = str(hook_input.get('prompt') or '')
     slash = SLASH_SKILL.match(prompt)
@@ -720,13 +785,16 @@ def userPrompt(session: Session, hook_input: dict[str, object]) -> dict[str, obj
     if command is not None and NARRATIVE_SKILL.match(command):
         session.record({'event': 'skill', 'name': command})
     if not session.skills():
-        return None
+        return []
     takeSnapshot(session, Path(str(hook_input.get('cwd') or '.')))
-    notes = [
+    return [
         suggestion.note
         for suggestion in PROMPT_SUGGESTIONS
-        if suggestion.pattern.search(prompt) and command != suggestion.command
+        if suggestion.pattern.search(prompt) and command != suggestion.command and optionOn(suggestion.option)
     ]
+
+
+def promptReply(notes: list[str]) -> dict[str, object] | None:
     if not notes:
         return None
     return {
@@ -787,7 +855,7 @@ def stop(session: Session, hook_input: dict[str, object], *, agent: str | None =
         if entry.get('event') == 'refusal' and session.inTurn(entry) and entry.get('agent') == agent
     }
     for refusal in listRefusals(session, events):
-        if refusal.kind not in refused:
+        if refusal.kind not in refused and optionOn(refusal.option):
             session.record({'event': 'refusal', 'kind': refusal.kind, **refusal.measured})
             return {'decision': 'block', 'reason': refusal.reason}
     # a cleanup ends with the lead subagent of /nar:cleanup, or with the turn of the user's session
@@ -825,12 +893,13 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
             reason = PROSE_ONLY_REASON
         else:
             reason = EDIT_REASON
-        refusals.append(Refusal('edit', reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))))
+        reason = reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))
+        refusals.append(Refusal('edit', HookOption.TURN_END, reason))
     verify = session.lastIndex(events, 'verify', this_turn=True)
     if verify > session.lastIndex(events, 'output', this_turn=False) and wroteLongOutput(events[verify]):
-        refusals.append(Refusal('output', OUTPUT_REASON))
+        refusals.append(Refusal('output', HookOption.TURN_END, OUTPUT_REASON))
     if verify > session.lastIndex(events, 'lists', this_turn=False) and wroteLists(events[verify]):
-        refusals.append(Refusal('lists', LISTS_REASON))
+        refusals.append(Refusal('lists', HookOption.TURN_END, LISTS_REASON))
     cleanup = [
         index
         for index, entry in enumerate(events)
@@ -843,7 +912,7 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
         if cleanup and wroteLists(events[cleanup[-1]]):
             skill = events[cleanup[-1]].get('skill')
             named = f' of nar:{skill}' if isinstance(skill, str) else ''
-            refusals.append(Refusal('unmeasured', UNMEASURED_REASON.format(skill=named)))
+            refusals.append(Refusal('unmeasured', HookOption.CLEANUP, UNMEASURED_REASON.format(skill=named)))
         return refusals
     base = str(record.get('base_name', 'the base'))
     missing = record.get('missing')
@@ -855,7 +924,7 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
     refused_base = any(entry.get('kind') == 'unchanged' and entry.get('base') == base_id for entry in earlier)
     if record.get('changed') and record.get('code_changed') == [] and not refused_base:
         reason = UNCHANGED_CODE_REASON.format(base=base) + cause
-        refusals.append(Refusal('unchanged', reason, {'base': base_id}))
+        refusals.append(Refusal('unchanged', HookOption.CLEANUP, reason, {'base': base_id}))
     return refusals
 
 
@@ -948,7 +1017,7 @@ def wroteLongOutput(verify: dict[str, object]) -> bool:
 def sessionStart(session: Session) -> dict[str, object] | None:
     """After compaction, name the Narrative skills that the session loaded, so the agent loads them again."""
     skills = session.skills()
-    if not skills:
+    if not (skills and optionOn(HookOption.COMPACTION_REMINDER)):
         return None
     return {
         'hookSpecificOutput': {
@@ -969,12 +1038,26 @@ def inNarrativeSource(directory: Path) -> bool:
 ### vocabulary
 
 
+class HookOption(Enum):
+    """The value of each member is the key of a boolean option in the `userConfig` of marketplace.json."""
+
+    HOOKS = 'hooks'
+    PLAN_PROPOSAL = 'plan_proposal'
+    VERIFY_OUTPUT = 'verify_output'
+    CHECKS_BY_HAND = 'checks_by_hand'
+    TURN_END = 'turn_end'
+    CLEANUP = 'cleanup'
+    PR_BODY = 'pr_body'
+    COMPACTION_REMINDER = 'compaction_reminder'
+
+
 @dataclass(frozen=True)
 class Refusal:
     """A refusal of the end of a turn, with the measures that the log keeps for a later turn."""
 
     # `edit`, `lists`, `output`, `unmeasured` or `unchanged`
     kind: str
+    option: HookOption
     reason: str
     # the base of a cleanup
     measured: dict[str, object] = field(default_factory=dict)
@@ -986,6 +1069,7 @@ class PromptSuggestion:
 
     pattern: re.Pattern[str]
     note: str
+    option: HookOption
     # the skill of the slash command that makes the note unnecessary, such as `nar:cleanup`
     command: str | None = None
 
@@ -996,7 +1080,12 @@ class PromptSuggestion:
 # rejects:
 # `the cleanups of last week`
 PROMPT_SUGGESTIONS = (
-    PromptSuggestion(re.compile(r'\bclean[ -]?up\b', re.IGNORECASE), CLEANUP_SUGGESTION, command='nar:cleanup'),
+    PromptSuggestion(
+        re.compile(r'\bclean[ -]?up\b', re.IGNORECASE),
+        CLEANUP_SUGGESTION,
+        HookOption.CLEANUP,
+        command='nar:cleanup',
+    ),
 )
 
 

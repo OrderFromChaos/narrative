@@ -84,7 +84,7 @@ ALLOWED_COMMANDS = [
 
 
 def main() -> int:
-    cases = [*commandCases(), *sessionCases(), *pullRequestCases()]
+    cases = [*commandCases(), *sessionCases(), *pullRequestCases(), *planModeCases(), *optionCases()]
     wrong = [case.name for case in cases if not passes(case)]
     if not coreSuffixesEqual():
         wrong.append('the core suffixes of narrative_hooks.py and the suffixes of codeprose.py differ')
@@ -460,6 +460,101 @@ def coreSuffixesEqual() -> bool:
     return set(hooks.CHECKED_SUFFIXES_OF_FOLDER['core']) == set(codeprose.LANGUAGE_OF_SUFFIX)
 
 
+def planModeCases() -> list[Case]:
+    other_load = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'narrative-proposal'}})
+    plan_edit = inPlanMode(Call('pre-tool', {'tool_name': 'Edit', 'tool_input': {'file_path': PLAN_PATH}}))
+    slash_prompt = inPlanMode(Call('user-prompt', {'prompt': '/nar:proposal plan the change'}))
+    clean_up_prompt = inPlanMode(CLEAN_UP_PROMPT)
+    default_prompt = dataclasses.replace(PLAN_PROMPT, fields={**PLAN_PROMPT.fields, 'permission_mode': 'default'})
+    default_write = dataclasses.replace(PLAN_WRITE, fields={**PLAN_WRITE.fields, 'permission_mode': 'default'})
+    return [
+        Case('plan mode, no skill loaded: note at a prompt', [PLAN_PROMPT], 'context-plan'),
+        Case('plan mode after a load of nar:proposal: no note', [PROPOSAL_LOAD, PLAN_PROMPT], None),
+        Case('default mode: no note at a prompt', [default_prompt], None),
+        Case('plan mode, /nar:proposal prompt: no note', [slash_prompt], None),
+        Case('plan mode, no load: refuse a Write', [PLAN_WRITE], 'deny'),
+        Case('plan mode, no load: refuse an Edit', [plan_edit], 'deny'),
+        Case('plan mode after a load of nar:proposal: allow a Write', [PROPOSAL_LOAD, PLAN_WRITE], None),
+        Case('plan mode after a load of narrative-proposal: allow a Write', [other_load, PLAN_WRITE], None),
+        Case(
+            'plan mode after a load by a subagent: refuse a Write',
+            [asAgent(PROPOSAL_LOAD, 'w1'), PLAN_WRITE],
+            'deny',
+        ),
+        Case('plan mode, a Write of a subagent: allow', [asAgent(PLAN_WRITE, 'w1')], None),
+        Case('default mode: allow a Write', [default_write], None),
+        Case('plan mode, /nar:proposal prompt: allow a Write', [slash_prompt, PLAN_WRITE], None),
+        Case('narrative repository, plan mode: note at a prompt', [PLAN_PROMPT], 'context-plan', in_narrative=True),
+        Case('narrative repository, plan mode: refuse a Write', [PLAN_WRITE], 'deny', in_narrative=True),
+        Case(
+            'narrative repository, plan mode after a load: allow a Write',
+            [PROPOSAL_LOAD, PLAN_WRITE],
+            None,
+            in_narrative=True,
+        ),
+        Case(
+            'narrative repository, plan mode, /nar:proposal prompt: allow a Write',
+            [slash_prompt, PLAN_WRITE],
+            None,
+            in_narrative=True,
+        ),
+        Case('NARRATIVE_HOOKS=off, plan mode: allow a Write', [PLAN_WRITE], None, hooks_off=True),
+        Case('plan mode, clean up prompt: both notes', [SKILL_LOAD, clean_up_prompt], 'context-both'),
+    ]
+
+
+def optionCases() -> list[Case]:
+    pipe = bash('python3 /x/skills/python/verify.py . | tail -5')
+    by_hand = bash('ruff check src/')
+    lead_loads = [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(LEAD_LOAD, 'w1')]
+    compact = Call('session-start', {'source': 'compact'})
+    inline_body = bash('gh pr create --title t --body "text"')
+    hooks_off = {'hooks': 'false'}
+    return [
+        Case('plan_proposal off: allow a Write', withOptions([PLAN_WRITE], plan_proposal='false'), None),
+        Case('plan_proposal off: no note', withOptions([PLAN_PROMPT], plan_proposal='false'), None),
+        Case('plan_proposal true: refuse a Write', withOptions([PLAN_WRITE], plan_proposal='true'), 'deny'),
+        Case(
+            'plan_proposal off and NARRATIVE_HOOKS=off: allow a Write',
+            withOptions([PLAN_WRITE], plan_proposal='false'),
+            None,
+            hooks_off=True,
+        ),
+        Case('verify_output off: allow a pipe', withOptions([SKILL_LOAD, pipe], verify_output='false'), None),
+        Case(
+            'verify_output off: refuse a check by hand',
+            withOptions([SKILL_LOAD, by_hand], verify_output='false'),
+            'deny',
+        ),
+        Case(
+            'checks_by_hand off: allow a check by hand',
+            withOptions([SKILL_LOAD, by_hand], checks_by_hand='false'),
+            None,
+        ),
+        Case('checks_by_hand off: refuse a pipe', withOptions([SKILL_LOAD, pipe], checks_by_hand='false'), 'deny'),
+        Case('turn_end off: allow the end', withOptions([SKILL_LOAD, edit('src/a.py'), STOP], turn_end='false'), None),
+        Case(
+            'turn_end off at the first end, on at the second end: refuse the second end',
+            [*withOptions([SKILL_LOAD, edit('src/a.py'), STOP], turn_end='false'), STOP],
+            'block',
+        ),
+        Case(
+            'cleanup off: no note at a clean up prompt',
+            withOptions([SKILL_LOAD, CLEAN_UP_PROMPT], cleanup='false'),
+            None,
+        ),
+        Case('cleanup off: allow a second lead', withOptions(lead_loads, cleanup='false'), None),
+        Case('pr_body off: allow an inline --body', withOptions([PR_LOAD, inline_body], pr_body='false'), None),
+        Case('compaction_reminder off: no note', withOptions([SKILL_LOAD, compact], compaction_reminder='false'), None),
+        Case('hooks off: allow a Write in plan mode', withOptions([PLAN_WRITE], **hooks_off), None),
+        Case(
+            'hooks off at the skill load: the log stays empty, and a pipe is allowed after',
+            [*withOptions([SKILL_LOAD], **hooks_off), pipe],
+            None,
+        ),
+    ]
+
+
 def pullRequestCases() -> list[Case]:
     """List the cases of `gh pr create` and `gh pr edit` after nar:pr is loaded."""
     body = '.narrative_cache/pr-body.md'
@@ -696,12 +791,13 @@ def passes(case: Case) -> bool:
                 'cwd': project_dir,
                 **resolved(call.fields, project),
             }
+            options = {f'CLAUDE_PLUGIN_OPTION_{key.upper()}': value for key, value in call.options.items()}
             result = subprocess.run(
                 [SHELL_PATH, str(LAUNCHER_PATH), call.event],
                 input=json.dumps(hook_input),
                 capture_output=True,
                 text=True,
-                env=environment,
+                env={**environment, **options},
                 check=True,
             )
             reply = json.loads(result.stdout) if result.stdout.strip() else {}
@@ -723,7 +819,10 @@ def outcomeOf(reply: dict[str, object]) -> str | None:
     if isinstance(specific, dict) and specific.get('permissionDecision') == 'deny':
         return 'deny'
     if isinstance(specific, dict) and specific.get('additionalContext'):
-        return 'context'
+        notes = str(specific['additionalContext']).split('\n\n')
+        if PLAN_MODE_NOTE_START not in notes[-1]:
+            return 'context'
+        return 'context-both' if len(notes) > 1 else 'context-plan'
     if reply.get('decision') == 'block':
         reason = str(reply.get('reason'))
         if 'the code is the same as' in reason:
@@ -794,6 +893,14 @@ def subagentStop(agent_id: str) -> Call:
     return Call('subagent-stop', {'stop_hook_active': False, 'agent_id': agent_id})
 
 
+def inPlanMode(call: Call) -> Call:
+    return dataclasses.replace(call, fields={**call.fields, 'permission_mode': 'plan'})
+
+
+def withOptions(calls: list[Call], **options: str) -> list[Call]:
+    return [dataclasses.replace(call, options={**call.options, **options}) for call in calls]
+
+
 def asAgent(call: Call, agent_id: str) -> Call:
     return dataclasses.replace(call, fields={**call.fields, 'agent_id': agent_id})
 
@@ -817,6 +924,8 @@ class Call:
     fields: dict[str, object]
     # the `prompt_id` of the hook input
     turn: str = 'p1'
+    # plugin options of the hook run, such as `{'turn_end': 'false'}`
+    options: dict[str, str] = dataclasses.field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -824,9 +933,10 @@ class Case:
     name: str
     calls: list[Call]
     # `deny`, `block`, `block-prose-only` for a refusal that names --prose-only, `block-cleanup` for a refusal with a
-    # request for a run with --cleanup, `block-unchanged` for a
-    # refusal of a cleanup without a code change, `block-unmeasured` for a refusal of a cleanup run without
-    # cleanup.json, `context`, or None for a reply with no refusal and no added context
+    # request for a run with --cleanup, `block-unchanged` for a refusal of a cleanup without a code change,
+    # `block-unmeasured` for a refusal of a cleanup run without cleanup.json, `context` for a note without the plan-mode
+    # note, `context-plan` for the plan-mode note alone, `context-both` for the plan-mode note after another note, or
+    # None for a reply with no refusal and no added context
     expected: str | None
     in_narrative: bool = False
     # with NARRATIVE_HOOKS=off in the environment of the hooks
@@ -856,6 +966,12 @@ LEAD_START = Call(
 )
 STEP_START = Call('pre-tool', {'tool_name': 'Agent', 'tool_input': {'prompt': 'You are the judge of the words'}})
 STOP = Call('stop', {'stop_hook_active': False})
+PROPOSAL_LOAD = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'nar:proposal'}})
+PLAN_PATH = '/home/user/.claude/plans/plan.md'
+PLAN_PROMPT = Call('user-prompt', {'prompt': 'plan the change', 'permission_mode': 'plan'})
+PLAN_WRITE = Call('pre-tool', {'tool_name': 'Write', 'tool_input': {'file_path': PLAN_PATH}, 'permission_mode': 'plan'})
+# the start of PLAN_MODE_NOTE of narrative_hooks.py
+PLAN_MODE_NOTE_START = 'Plan mode is on.'
 STOP_AGAIN = Call('stop', {'stop_hook_active': True})
 
 

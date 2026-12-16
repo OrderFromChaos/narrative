@@ -34,7 +34,57 @@
       ],
       "agents": [
         "./agents/cleanup-lead.md"
-      ]
+      ],
+      "userConfig": {
+        "hooks": {
+          "type": "boolean",
+          "title": "Narrative hooks",
+          "description": "All hooks of the plugin. false has the effect of NARRATIVE_HOOKS=off.",
+          "default": true
+        },
+        "plan_proposal": {
+          "type": "boolean",
+          "title": "nar:proposal in plan mode",
+          "description": "Note and refusal of a plan write in plan mode before a load of nar:proposal.",
+          "default": true
+        },
+        "verify_output": {
+          "type": "boolean",
+          "title": "Whole verify.py output",
+          "description": "Refusal of a pipe or a redirect of verify.py output, a filter on verify-output.txt, and grep -v over finding codes.",
+          "default": true
+        },
+        "checks_by_hand": {
+          "type": "boolean",
+          "title": "No checks by hand",
+          "description": "Refusal of checks.py, agentverbs.py, ruff, mypy, pylint, vermin, and Gradle checks by hand.",
+          "default": true
+        },
+        "turn_end": {
+          "type": "boolean",
+          "title": "verify.py before a turn end",
+          "description": "Refusal of a turn end or a subagent end with an edit after the last verify.py run, or with unread review lists or verify-output.txt.",
+          "default": true
+        },
+        "cleanup": {
+          "type": "boolean",
+          "title": "Cleanup checks",
+          "description": "Refusal of a turn end after a --cleanup run with the code of the base or without a measurement, the note to suggest /nar:cleanup, and the refusal of a second cleanup lead.",
+          "default": true
+        },
+        "pr_body": {
+          "type": "boolean",
+          "title": "Checked PR body",
+          "description": "Refusal of gh pr create and gh pr edit with an unchecked body.",
+          "default": true
+        },
+        "compaction_reminder": {
+          "type": "boolean",
+          "title": "Skills after compaction",
+          "description": "Note after compaction with the Narrative skills to load again.",
+          "default": true
+        }
+      }
     }
   ]
 }
