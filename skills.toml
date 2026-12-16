@@ -190,6 +190,7 @@ modules = [
     "page/categories/load-page.md",
     "page/categories/proposal.md",
     "page/categories/verify.md",
+    "page/categories/verify-proposal.md",
 ]
 requires = ["page"]
 

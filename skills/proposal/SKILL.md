@@ -88,3 +88,7 @@ Run the `verify.py` of `nar:page` on the page, with the command under **Verify a
 skill loads. Follow **Prose review** of `nar:core` for each review list in the output of
 `verify.py`. Then check the page against the checklist of `nar:page`, and against each rule of this
 skill, one rule at a time.
+
+Then check each loss in the alternatives section against the request. (R15-alternatives) Cut each alternative under
+which part of the request is missing, such as refunds by phone without the written refund reason that the accountant
+needs.
