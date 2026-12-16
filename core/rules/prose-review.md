@@ -25,7 +25,7 @@ R10-closing-review, R11-pronoun-list, R11-literal-review):
   - each function body of 3 or more top-level statements that matches another body after `verify.py` blanks each
     literal and each name, except a name after `.`
 
-  In Verilog, the list has only the sentences at two or more places.
+  In Verilog and CSS, the list has only the sentences at two or more places.
 
 Check a sentence with a javadoc `{@link}`, `{@linkplain}`, or `{@code}` tag with the bare name in place of each tag.
 When a reader of the bare sentence can't tell the argument or the result of a call, write the call and the result:

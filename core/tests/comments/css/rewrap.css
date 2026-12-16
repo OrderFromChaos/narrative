@@ -1,0 +1,19 @@
+/*! Theme 2.1 of the dashboard. The colors follow the brand guide of the design team, and the guide sets the contrast of each text color against the background */
+
+/*
+ * The grid has twelve columns
+ * on a wide screen.
+ */
+.grid {
+  display: grid;
+  /* The gap between two columns
+     shrinks on a narrow screen,
+     and the cards keep their width */
+  gap: 1rem;
+  /* a one-line comment stays as written, even when the line runs past the last column of the re-wrap at column 120 */
+}
+/**
+ * The card has a shadow
+ * on hover only.
+ */
+.card:hover { box-shadow: 0 1px 4px #0003; }

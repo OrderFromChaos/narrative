@@ -1,5 +1,5 @@
-"""Read the names of a C, C++, JavaScript, TypeScript, or Verilog file for `verify.py --words`: each function, and each
-field with a comment.
+"""Read the names of a C, C++, JavaScript, TypeScript, Verilog, or CSS file for `verify.py --words`: each function, and
+each field with a comment.
 
 Each language of Narrative has a module named codenames.py beside codeshape.py. referents.py reads the names of the code
 only through the names below. verifycore.py has the names and their types in `NameReader`.
@@ -9,8 +9,8 @@ only through the names below. verifycore.py has the names and their types in `Na
 - `listDeclarations()`: the names of the functions and the commented fields of one source file
 
 The scan of braces doesn't read types or parameters, so the type of each name is empty. A field without a comment isn't
-a name, because only findFieldComments() of codeshape.py finds fields. Verilog doesn't have a word that opens the body
-of a type, so a Verilog file doesn't have a name.
+a name, because only findFieldComments() of codeshape.py finds fields. Verilog and CSS don't have a word that opens the
+body of a type, so a Verilog or CSS file doesn't have a name.
 
 Usage, from a script in this directory:
     import codenames

@@ -43,7 +43,7 @@ MANIFEST_PATH = ROOT / 'skills.toml'
 PLUGIN_NAME = 'nar'
 # the languages of the `suffixes` of core. Narrative doesn't have a skill for these languages. For their files,
 # loadList() adds repo to the skills to load, and the verify.py of core checks the comments
-CORE_LANGUAGES = 'C, C++, JavaScript, TypeScript, or Verilog'
+CORE_LANGUAGES = 'C, C++, JavaScript, TypeScript, Verilog, or CSS'
 # the directories left out of a walk of a directory with no git repository
 SKIPPED_DIRECTORIES = frozenset({'.git', '.gradle', 'build', 'node_modules', '.venv', '__pycache__'})
 # the largest number of files in a walk, so the load time of a skill on a large directory with no git repository has a

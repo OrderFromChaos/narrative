@@ -1,6 +1,6 @@
 ---
 name: repo
-description: The Narrative rules for a change in a code repository, such as a change to code, comments, docstrings, error messages or a README. The rules cover the scope of a change, and apply to the lines you changed, checked with verify.py --since. nar:python and nar:gtnh load this skill between nar:core and the rules of the language. For C, C++, JavaScript, TypeScript, or Verilog, load this skill directly, and run the verify.py of nar:core.
+description: The Narrative rules for a change in a code repository, such as a change to code, comments, docstrings, error messages or a README. The rules cover the scope of a change, and apply to the lines you changed, checked with verify.py --since. nar:python and nar:gtnh load this skill between nar:core and the rules of the language. For C, C++, JavaScript, TypeScript, Verilog, or CSS, load this skill directly, and run the verify.py of nar:core.
 ---
 **Before you write or review anything, load the skill `nar:core` with the Skill tool**, unless
 `nar:core` is loaded already. This skill has the rules for a change in a code repository.

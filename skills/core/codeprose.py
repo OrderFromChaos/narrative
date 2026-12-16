@@ -1,9 +1,10 @@
-"""Read the comments of a C, C++, JavaScript, TypeScript, or Verilog file as passages for the prose checks of nar:core.
+"""Read the comments of a C, C++, JavaScript, TypeScript, Verilog, or CSS file as passages for the prose checks of
+nar:core.
 
 Each language of Narrative has a module named codeprose.py, and the skill directory has that module beside agentverbs.py
 and wording.py. The prose checks read source files only through the names below, so the checks run on any language with
 a codeprose.py. Here the language of a file comes from the file's suffix, and the file is read through slashcomments.py
-and the module of the language: ccomments.py, jscomments.py or verilogcomments.py.
+and the module of the language: ccomments.py, jscomments.py, verilogcomments.py, or csscomments.py.
 
 verifycore.py has the names below and their types in `CommentReader`, and verify.py exits when a name is missing.
 
@@ -34,6 +35,7 @@ import sys
 from pathlib import Path
 
 import ccomments
+import csscomments
 import jscomments
 import refactors
 import rewrap
@@ -50,7 +52,7 @@ from wording import ProseSize, Spans
 # the language of each suffix. A suffix such as `.C` is looked up as written first, then in lower case
 LANGUAGE_OF_SUFFIX = {
     suffix: language
-    for language in (*ccomments.LANGUAGES, *jscomments.LANGUAGES, *verilogcomments.LANGUAGES)
+    for language in (*ccomments.LANGUAGES, *jscomments.LANGUAGES, *verilogcomments.LANGUAGES, *csscomments.LANGUAGES)
     for suffix in language.suffixes
 }
 GIT_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in LANGUAGE_OF_SUFFIX))

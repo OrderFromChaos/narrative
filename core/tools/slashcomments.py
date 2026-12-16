@@ -1,9 +1,10 @@
 """Turn the `//` and `/* */` comments of a source file into passages for the prose checks and blocks for the re-wrap.
 
-C, C++, JavaScript, TypeScript, and Verilog share these two comment forms. The languages differ in the literals that can
-contain `//` or `/*`, such as a C++ raw string, a JavaScript regex literal, or a Verilog escaped identifier. The module
-of each language, such as ccomments.py, defines a `Language`, and `Language.lex()` returns the comment spans of a source
-file. This module reads the spans as comments, groups them into blocks, and splits the blocks into passages.
+C, C++, JavaScript, TypeScript, and Verilog share these two comment forms, and CSS has the `/* */` form only. The
+languages differ in the literals that can contain `//` or `/*`, such as a C++ raw string, a JavaScript regex literal, a
+Verilog escaped identifier, or a CSS `url()`. The module of each language, such as ccomments.py, defines a `Language`,
+and `Language.lex()` returns the comment spans of a source file. This module reads the spans as comments, groups them
+into blocks, and splits the blocks into passages.
 
 Each of these is a comment block:
 - a run of whole-line comments on consecutive lines at one column, with one opener such as `//` or `///`
@@ -317,17 +318,24 @@ def fixedOrOpening(line: Line, comment: Comment, language: Language, *, sample: 
     return Line(line.number, line.margin, line.text, fixed, 0 if opens else None)
 
 
-def lexWith(source: str, skip_literal: Callable[[str, int], int | None], *, line_splice: bool) -> list[Span]:
+def lexWith(
+    source: str,
+    skip_literal: Callable[[str, int], int | None],
+    *,
+    line_splice: bool,
+    line_comments: bool = True,
+) -> list[Span]:
     """Find the comments of a source file whose literals `skip_literal` can skip one at a time, left to right.
 
     A `//` opens a line comment and a `/*` opens a block comment, unless `skip_literal` returns the end of a literal
-    that starts at the same offset. When `line_splice` is true, a backslash at the end of a line continues a line
-    comment. C and C++ splice lines this way. An unclosed block comment runs to the end of the source.
+    that starts at the same offset. When `line_comments` is false, `//` is code. When `line_splice` is true, a backslash
+    at the end of a line continues a line comment. C and C++ splice lines this way. An unclosed block comment runs to
+    the end of the source.
     """
     spans: list[Span] = []
     index = 0
     while index < len(source):
-        if source.startswith('//', index):
+        if line_comments and source.startswith('//', index):
             end = lineCommentEnd(source, index, line_splice=line_splice)
             spans.append(Span(index, end))
             index = end

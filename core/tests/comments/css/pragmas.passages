@@ -1,0 +1,3 @@
+4 block: stylelint rules for the grid are in the config of the repository
+15 block: csslint flags the zoom hack of old browsers
+20 block: purgecss keeps the classes of the modal

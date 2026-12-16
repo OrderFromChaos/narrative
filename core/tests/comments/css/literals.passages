@@ -1,0 +1,5 @@
+1 block: The palette of the dashboard.
+14 trailing block: the hero image of the landing page
+22 trailing block: a comment inside a function that is not url()
+27 trailing block: a trailing comment after a rule
+28 block: an unclosed comment at the end of the file

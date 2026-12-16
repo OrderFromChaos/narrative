@@ -11,10 +11,10 @@ ends are refused:
 - at the end of a turn: a source file of the project edited in this turn after the last `verify.py` run for the language
   of the file, the review lists of a run of this turn never opened, or the verify-output.txt of a run of this turn never
   opened when the output was too long to print. For a `.py` file, only a run of nar:python counts. For a `.java` file,
-  only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript, Verilog, or SystemVerilog
-  file, only a run of nar:core counts. A run of nar:page checks no source file. A file in `.narrative_cache`, such as a
-  scratch script of an agent, isn't a source file of the project. Lists that the run did not write, such as after an
-  exit 2 or during a run in the background, need no read
+  only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript, Verilog, SystemVerilog, or
+  CSS file, only a run of nar:core counts. A run of nar:page checks no source file. A file in `.narrative_cache`, such
+  as a scratch script of an agent, isn't a source file of the project. Lists that the run did not write, such as after
+  an exit 2 or during a run in the background, need no read
 - at the end of a cleanup: in a cleanup, an edit counts as checked only after a later run with --cleanup, so a run
   without the flag doesn't skip the measurement. When a file of the last --cleanup run of the turn differs from the base
   and the code of each file is the same as at the base, the end of the turn is refused, with the background of the rule.
@@ -123,6 +123,7 @@ CHECKED_SUFFIXES_OF_FOLDER = {
         '.ipp', '.ixx', '.tcc', '.tpp',
         '.cjs', '.js', '.jsx', '.mjs', '.cts', '.mts', '.ts', '.tsx',
         '.sv', '.svh', '.v', '.vh',
+        '.css',
     ),
     # the verify.py of nar:page checks pages, so a run of nar:page doesn't check a source file
     'page': (),

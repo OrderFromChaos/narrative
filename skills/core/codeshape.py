@@ -1,4 +1,4 @@
-"""Read the structure of the code of a C, C++, JavaScript, TypeScript, or Verilog file: the shape of the code, the
+"""Read the structure of the code of a C, C++, JavaScript, TypeScript, Verilog, or CSS file: the shape of the code, the
 function bodies, and the field comments.
 
 Each language of Narrative has a module named codeshape.py beside codeprose.py. verify.py reads the structure of the
@@ -12,8 +12,8 @@ when a name is missing.
 - `listFieldUses()`: the lines that use each field, under the entry of the field
 
 The functions read the blocks of a file with the scan of braces of refactors.py, and the words that open the body of a
-type come from `type_keywords` of the language in slashcomments.py. Verilog doesn't have such a word, so a Verilog file
-doesn't have a function shape or a field comment.
+type come from `type_keywords` of the language in slashcomments.py. Verilog and CSS don't have such a word, so a Verilog
+or CSS file doesn't have a function shape or a field comment.
 
 Usage, from a script in this directory:
     import codeshape

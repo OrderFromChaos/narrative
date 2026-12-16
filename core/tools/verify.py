@@ -1,4 +1,5 @@
-"""Run the prose checks of nar:core over the comments of C, C++, JavaScript, TypeScript, and Verilog files, and pages.
+"""Run the prose checks of nar:core over the comments of C, C++, JavaScript, TypeScript, Verilog, and CSS files, and
+pages.
 
 A language with a Narrative skill, such as Python or Java, is checked by the verify.py of that skill. This verify.py
 checks the languages whose comments codeprose.py reads, and a Markdown, HTML, or plain text page named on the command
@@ -21,7 +22,7 @@ The review lists:
 - every sentence with a pronoun
 - every sentence with a free modifier
 - the refactor candidates: each comment on a field, each sentence at two or more places, and each function body with the
-  shape of another body. A Verilog file has the sentences only
+  shape of another body. A Verilog or CSS file has the sentences only
 - when a page was named, each section of each page with the section's words and lines
 
 --cleanup prints the words of each named page, and the words of the page in the snapshot of the cleanup. The hooks of
@@ -55,7 +56,7 @@ limits the findings and list entries to passages with a changed line. Each revie
 last line of the list is the command for the next 1000. --since removes the limit.
 
 Usage:
-    $ python3 verify.py src/                     # every C, C++, JavaScript, TypeScript, and Verilog file below src/
+    $ python3 verify.py src/                     # every C, C++, JS, TS, Verilog, and CSS file below src/
     $ python3 verify.py src/engine.cpp README.md
     $ python3 verify.py . --since origin/main
     $ python3 verify.py . --no-fix               # report only, change nothing

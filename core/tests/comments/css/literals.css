@@ -1,0 +1,28 @@
+/* The palette of the dashboard. */
+.banner::before {
+  content: "/* not a comment */";
+  font-family: 'Fira Code // mono', monospace;
+}
+.quote::after {
+  content: "a \" /* still inside the string */";
+}
+.split::after {
+  content: "a string over two lines \
+/* still inside */";
+}
+.hero {
+  background: url(https://cdn.example.com/img/hero.png); /* the hero image of the landing page */
+  mask: url(icons/*.svg);
+  cursor: URL( pointer/*a.cur ) , auto;
+}
+.logo {
+  background: url("https://cdn.example.com/*logo.svg");
+  filter: url( 'filters.svg#/*blur' );
+}
+.x { background: myurl(a /* a comment inside a function that is not url() */); }
+.w-1\/*not a comment */ {
+  width: 50%;
+}
+// the line above is not a comment in CSS
+a { color: blue; } /* a trailing comment after a rule */
+/* an unclosed comment at the end of the file

@@ -1,0 +1,5 @@
+1 block: Theme 2.1 of the dashboard. The colors follow the brand guide of the design team, and the guide sets the contrast of each text color against the background
+4-5 block: The grid has twelve columns on a wide screen.
+9-11 block: The gap between two columns shrinks on a narrow screen, and the cards keep their width
+13 block: a one-line comment stays as written, even when the line runs past the last column of the re-wrap at column 120
+16-17 block: The card has a shadow on hover only.

@@ -1,0 +1,31 @@
+/* SPDX-License-Identifier: MIT */
+
+/* stylelint-disable selector-max-id */
+/* stylelint rules for the grid are in the config of the repository */
+#app { display: grid; }
+/* stylelint-enable selector-max-id */
+.a {
+  /* stylelint-disable-next-line declaration-no-important */
+  color: red !important;
+  /* prettier-ignore */
+  margin:0   auto;
+  /* csslint ignore:start */
+  zoom: 1;
+  /* csslint ignore:end */
+  /* csslint flags the zoom hack of old browsers */
+  /* autoprefixer: off */
+  display: box;
+  /* purgecss start ignore */
+  /* purgecss end ignore */
+  /* purgecss keeps the classes of the modal */
+  /*! rtl:ignore */
+  left: 0;
+  /*rtl:begin:ignore*/
+  right: 0;
+  /*rtl:end:ignore*/
+  /* @noflip */ float: left;
+  /* clean-css ignore:start */
+  /* clean-css ignore:end */
+}
+@import /* webpackIgnore: true */ url(theme.css);
+/*# sourceMappingURL=pragmas.css.map */
