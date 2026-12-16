@@ -1,0 +1,17 @@
+{
+  "name": "nar",
+  "version": "0.1.0",
+  "description": "Narrative house style for code, comments, and documentation, with language-specific verification and delegated cleanup.",
+  "author": {
+    "name": "Syris Norelli"
+  },
+  "license": "Apache-2.0",
+  "homepage": "https://github.com/OrderFromChaos/narrative",
+  "skills": "./skills/",
+  "hooks": "./hooks/hooks.json",
+  "interface": {
+    "displayName": "Narrative",
+    "shortDescription": "Write and review code and docs in the Narrative house style.",
+    "category": "Productivity"
+  }
+}

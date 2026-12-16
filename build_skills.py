@@ -37,7 +37,10 @@ import re
 import sys
 from pathlib import Path
 
-from assemble import MANIFEST_PATH, ManifestError, readManifest, staticSkill
+import assemble
+import codex_skills
+import skill_manifest
+from skill_types import CopiedSkill, ManifestError, ModularSkill
 
 
 ROOT = Path(__file__).resolve().parent
@@ -87,7 +90,7 @@ def main() -> int:
     differences = compareWithDisk(built)
     if arguments.check:
         for difference in differences:
-            print(f'skills/ differs from the build: {difference}')
+            print(f'skill package differs from the build: {difference}')
         if differences:
             print('run python3 build_skills.py to rebuild skills/')
         return EXIT_DIFFERS if differences else EXIT_SUCCESS
@@ -95,7 +98,7 @@ def main() -> int:
     writeAll(built)
     for difference in differences:
         print(f'rebuilt: {difference}')
-    print(f'{len(built)} files in skills/, {len(differences)} changed')
+    print(f'{len(built)} package files, {len(differences)} changed')
     return EXIT_SUCCESS
 
 
@@ -106,28 +109,56 @@ def buildAll() -> dict[Path, bytes]:
         ManifestError: skills.toml is wrong, a file is missing, or two files of one skill have one name.
 
     Returns:
-        The content of each file, by the file's path under skills/.
+        File contents by absolute path under skills/ and plugins/nar/.
     """
-    manifest = readManifest(MANIFEST_PATH)
-    built: dict[Path, bytes] = {}
+    manifest = skill_manifest.readManifest(assemble.MANIFEST_PATH)
+    built = codex_skills.codexPackageFiles(ROOT)
+    codex = ROOT / 'plugins/nar/skills'
     for combined in manifest.combined.values():
         loader = loaderSkill(combined.name, combined.description)
         built[OUTPUT_DIR / combined.name / 'SKILL.md'] = loader.encode('utf-8')
+        body = 'Load each skill the detector names, in the order printed.\n'
+        loader = codex_skills.renderCodexSkill(combined.name, combined.description, body)
+        built[codex / combined.name / 'SKILL.md'] = loader.encode()
     for skill in manifest.modular.values():
-        text = staticSkill(skill)
-        body = text.split('\n---\n', 1)[1]
-        if skill.cut is not None and (pointers := findOutsidePointers(body, skill.name)):
-            listed = '\n'.join(f'  {pointer}' for pointer in pointers)
-            raise ManifestError(f'[{skill.name}] has a cut tag, and these pointers point outside the skill:\n{listed}')
-        built[OUTPUT_DIR / skill.name / 'SKILL.md'] = text.encode('utf-8')
-        for source in skill.files:
-            target = OUTPUT_DIR / skill.name / Path(source).name
-            if target in built:
-                raise ManifestError(f'[{skill.name}] has two files named {target.name}')
-            built[target] = readSource(source)
+        buildModularSkill(skill, codex, built)
     for copied in manifest.copied.values():
-        built[OUTPUT_DIR / copied.name / 'SKILL.md'] = readSource(copied.source)
+        buildCopiedSkill(copied, codex, built)
     return built
+
+
+def buildModularSkill(skill: ModularSkill, codex: Path, built: dict[Path, bytes]) -> None:
+    modules = assemble.readSkillModules(skill)
+    body = assemble.applyCuts(modules, skill.cut, 'claude')
+    if skill.cut is not None and (pointers := findOutsidePointers(body, skill.name)):
+        listed = '\n'.join(f'  {pointer}' for pointer in pointers)
+        raise ManifestError(f'[{skill.name}] has a cut tag, and these pointers point outside the skill:\n{listed}')
+    built[OUTPUT_DIR / skill.name / 'SKILL.md'] = assemble.renderClaudeSkill(skill, body).encode()
+    description = skill.description
+    if not skill.user_invocable:
+        description = 'Internal role for a delegated Narrative cleanup. ' + description
+    rules = assemble.applyCuts(modules, skill.cut, 'codex')
+    built[codex / skill.name / 'SKILL.md'] = codex_skills.renderCodexSkill(skill.name, description, rules).encode()
+    for source in skill.files:
+        target = OUTPUT_DIR / skill.name / Path(source).name
+        if target in built:
+            raise ManifestError(f'[{skill.name}] has two files named {target.name}')
+        built[target] = built[codex / skill.name / target.name] = readSource(source)
+
+
+def buildCopiedSkill(copied: CopiedSkill, codex: Path, built: dict[Path, bytes]) -> None:
+    source = readSource(copied.source).decode()
+    header, separator, body = source.partition('\n---\n')
+    description = re.search(r'^description: (.+)$', header, re.MULTILINE)
+    if not separator or description is None:
+        raise ManifestError(f'{copied.source} needs a description in its frontmatter')
+    built[OUTPUT_DIR / copied.name / 'SKILL.md'] = (
+        header + separator + assemble.applyCuts(body, None, 'claude')
+    ).encode()
+    rules = assemble.applyCuts(body, None, 'codex')
+    built[codex / copied.name / 'SKILL.md'] = codex_skills.renderCodexSkill(copied.name, description[1], rules).encode()
+    if 'disable-model-invocation: true' in header.splitlines():
+        built[codex / copied.name / 'agents/openai.yaml'] = b'policy:\n  allow_implicit_invocation: false\n'
 
 
 def findOutsidePointers(text: str, skill_name: str) -> list[str]:
@@ -200,15 +231,17 @@ def compareWithDisk(built: dict[Path, bytes]) -> list[str]:
 
 
 def strayFiles(built: dict[Path, bytes]) -> list[Path]:
-    """List the files below skills/ that are not part of the build, leaving out the bytecode of a run.
+    """Find files absent from the build in both output directories. Skip Python bytecode caches.
 
     Returns:
-        The paths, sorted.
+        Paths in alphabetical order.
     """
-    if not OUTPUT_DIR.is_dir():
-        return []
-    files = (path for path in OUTPUT_DIR.rglob('*') if path.is_file() and '__pycache__' not in path.parts)
-    return sorted(path for path in files if path not in built)
+    stray = []
+    for directory in (OUTPUT_DIR, ROOT / 'plugins/nar'):
+        for path in directory.rglob('*'):
+            if path.is_file() and '__pycache__' not in path.parts and path not in built:
+                stray.append(path)
+    return sorted(stray)
 
 
 def writeAll(built: dict[Path, bytes]) -> None:

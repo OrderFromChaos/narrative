@@ -10,10 +10,15 @@
 # the directory of this script, with no external command, so the script runs with any PATH. On Windows the path can
 # have `\` separators
 here=${0%[/\\]*}
+script=narrative_hooks.py
+if [ "$1" = codex ]; then
+  script=codex_hooks.py
+  shift
+fi
 for candidate in python3 python "py -3"; do
   # $candidate is unquoted on purpose: "py -3" is a command and an argument
   if $candidate -c 'import sys; sys.exit(sys.version_info < (3, 11))' > /dev/null 2>&1; then
-    $candidate "$here/narrative_hooks.py" "$@"
+    $candidate "$here/$script" "$@"
     exit 0
   fi
 done

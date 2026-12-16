@@ -31,10 +31,10 @@ import os
 import re
 import subprocess
 import sys
-import tomllib
-from dataclasses import dataclass
 from pathlib import Path
-from typing import Any
+
+import skill_manifest
+from skill_types import CombinedSkill, Manifest, ManifestError, ModularSkill
 
 
 ROOT = Path(__file__).resolve().parent
@@ -68,10 +68,14 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('name', help='a skill of skills.toml, such as python or code')
     parser.add_argument('--requires', action='store_true', help='print the skills this skill requires')
+    parser.add_argument('--codex', action='store_true', help='print the installed Codex skills to read for this task')
     arguments = parser.parse_args()
 
     try:
-        manifest = readManifest(MANIFEST_PATH)
+        manifest = skill_manifest.readManifest(MANIFEST_PATH)
+        if arguments.codex:
+            sys.stdout.write(renderCodexInstructions(manifest, arguments.name, Path.cwd()))
+            return EXIT_SUCCESS
         if arguments.requires:
             skill = manifest.modular.get(arguments.name)
             sys.stdout.write(''.join(f'{name}\n' for name in skill.requires) if skill else '')
@@ -81,6 +85,21 @@ def main() -> int:
         print(f'assemble.py: {exc}', file=sys.stderr)
         return EXIT_BAD_REQUEST
     return EXIT_SUCCESS
+
+
+def renderCodexInstructions(manifest: Manifest, name: str, directory: Path) -> str:
+    """
+    Raises:
+        ManifestError: unknown skill name.
+    """
+    if combined := manifest.combined.get(name):
+        return loadList(manifest, combined, directory, codex=True)
+
+    if skill := manifest.modular.get(name):
+        return ''.join(f'Read and follow {ROOT / "skills" / required / "SKILL.md"}\n' for required in skill.requires)
+    if name in manifest.copied:
+        return ''
+    raise ManifestError(f'unknown skill {name!r}')
 
 
 def skillText(manifest: Manifest, name: str) -> str:
@@ -95,109 +114,31 @@ def skillText(manifest: Manifest, name: str) -> str:
     if skill is None:
         known = ', '.join([*manifest.modular, *manifest.combined])
         raise ManifestError(f'no skill named {name!r}. The skills are {known}')
-    return staticSkill(skill)
+    return renderClaudeSkill(skill, applyCuts(readSkillModules(skill), skill.cut, 'claude'))
 
 
-def readManifest(manifest_path: Path) -> Manifest:
-    """Read skills.toml: a table with `modules` has rules, a table with `combines` names other skills, and a table with
-    `source` names a whole SKILL.md.
-
-    Raises:
-        ManifestError: a table doesn't have `modules`, `combines` or `source`, or doesn't have a description, or has the
-            name of a skill without a table.
-    """
-    with manifest_path.open('rb') as manifest:
-        tables = tomllib.load(manifest)
-    modular: dict[str, ModularSkill] = {}
-    combined: dict[str, CombinedSkill] = {}
-    copied: dict[str, CopiedSkill] = {}
-    try:
-        for name, table in tables.items():
-            if 'extends' in table:
-                continue
-            if 'modules' in table:
-                marker = table.get('marker')
-                modular[name] = ModularSkill(
-                    name,
-                    table['description'],
-                    tuple(table['modules']),
-                    tuple(table.get('files', ())),
-                    tuple(table.get('suffixes', ())),
-                    tuple(table.get('requires', ())),
-                    BuildMarker(tuple(marker['files']), marker['contains']) if marker else None,
-                    table.get('cut'),
-                    table.get('user-invocable', True),
-                )
-            elif 'combines' in table:
-                combined[name] = CombinedSkill(name, table['description'], tuple(table['combines']))
-            elif 'source' in table:
-                copied[name] = CopiedSkill(name, table['source'])
-            else:
-                raise ManifestError(f"[{name}] in skills.toml doesn't have modules, combines or source")
-        for name, table in tables.items():
-            if 'extends' in table:
-                modular[name] = extendedSkill(name, table, modular)
-    except KeyError as exc:
-        raise ManifestError(f'a table in skills.toml has no {exc.args[0]}') from exc
-    named = [(skill.name, skill.combines) for skill in combined.values()]
-    named += [(skill.name, skill.requires) for skill in modular.values()]
-    for name, others in named:
-        unknown = [other for other in others if other not in modular]
-        if unknown:
-            raise ManifestError(f'[{name}] names {", ".join(unknown)}, which skills.toml has no table for')
-    return Manifest(modular, combined, copied)
-
-
-def extendedSkill(name: str, table: dict[str, Any], modular: dict[str, ModularSkill]) -> ModularSkill:
-    """Read a table with `extends`: the modules of the table, then the modules of the extended skill that aren't on the
-    `drop` list.
-
-    The skill has the files of the extended skill, and doesn't require a skill.
-
-    Raises:
-        ManifestError: the extended skill doesn't have a table with modules, or `drop` names a module that the extended
-            skill doesn't have.
-    """
-    base = modular.get(str(table['extends']))
-    if base is None:
-        raise ManifestError(f'[{name}] extends {table["extends"]}, which skills.toml has no table with modules for')
-    dropped = [str(module) for module in table.get('drop', [])]
-    if unknown := [module for module in dropped if module not in base.modules]:
-        raise ManifestError(f"[{name}] drops {', '.join(unknown)}, which [{base.name}] doesn't have")
-    own = tuple(str(module) for module in table.get('modules', []))
-    cut = table.get('cut')
-    return ModularSkill(
-        name,
-        str(table['description']),
-        own + tuple(module for module in base.modules if module not in dropped),
-        base.files,
-        (),
-        (),
-        None,
-        str(cut) if cut is not None else None,
-        bool(table.get('user-invocable', True)),
-    )
-
-
-def staticSkill(skill: ModularSkill) -> str:
-    """Write the whole SKILL.md of one skill: the frontmatter, then each module, without the spans of the cut tag of the
-    skill.
-
-    Raises:
-        ManifestError: a module is missing, or has a cut mark without a pair.
-    """
+def renderClaudeSkill(skill: ModularSkill, body: str) -> str:
     hidden = '' if skill.user_invocable else 'user-invocable: false\n'
     frontmatter = f'---\nname: {skill.name}\ndescription: {skill.description}\n{hidden}---\n'
-    return frontmatter + applyCuts(''.join(readModule(module) for module in skill.modules), skill.cut)
+    return frontmatter + body
 
 
-def applyCuts(text: str, cut: str | None) -> str:
-    """Leave out each span with the tag `cut`, and the marks of every other span.
+def readSkillModules(skill: ModularSkill) -> str:
+    return ''.join(readModule(module) for module in skill.modules)
+
+
+def applyCuts(text: str, cut: str | None, client: str) -> str:
+    """Leave out spans tagged with the client or the skill’s cut tag. Strip the marks of the remaining spans.
 
     Raises:
         ManifestError: a cut mark doesn't have a pair.
     """
-    kept = CUT_SPAN.sub(lambda span: CUT_PLACE if cut in span['tags'].split() else span['body'], text)
+
+    def keepSpan(span: re.Match[str]) -> str:
+        tags = span['tags'].split()
+        return CUT_PLACE if cut in tags or client in tags else span['body']
+
+    kept = CUT_SPAN.sub(keepSpan, text)
     if stray := CUT_MARK.search(kept):
         raise ManifestError(f'a module of skills.toml has {stray.group(0)} without a pair')
     if CUT_PLACE not in kept:
@@ -210,7 +151,12 @@ def applyCuts(text: str, cut: str | None) -> str:
     return re.sub(r'\n{3,}', '\n\n', '\n'.join(lines))
 
 
-def loadList(manifest: Manifest, combined: CombinedSkill, directory: Path) -> str:
+def loadList(
+    manifest: Manifest,
+    combined: CombinedSkill,
+    directory: Path,
+    codex: bool = False,
+) -> str:
     """Name the skills to load for the combined languages with source files in the directory.
 
     Returns:
@@ -219,6 +165,8 @@ def loadList(manifest: Manifest, combined: CombinedSkill, directory: Path) -> st
         why, and the skills it requires still load. Without a source file of a combined language, one line about the
         missing files.
     """
+    plugin = f'${PLUGIN_NAME}' if codex else PLUGIN_NAME
+    instruction = 'from the sibling skill directories' if codex else 'with the Skill tool'
     counts = collections.Counter(Path(name).suffix.lower() for name in sourceFiles(directory))
     skills = [manifest.modular[name] for name in combined.combines]
     counted = [(sum(counts[suffix] for suffix in skill.suffixes), skill) for skill in skills]
@@ -229,30 +177,36 @@ def loadList(manifest: Manifest, combined: CombinedSkill, directory: Path) -> st
         return f'No source file of {combined_names}, and no {CORE_LANGUAGES} file, is below {directory}.\n'
 
     to_load: list[str] = []
-    for _count, skill in found:
-        for name in [*skill.requires, skill.name] if hasMarker(skill, directory) else skill.requires:
+    fitting = []
+    skipped = []
+    for count, skill in found:
+        dependencies = skill.requires
+        if hasMarker(skill, directory):
+            fitting.append((count, skill))
+            dependencies = (*dependencies, skill.name)
+        elif skill.marker:
+            skipped.append((count, skill, skill.marker))
+        for name in dependencies:
             if name not in to_load:
                 to_load.append(name)
     if core_count:
         to_load.extend(name for name in (*manifest.modular['repo'].requires, 'repo') if name not in to_load)
-    fitting = [(count, skill) for count, skill in found if hasMarker(skill, directory)]
     listed = ', '.join(f'{skill.name} ({count} files)' for count, skill in fitting)
     paragraph = f'This repository has source files of {listed}. ' if fitting else ''
-    for count, skill in found:
-        if (marker := skill.marker) and not hasMarker(skill, directory):
-            paragraph += (
-                f'The repository has {count} {" or ".join(skill.suffixes)} files, but no'
-                f' {" or ".join(marker.files)} in the current directory contains `{marker.contains}`, so'
-                f' `{PLUGIN_NAME}:{skill.name}` does not fit those files. Do not load `{PLUGIN_NAME}:{skill.name}`. '
-            )
+    for count, skill, marker in skipped:
+        paragraph += (
+            f'The repository has {count} {" or ".join(skill.suffixes)} files, but no'
+            f' {" or ".join(marker.files)} in the current directory contains `{marker.contains}`, so'
+            f' `{plugin}:{skill.name}` does not fit those files. Do not load `{plugin}:{skill.name}`. '
+        )
     if core_count:
         paragraph += (
             f'The repository has {core_count} {CORE_LANGUAGES} files. After an edit of one of those files, run the'
-            f' verify.py of `{PLUGIN_NAME}:core` with --since. '
+            f' verify.py of `{plugin}:core` with --since. '
         )
-    commands = ', '.join(f'`{PLUGIN_NAME}:{name}`' for name in to_load)
+    commands = ', '.join(f'`{plugin}:{name}`' for name in to_load)
     return (
-        f'{paragraph}Before you write or review anything, load each of these skills with the Skill tool,'
+        f'{paragraph}Before you write or review anything, load each of these skills {instruction},'
         f' in this order: {commands}.\n'
     )
 
@@ -303,67 +257,6 @@ def readModule(relative: str) -> str:
         return (ROOT / relative).read_text(encoding='utf-8')
     except OSError as exc:
         raise ManifestError(f'{relative} in skills.toml cannot be read: {exc.strerror}') from exc
-
-
-### vocabulary #########################################################################
-
-
-@dataclass(frozen=True)
-class ModularSkill:
-    """A table of skills.toml with modules: rules, and the tools beside the rules."""
-
-    name: str
-    description: str
-    modules: tuple[str, ...]
-    files: tuple[str, ...]
-    # the suffixes that loadList() counts for the skill: the language of a combined skill, or the languages that the
-    # verify.py of core checks. Empty for every other skill
-    suffixes: tuple[str, ...]
-    # the skills to load before this one, such as core
-    requires: tuple[str, ...]
-    # the build that a combined skill needs before it loads this skill, such as a GTNH Gradle build
-    marker: BuildMarker | None
-    # the tag of the spans that the skill leaves out, for a subagent that loads only this skill, such as `hunt`
-    cut: str | None
-    # False for a skill that only an agent loads, such as the skill of a hunt subagent. Claude Code leaves such a skill
-    # out of the slash commands of the user
-    user_invocable: bool
-
-
-@dataclass(frozen=True)
-class BuildMarker:
-    """Build files at the root of a repository, one of which must contain a text."""
-
-    files: tuple[str, ...]
-    contains: str
-
-
-@dataclass(frozen=True)
-class CombinedSkill:
-    """A table of skills.toml with `combines`: the skills to load for each combined language of the repository."""
-
-    name: str
-    description: str
-    combines: tuple[str, ...]
-
-
-@dataclass(frozen=True)
-class CopiedSkill:
-    """A table of skills.toml with `source`: a whole SKILL.md, relative to the repository root."""
-
-    name: str
-    source: str
-
-
-@dataclass(frozen=True)
-class Manifest:
-    modular: dict[str, ModularSkill]
-    combined: dict[str, CombinedSkill]
-    copied: dict[str, CopiedSkill]
-
-
-class ManifestError(ValueError):
-    pass
 
 
 if __name__ == '__main__':

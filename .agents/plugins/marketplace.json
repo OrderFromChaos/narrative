@@ -1,0 +1,20 @@
+{
+  "name": "narrative",
+  "interface": {
+    "displayName": "Narrative"
+  },
+  "plugins": [
+    {
+      "name": "nar",
+      "source": {
+        "source": "local",
+        "path": "./plugins/nar"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}

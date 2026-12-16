@@ -371,6 +371,13 @@ def main() -> int:
     session = Session.of(hook_input)
     if session is None or inNarrativeSource(Path(hook_input.get('cwd') or '.')):
         return 0
+    reply = dispatch(event, session, hook_input)
+    if reply is not None:
+        print(json.dumps(reply))
+    return 0
+
+
+def dispatch(event: str, session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
     match event:
         case 'pre-tool':
             reply = preTool(session, hook_input)
@@ -387,12 +394,10 @@ def main() -> int:
             reply = sessionStart(session)
         case _:
             reply = None
-    if reply is not None:
-        print(json.dumps(reply))
-    return 0
+    return reply
 
 
-def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object] | None:
+def preTool(session: Session, hook_input: dict[str, object], record_reads: bool = True) -> dict[str, object] | None:
     """Record a skill load, a `verify.py` run and a read of the review lists, and refuse a skipped step.
 
     Returns:
@@ -453,9 +458,9 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
                 'pages': pagesOf(arguments.group(0) if arguments else '', directory),
             },
         )
-    if LISTS_NAME in command:
+    if record_reads and LISTS_NAME in command:
         session.record({'event': 'lists'})
-    if OUTPUT_NAME in command:
+    if record_reads and OUTPUT_NAME in command:
         session.record({'event': 'output'})
     return None
 
@@ -719,9 +724,8 @@ def userPrompt(session: Session, hook_input: dict[str, object]) -> dict[str, obj
     command = slash.group('name') if slash else None
     if command is not None and NARRATIVE_SKILL.match(command):
         session.record({'event': 'skill', 'name': command})
-    if not session.skills():
-        return None
-    takeSnapshot(session, Path(str(hook_input.get('cwd') or '.')))
+    if session.skills():
+        takeSnapshot(session, Path(str(hook_input.get('cwd') or '.')))
     notes = [
         suggestion.note
         for suggestion in PROMPT_SUGGESTIONS

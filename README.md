@@ -123,7 +123,22 @@ flowchart TD
 
 ## Install
 
-### As a plugin (updates itself)
+### Codex
+
+Install the marketplace and plugin in the Codex CLI:
+
+```sh
+codex plugin marketplace add OrderFromChaos/narrative
+codex plugin add nar@narrative
+```
+
+Open a new chat in the project you want to edit. In the desktop app, Narrative appears under Plugins. Review and trust the Narrative hooks in `/hooks` to enable the verification reminders. Skills and verifier scripts can also be used directly. The scripts use Python 3.11 or later and the shared lint environment described below.
+
+Try `$nar:python review the changes in this checkout`, or use `$nar:code` to select skills for a mixed-language repository. Use `$nar:page` for a standalone document. Start a delegated cleanup with `$nar:cleanup` followed by the files or package. The lead needs access to subagents for the judges and two Hunts.
+
+To test a feature branch before it is merged, pass its local checkout path to `codex plugin marketplace add` instead of the GitHub shorthand. Test skills in a different repository because Narrative suppresses its hooks in its own source tree.
+
+### Claude Code plugin (updates itself)
 
 In Claude Code:
 
@@ -198,9 +213,9 @@ The hooks are in `hooks/narrative_hooks.py`, and `python3 hooks/tests/run_hooks.
 
 ## Changing the skills
 
-`skills/` is generated. The rules shared by every language are in `core/`, the rules and tools of
+`skills/` (Claude Code) and `plugins/nar/` (Codex) are generated. The rules shared by every language are in `core/`, the rules and tools of
 each language are in `lang/python/` and `lang/java/`, and `skills.toml` lists the modules of each
-skill. After a change to `core/`, `lang/` or `skills.toml`, run `python3 build_skills.py`.
+skill. After changing the rules, tools, hooks, or `skills.toml`, run `python3 build_skills.py`. The Codex manifest and hook registrations come from `codex/`. Run `python3 build_skills.py --check` to verify both packages.
 
 # Details
 

@@ -38,13 +38,14 @@ Replace each capitalized word in a template with the cleanup's value:
 - REPORT OF X: the report of step X
 - NEW NAMES: the new names of step 4
 
-**When you don't have the Agent tool, or when Claude Code refuses a subagent with `Subagent nesting limit reached`, stop
+<!-- cut: codex -->**When you don't have the Agent tool, or when Claude Code refuses a subagent with `Subagent nesting limit reached`, stop
 the cleanup and give the user this report:** (R15-thin-lead) At the depth limit, Claude Code leaves the Agent tool out
 of a subagent.
 
 > A Narrative cleanup runs subagents inside a subagent, and Claude Code's depth limit here is 1. Set the environment
 > variable `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH` to 2 or more before Claude Code starts, such as
-> `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=3 claude`, and ask for the cleanup again in the new session.
+> `CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=3 claude`, and ask for the cleanup again in the new session.<!-- end cut -->
+<!-- cut: claude -->If you cannot start the judges and Hunts, report that limitation to the parent before editing. (R15-thin-lead)<!-- end cut -->
 
 ## Code work
 

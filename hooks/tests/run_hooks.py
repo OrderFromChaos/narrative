@@ -256,7 +256,7 @@ def sessionCases() -> list[Case]:
             'block-cleanup',
         ),
         Case('clean up in a prompt: suggest /nar:cleanup', [SKILL_LOAD, CLEAN_UP_PROMPT], 'context'),
-        Case('clean up with no skill loaded: nothing', [CLEAN_UP_PROMPT], None),
+        Case('clean up with no skill loaded: suggest the command', [CLEAN_UP_PROMPT], 'context'),
         Case(
             '/nar:gtnh clean up with no skill loaded: suggest /nar:cleanup',
             [Call('user-prompt', {'prompt': '/nar:gtnh clean up the overlay'})],
