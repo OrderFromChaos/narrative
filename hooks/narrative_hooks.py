@@ -42,7 +42,7 @@ verify.py, and a read of a file named verify.py, are neither a run nor a refusal
 Until the session loads a skill of the plugin `nar` or a skill installed by install.sh, or the user asks for a cleanup
 with the name of a skill for code, only the plan-mode hooks run. The tests and the self-consistency passes of the
 narrative repository run the tools by hand, so in a checkout of the narrative repository only the plan-mode hooks run.
-When `NARRATIVE_HOOKS` is `off`, or the plugin option `hooks` is `false`, each hook exits before the hook reads the
+When `NARRATIVE_HOOKS` is `off`, or the plugin option `all_hooks` is `false`, each hook exits before the hook reads the
 input.
 
 Each group of checks has a boolean option in the `userConfig` of the plugin: `plan_proposal`, `verify_output`,
@@ -379,7 +379,7 @@ def main() -> int:
     nothing, and no session is blocked.
     """
     event = sys.argv[1] if len(sys.argv) > 1 else ''
-    if os.environ.get('NARRATIVE_HOOKS', '').strip().lower() in OFF_VALUES or not optionOn(HookOption.HOOKS):
+    if os.environ.get('NARRATIVE_HOOKS', '').strip().lower() in OFF_VALUES or not optionOn(HookOption.ALL_HOOKS):
         return 0
     try:
         hook_input = json.loads(sys.stdin.read() or '{}')
@@ -1041,7 +1041,9 @@ def inNarrativeSource(directory: Path) -> bool:
 class HookOption(Enum):
     """The value of each member is the key of a boolean option in the `userConfig` of marketplace.json."""
 
-    HOOKS = 'hooks'
+    # Claude Code rejects the whole plugin when the userConfig has the key `hooks`. The loader takes
+    # `"hooks": {"type": "boolean"}` for a hook declaration outside hooks.json
+    ALL_HOOKS = 'all_hooks'
     PLAN_PROPOSAL = 'plan_proposal'
     VERIFY_OUTPUT = 'verify_output'
     CHECKS_BY_HAND = 'checks_by_hand'

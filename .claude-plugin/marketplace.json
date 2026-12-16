@@ -36,7 +36,7 @@
         "./agents/cleanup-lead.md"
       ],
       "userConfig": {
-        "hooks": {
+        "all_hooks": {
           "type": "boolean",
           "title": "Narrative hooks",
           "description": "All hooks of the plugin. false has the effect of NARRATIVE_HOOKS=off.",

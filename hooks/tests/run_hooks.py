@@ -509,7 +509,7 @@ def optionCases() -> list[Case]:
     lead_loads = [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(LEAD_LOAD, 'w1')]
     compact = Call('session-start', {'source': 'compact'})
     inline_body = bash('gh pr create --title t --body "text"')
-    hooks_off = {'hooks': 'false'}
+    all_hooks_off = {'all_hooks': 'false'}
     return [
         Case('plan_proposal off: allow a Write', withOptions([PLAN_WRITE], plan_proposal='false'), None),
         Case('plan_proposal off: no note', withOptions([PLAN_PROMPT], plan_proposal='false'), None),
@@ -546,10 +546,10 @@ def optionCases() -> list[Case]:
         Case('cleanup off: allow a second lead', withOptions(lead_loads, cleanup='false'), None),
         Case('pr_body off: allow an inline --body', withOptions([PR_LOAD, inline_body], pr_body='false'), None),
         Case('compaction_reminder off: no note', withOptions([SKILL_LOAD, compact], compaction_reminder='false'), None),
-        Case('hooks off: allow a Write in plan mode', withOptions([PLAN_WRITE], **hooks_off), None),
+        Case('all_hooks off: allow a Write in plan mode', withOptions([PLAN_WRITE], **all_hooks_off), None),
         Case(
-            'hooks off at the skill load: the log stays empty, and a pipe is allowed after',
-            [*withOptions([SKILL_LOAD], **hooks_off), pipe],
+            'all_hooks off at the skill load: the log stays empty, and a pipe is allowed after',
+            [*withOptions([SKILL_LOAD], **all_hooks_off), pipe],
             None,
         ),
     ]

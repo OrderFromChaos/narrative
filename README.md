@@ -216,7 +216,7 @@ Each option is a boolean, and each option is on by default. Set an option in `~/
 }
 ```
 
-`"hooks": false` and `NARRATIVE_HOOKS=off` both turn off all hooks. Each hook then exits before the hook reads the input
+`"all_hooks": false` and `NARRATIVE_HOOKS=off` both turn off all hooks. Each hook then exits before the hook reads the input
 or another option. Each other option turns off one group of checks:
 
 | Option | Turns off |
