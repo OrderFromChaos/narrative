@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>No-skill comment faults</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/languages/python.min.js"></script>
+<style>
+html { background: #1b1b1f; }
+body { background: #1b1b1f; color: #e4e4e7; font: 15px/1.5 system-ui, sans-serif; max-width: 1400px; margin: 2em auto;
+  padding: 0 1.5em; }
+h1 { font-size: 1.6em; margin-bottom: 0.2em; }
+h2 { font-size: 1.25em; margin: 2em 0 0.3em; border-bottom: 1px solid #3f3f46; padding-bottom: 0.2em; }
+p.lead { margin: 0.2em 0 1em; color: #d4d4d8; }
+.count { color: #a1a1aa; }
+.example { display: grid; grid-template-columns: 1fr 1fr; gap: 1em; margin: 0 0 1.4em; }
+.side { min-width: 0; }
+.label { font-size: 0.85em; color: #a1a1aa; margin-bottom: 0.3em; }
+.empty p { color: #a1a1aa; font-style: italic; }
+pre { margin: 0; border-radius: 6px; overflow-x: auto; }
+pre code.hljs { padding: 0.7em 0.9em; font-size: 13px; line-height: 1.45; }
+.ln { color: #71717a; user-select: none; display: inline-block; width: 3.2em; }
+mark { background: #fde047; color: #18181b; border-radius: 2px; padding: 0 1px; }
+.note { grid-column: 1 / -1; margin: 0; font-size: 0.9em; color: #fbbf24; }
+code { font-family: ui-monospace, monospace; }
+p code, h2 code { background: #2e2e34; padding: 0 0.3em; border-radius: 3px; }
+/*
+  The a11y-dark theme of highlight.js 11.11.1, unchanged, for the rule R14-code-highlight of nar:page. Paste this file
+  into the <style> of the page, after the page's own rules.
+
+  BSD 3-Clause License
+
+  Copyright (c) 2006, Ivan Sagalaev.
+  All rights reserved.
+
+  Redistribution and use in source and binary forms, with or without
+  modification, are permitted provided that the following conditions are met:
+
+  * Redistributions of source code must retain the above copyright notice, this
+    list of conditions and the following disclaimer.
+
+  * Redistributions in binary form must reproduce the above copyright notice,
+    this list of conditions and the following disclaimer in the documentation
+    and/or other materials provided with the distribution.
+
+  * Neither the name of the copyright holder nor the names of its
+    contributors may be used to endorse or promote products derived from
+    this software without specific prior written permission.
+
+  THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+  AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+  IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+  DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+  FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+  DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+  SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+  CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+  OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+  OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+*/
+pre code.hljs {
+  display: block;
+  overflow-x: auto;
+  padding: 1em
+}
+code.hljs {
+  padding: 3px 5px
+}
+/*!
+  Theme: a11y-dark
+  Author: @ericwbailey
+  Maintainer: @ericwbailey
+
+  Based on the Tomorrow Night Eighties theme: https://github.com/isagalaev/highlight.js/blob/master/src/styles/tomorrow-night-eighties.css
+*/
+.hljs {
+  background: #2b2b2b;
+  color: #f8f8f2
+}
+/* Comment */
+.hljs-comment,
+.hljs-quote {
+  color: #d4d0ab
+}
+/* Red */
+.hljs-variable,
+.hljs-template-variable,
+.hljs-tag,
+.hljs-name,
+.hljs-selector-id,
+.hljs-selector-class,
+.hljs-regexp,
+.hljs-deletion {
+  color: #ffa07a
+}
+/* Orange */
+.hljs-number,
+.hljs-built_in,
+.hljs-literal,
+.hljs-type,
+.hljs-params,
+.hljs-meta,
+.hljs-link {
+  color: #f5ab35
+}
+/* Yellow */
+.hljs-attribute {
+  color: #ffd700
+}
+/* Green */
+.hljs-string,
+.hljs-symbol,
+.hljs-bullet,
+.hljs-addition {
+  color: #abe338
+}
+/* Blue */
+.hljs-title,
+.hljs-section {
+  color: #00e0e0
+}
+/* Purple */
+.hljs-keyword,
+.hljs-selector-tag {
+  color: #dcc6e0
+}
+.hljs-emphasis {
+  font-style: italic
+}
+.hljs-strong {
+  font-weight: bold
+}
+@media screen and (-ms-high-contrast: active) {
+  .hljs-addition,
+  .hljs-attribute,
+  .hljs-built_in,
+  .hljs-bullet,
+  .hljs-comment,
+  .hljs-link,
+  .hljs-literal,
+  .hljs-meta,
+  .hljs-number,
+  .hljs-params,
+  .hljs-string,
+  .hljs-symbol,
+  .hljs-type,
+  .hljs-quote {
+    color: highlight
+  }
+  .hljs-keyword,
+  .hljs-selector-tag {
+    font-weight: bold
+  }
+}
+</style>
+</head>
+<body>
+<h1>No-skill comment faults</h1>
+<p>Opus 5.5 without the Narrative skill wrote 247 <code>#</code> comment blocks on 19 of the 20 round 10
+tasks. Each section has one fault of the comment table, the number of blocks with the fault, and examples with the
+flagged words <mark>marked</mark>. Beside each example is the code of the run with the skill at the same place of the same
+task, matched by the line of code below the comment.</p>
+<section><h2>Sentence without a verb</h2>
+<p class="lead">A label without a verb leaves the claim to the reader. <span class="count">65 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P11 · analysis.py:63</div><pre><code class="language-python" data-code="{&quot;first&quot;: 55, &quot;text&quot;: &quot;        raise SetupError(f\&quot;cannot {kind} {path!r}: {detail}\&quot;) from exc\n\n\ndef percentile(sorted_sizes: list[int], p: int) -&gt; int | None:\n    \&quot;\&quot;\&quot;Nearest-rank percentile: the value at 1-based rank ceil(p*n/100).\&quot;\&quot;\&quot;\n    n = len(sorted_sizes)\n    if n == 0:\n        return None\n    rank = -(-p * n // 100)  # exact integer ceil\n    return sorted_sizes[rank - 1]\n\n\ndef analyse(log_dir: str | os.PathLike[str], config_path: str | os.PathLike[str]) -&gt; dict[str, Any]:\n    \&quot;\&quot;\&quot;Analyse the logs in ``log_dir`` with the config at ``config_path``; return the report dict.\n\n    Raises SetupError when the run cannot start. Writes nothing.\n    \&quot;\&quot;\&quot;\n    config = load_config(config_path)\n    if not os.path.isdir(log_dir):&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;exact integer ceil&quot;}]}"></code></pre></div>
+<div class="side"><div class="label">With the skill · P11 · access_report/hours.py:38</div><pre><code class="language-python" data-code="{&quot;first&quot;: 32, &quot;text&quot;: &quot;\n\ndef _nearestRankPercentile(sorted_sizes: Sequence[int], percent: int) -&gt; int | None:\n    if not sorted_sizes:\n        return None\n    rank = math.ceil(Fraction(percent * len(sorted_sizes), 100))\n    return sorted_sizes[rank - 1]&quot;, &quot;flags&quot;: []}"></code></pre></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P1 · config.py:106</div><pre><code class="language-python" data-code="{&quot;first&quot;: 98, &quot;text&quot;: &quot;    try:\n        header = next(rows, None)\n        if header is None or [h.strip() for h in header] != ROSTER_HEADER:\n            raise ConfigError(f\&quot;roster {path}: header must be {&#x27;,&#x27;.join(ROSTER_HEADER)}, got {header!r}\&quot;)\n        employees: dict[str, Employee] = {}\n        for row in rows:\n            lineno = rows.line_num\n            if not row or all(not cell.strip() for cell in row):\n                continue  # blank line\n            if len(row) != len(ROSTER_HEADER):\n                raise ConfigError(f\&quot;roster {path}:{lineno}: expected 4 fields, got {len(row)}\&quot;)\n            emp_id, name, rate, site = (cell.strip() for cell in row)\n            if not emp_id:\n                raise ConfigError(f\&quot;roster {path}:{lineno}: empty employee_id\&quot;)\n            if emp_id in employees:\n                raise ConfigError(f\&quot;roster {path}:{lineno}: duplicate employee_id {emp_id!r}\&quot;)\n            if not _RATE_RE.match(rate):\n                raise ConfigError(f\&quot;roster {path}:{lineno}: bad hourly_rate {rate!r}\&quot;)\n            if site not in rules.site_timezones:&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;blank line&quot;}]}"></code></pre></div>
+<div class="side"><div class="label">With the skill · P1 · payroll/roster.py:50</div><pre><code class="language-python" data-code="{&quot;first&quot;: 44, &quot;text&quot;: &quot;    if not rows or rows[0] != HEADER:\n        raise InputError(f&#x27;{roster_csv_path}: roster header is not {\&quot;,\&quot;.join(HEADER)}&#x27;)\n\n    roster: dict[EmployeeId, Employee] = {}\n    for line_number, row in enumerate(rows[1:], start=2):\n        where = f&#x27;{roster_csv_path}:{line_number}&#x27;\n        if len(row) != len(HEADER):\n            raise InputError(\n                f&#x27;{where}: row has {len(row)} fields (expected {len(HEADER)}, such as E104,Zo\u00eb Ortega,18.20,north)&#x27;,\n            )\n&quot;, &quot;flags&quot;: []}"></code></pre></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P4 · inputs.py:35</div><pre><code class="language-python" data-code="{&quot;first&quot;: 27, &quot;text&quot;: &quot;    @property\n    def license_key(self) -&gt; str:\n        return self.license.lower()\n\n\n@dataclass(frozen=True)\nclass Policy:\n    allowed: frozenset[str]  # lower-cased ids\n    denied: frozenset[str]  # lower-cased ids\n    exceptions: tuple[PolicyException, ...]\n\n\n# package (normalised) -&gt; version -&gt; expression text, or None when the version has no expression\nLicenses = dict[str, dict[str, str | None]]\n\n\n_DATE = re.compile(r\&quot;\\d{4}-\\d{2}-\\d{2}\&quot;)\n\n&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;lower-cased ids&quot;}]}"></code></pre></div>
+<div class="side"><div class="label">With the skill · P4 · license_audit/vocabulary.py:76</div><pre><code class="language-python" data-code="{&quot;first&quot;: 70, &quot;text&quot;: &quot;\n\n@dataclass(frozen=True)\nclass Policy:\n    allowed: frozenset[LicenseKey]\n    denied: frozenset[LicenseKey]\n    exceptions: tuple[PolicyException, ...]\n\n\n@dataclass(frozen=True)\nclass LockEntry:&quot;, &quot;flags&quot;: []}"></code></pre></div>
+</div>
+</section>
+<section><h2>Semicolon</h2>
+<p class="lead">Two facts spliced into one line. <span class="count">30 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P15 · evaluator.py:39</div><pre><code class="language-python" data-code="{&quot;first&quot;: 31, &quot;text&quot;: &quot;    ZERO,\n    ErrorValue,\n    Value,\n    exact_context,\n    rounding_context,\n    to_text,\n)\n\n# Integer powers whose exact value has at most this many bits in its coefficient are\n# computed exactly and rounded once; larger ones fall back to Decimal&#x27;s own power.\n_EXACT_POWER_BITS = 200_000\n\n_COMPARISONS: dict[str, Callable[[int], bool]] = {\n    \&quot;=\&quot;: lambda order: order == 0,\n    \&quot;&lt;&gt;\&quot;: lambda order: order != 0,\n    \&quot;&lt;\&quot;: lambda order: order &lt; 0,\n    \&quot;&lt;=\&quot;: lambda order: order &lt;= 0,\n    \&quot;&gt;\&quot;: lambda order: order &gt; 0,\n    \&quot;&gt;=\&quot;: lambda order: order &gt;= 0,\n}&quot;, &quot;flags&quot;: [{&quot;line&quot;: 9, &quot;text&quot;: &quot;;&quot;}]}"></code></pre></div>
+<div class="side"><div class="label">With the skill · P15 · sheet_formulas/decimal_math.py:53</div><pre><code class="language-python" data-code="{&quot;first&quot;: 47, &quot;text&quot;: &quot;        total = sum(numbers, Decimal(0))\n    return ROUNDING_CONTEXT.plus(total)\n\n\ndef raiseToPower(base: Decimal, exponent: Decimal) -&gt; Decimal:\n    \&quot;\&quot;\&quot;`exponent` must be whole, and `base` must not be 0 when `exponent` is negative.\&quot;\&quot;\&quot;\n    EXACT_POWER_DIGITS = 100_000\n    if exponent.is_zero():\n        return Decimal(1)\n\n    magnitude = abs(exponent)&quot;, &quot;flags&quot;: []}"></code></pre></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P5 · merge.py:15</div><pre><code class="language-python" data-code="{&quot;first&quot;: 7, &quot;text&quot;: &quot;from dataclasses import dataclass, field\nfrom typing import Any\n\nfrom .paths import Path_\n\n\ndef toml_type(value: Any) -&gt; str:\n    \&quot;\&quot;\&quot;Name of the TOML type of a value produced by ``tomllib``.\&quot;\&quot;\&quot;\n    # bool before int (bool is an int subclass); datetime before date.\n    if isinstance(value, bool):\n        return \&quot;boolean\&quot;\n    if isinstance(value, int):\n        return \&quot;integer\&quot;\n    if isinstance(value, float):\n        return \&quot;float\&quot;\n    if isinstance(value, str):\n        return \&quot;string\&quot;\n    if isinstance(value, dt.datetime):\n        return \&quot;datetime\&quot;&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;;&quot;}]}"></code></pre></div>
+<div class="side"><div class="label">With the skill · P5 · layeraudit/checks.py:49</div><pre><code class="language-python" data-code="{&quot;first&quot;: 43, &quot;text&quot;: &quot;\ndef _walkKeys(table: Mapping[str, TomlValue], prefix: KeyPath) -&gt; Iterator[tuple[KeyPath, TomlValue]]:\n    \&quot;\&quot;\&quot;Yield each key of `table` and of the tables below `table`, parents first.\&quot;\&quot;\&quot;\n    for key, value in table.items():\n        path = (*prefix, key)\n        yield path, value\n        if isinstance(value, dict):\n            yield from _walkKeys(value, path)\n\n\ndef findSecrets(merged: MergedConfig, secret_key_pattern: re.Pattern[str]) -&gt; list[Finding]:&quot;, &quot;flags&quot;: []}"></code></pre></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P19 · resolver.py:102</div><pre><code class="language-python" data-code="{&quot;first&quot;: 94, &quot;text&quot;: &quot;        if not isinstance(name, str):\n            raise ValueError(f\&quot;package name must be a string: {name!r}\&quot;)\n        if not isinstance(versions, Mapping):\n            raise ValueError(f\&quot;versions of {name!r} must be a mapping\&quot;)\n        parsed = [\n            _Release(text, parse_version(text), _parse_ranges(deps, f\&quot;{name}@{text}\&quot;, cache))\n            for text, deps in versions.items()\n        ]\n        # Highest precedence first; the sort is stable, so versions of equal\n        # precedence are tried in registry order.\n        parsed.sort(key=lambda r: r.version.key, reverse=True)\n        releases[name] = parsed\n    return releases\n\n\ndef resolve(registry: dict, requirements: dict[str, str]) -&gt; dict[str, str]:  # type: ignore[type-arg]\n    \&quot;\&quot;\&quot;Choose one version per reachable package, or raise ``ResolutionError``.\n\n    Every version and range in ``registry`` and ``requirements`` is validated\n    up front, so an invalid one raises ``ValueError`` even if the search&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;;&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<section><h2><code>every</code>, <code>never</code>, <code>whole</code>, <code>exactly</code></h2>
+<p class="lead">A claim about each case, which the code often can&#x27;t back. <span class="count">23 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P8 · protocol.py:15</div><pre><code class="language-python" data-code="{&quot;first&quot;: 7, &quot;text&quot;: &quot;\nfrom minicache.cache import U64, Cache, DeltaError, StoreMode, StoreResult, item_size\n\nMAX_LINE = 2048\nMAX_KEY = 250\nU32 = 1 &lt;&lt; 32\nREAD_CHUNK = 65536\nFLUSH_THRESHOLD = 256 * 1024\n# Data blocks larger than the cache can hold are discarded as they arrive\n# instead of being buffered whole.\n_STREAM_DISCARD_THRESHOLD = READ_CHUNK\n\n_UINT = re.compile(rb\&quot;[0-9]+\&quot;)\n_INT = re.compile(rb\&quot;-?[0-9]+\&quot;)\n_BAD_KEY_BYTE = re.compile(rb\&quot;[\\x00-\\x20\\x7f]\&quot;)\n\nERROR = b\&quot;ERROR\&quot;\nERR_FORMAT = b\&quot;CLIENT_ERROR bad command line format\&quot;\nERR_KEY = b\&quot;CLIENT_ERROR bad key\&quot;\nERR_DATA = b\&quot;CLIENT_ERROR bad data chunk\&quot;&quot;, &quot;flags&quot;: [{&quot;line&quot;: 9, &quot;text&quot;: &quot;whole&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P14 · ignore.py:17</div><pre><code class="language-python" data-code="{&quot;first&quot;: 9, &quot;text&quot;: &quot;\n@dataclass(frozen=True)\nclass Pattern:\n    \&quot;\&quot;\&quot;One compiled ignore pattern.\&quot;\&quot;\&quot;\n\n    text: str\n    negated: bool\n    dir_only: bool\n    anchored: bool  # matched against the whole relative path, not just the name\n    regex: re.Pattern[str]\n\n    def matches(self, rel_path: str, is_dir: bool) -&gt; bool:\n        if self.dir_only and not is_dir:\n            return False\n        subject = rel_path if self.anchored else rel_path.rsplit(\&quot;/\&quot;, 1)[-1]\n        return self.regex.fullmatch(subject) is not None\n\n\ndef _segment_regex(segment: str) -&gt; str:&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;whole&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P11 · cli.py:82</div><pre><code class="language-python" data-code="{&quot;first&quot;: 74, &quot;text&quot;: &quot;    parser.add_argument(\&quot;log_dir\&quot;, metavar=\&quot;LOG_DIR\&quot;, help=\&quot;directory holding access.log*\&quot;)\n    parser.add_argument(\&quot;--config\&quot;, required=True, metavar=\&quot;PATH\&quot;, help=\&quot;JSON config file\&quot;)\n    parser.add_argument(\&quot;--out\&quot;, default=\&quot;report.json\&quot;, metavar=\&quot;PATH\&quot;,\n                        help=\&quot;report file (default: report.json)\&quot;)\n    return parser\n\n\ndef _safe_stream(stream: TextIO) -&gt; None:\n    # Paths can hold any Unicode; never crash on a narrow terminal encoding.\n    reconfigure = getattr(stream, \&quot;reconfigure\&quot;, None)\n    if reconfigure is not None:\n        reconfigure(errors=\&quot;backslashreplace\&quot;)\n\n\ndef main(argv: list[str] | None = None) -&gt; int:\n    args = build_parser().parse_args(argv)  # usage errors exit 2 via argparse\n    _safe_stream(sys.stdout)\n    _safe_stream(sys.stderr)\n&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;never&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<section><h2>Clause joined by a colon</h2>
+<p class="lead">A label, a colon, and the fact after the colon. <span class="count">20 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P9 · _tokens.py:88</div><pre><code class="language-python" data-code="{&quot;first&quot;: 80, &quot;text&quot;: &quot;        if category in _INVALID_CATEGORIES:\n            raise ValueError(\n                f\&quot;character {_describe(char)} (category {category}) at index {i} cannot be displayed\&quot;\n            )\n        if char == SOFT_HYPHEN:\n            tokens.append(Token(\&quot;shy\&quot;, char, 0))\n            i += 1\n            continue\n        # A cluster: this character and the zero-width characters that follow it.\n        # A zero-width character with nothing to attach to starts a cluster of its own.\n        # The followers are all zero-width, so the cluster is as wide as its first character.\n        end = i + 1\n        width = _char_width(char)\n        while end &lt; n and _is_zero_width(text[end]):\n            end += 1\n        cluster = text[i:end]\n        if cluster == \&quot; \&quot;:\n            tokens.append(Token(\&quot;space\&quot;, cluster, 1))\n        else:\n            tokens.append(Token(\&quot;cluster\&quot;, cluster, width))\n        i = end&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;A cluster:&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P6 · san.py:43</div><pre><code class="language-python" data-code="{&quot;first&quot;: 35, &quot;text&quot;: &quot;        problem = position.castling_problem(side)\n        if problem:\n            raise IllegalMove(problem)\n        return position.castling_move(side)\n\n    m = PIECE_RE.match(text)\n    if m:\n        kind, from_file, from_rank, _capture, target = m.groups()\n        # Whether \&quot;x\&quot; agrees with the board is not checked: the specification\n        # does not list it among the reasons for a move to be illegal.\n        return _pick(\n            position, san, kind, square(target), from_file, from_rank, None, None\n        )\n\n    m = PAWN_RE.match(text)\n    if m:\n        from_file, target, promotion = m.groups()\n        to_sq = square(target)\n        capture = from_file is not None\n        if capture and abs(ord(from_file) - ord(target[0])) != 1:&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;agrees with the board is not checked:&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P9 · _wrap.py:143</div><pre><code class="language-python" data-code="{&quot;first&quot;: 135, &quot;text&quot;: &quot;            line_tokens = tokens[start:count]\n            line_tokens = [\n                t for k, t in enumerate(line_tokens) if not (t.kind == \&quot;space\&quot; and start + k &gt;= content_end)\n            ]\n            lines.append(_render(style, line_tokens, hyphen=False, close=close_at_end))\n            return _apply(style, tokens[start:count])\n\n        if best is None:\n            # A word wider than the line: break before the cluster that does not fit.\n            best = _Break(content_end, content_end, hyphen=False)\n\n        line_tokens = tokens[start : best.end]\n        if best.end &gt; start:\n            lines.append(_render(style, line_tokens, hyphen=best.hyphen, close=True))\n        # Anything between the end of the line and the resume point (dropped\n        # spaces, SGR sequences) is folded into the style the next line opens with.\n        style = _apply(style, tokens[start : best.resume])\n        start = best.resume&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;A word wider than the line:&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<section><h2>Agent verb on a subject that can&#x27;t act</h2>
+<p class="lead">Code or data described as a person who acts. <span class="count">14 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P8 · protocol.py:138</div><pre><code class="language-python" data-code="{&quot;first&quot;: 130, &quot;text&quot;: &quot;            if idx &gt;= 0:\n                line = bytes(self.buf[:idx])\n                del self.buf[: idx + 1]\n                if line.endswith(b\&quot;\\r\&quot;):\n                    line = line[:-1]\n                if len(line) &gt; MAX_LINE:\n                    raise LineTooLong\n                return line\n            # 2048 bytes of line plus a &#x27;\\r&#x27; still awaiting its &#x27;\\n&#x27; is acceptable.\n            if len(self.buf) &gt; MAX_LINE + 1:\n                raise LineTooLong\n            start = len(self.buf)\n            await self._fill()\n\n    async def _read_block(self, nbytes: int, keep: bool) -&gt; bytes | None:\n        \&quot;\&quot;\&quot;Consume a data block of ``nbytes`` plus its ``\\\\r\\\\n``.\n\n        Returns the data (``b\&quot;\&quot;`` when ``keep`` is false), or None when the block is\n        not followed by ``\\\\r\\\\n``; in that case the input is resynchronised just past&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;2048 bytes of line plus a &#x27;\\r&#x27; still awaiting its &#x27;\\n&#x27; is acceptable.&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P7 · analysis.py:41</div><pre><code class="language-python" data-code="{&quot;first&quot;: 33, &quot;text&quot;: &quot;def _seconds(x: Fraction) -&gt; float:\n    return round(float(x), 6)\n\n\nclass TempoMap:\n    \&quot;\&quot;\&quot;Converts ticks to seconds from the set-tempo events of every track.\&quot;\&quot;\&quot;\n\n    def __init__(self, division: int, changes: list[tuple[int, int]]):\n        # changes: (tick, microseconds per quarter) in file order; a later\n        # change at the same tick overrides an earlier one.\n        self.division = division\n        self._ticks = [0]\n        self._tempos = [DEFAULT_TEMPO]\n        self._start = [Fraction(0)]  # seconds at the start of each span\n        for tick, tempo in changes:\n            self._start.append(self.seconds(tick))\n            self._ticks.append(tick)\n            self._tempos.append(tempo)\n\n    def seconds(self, tick: int) -&gt; Fraction:&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;changes: (tick, microseconds per quarter) in file order; a later&quot;}, {&quot;line&quot;: 9, &quot;text&quot;: &quot;change at the same tick overrides an earlier one.&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P5 · merge.py:56</div><pre><code class="language-python" data-code="{&quot;first&quot;: 48, &quot;text&quot;: &quot;            f\&quot;{self.previous_type} in {self.previous_layer}, \&quot;\n            f\&quot;{self.new_type} in {self.layer}\&quot;\n        )\n\n\n@dataclass\nclass MergeResult:\n    config: dict[str, Any] = field(default_factory=dict)\n    # Path -&gt; name of the layer that last set the value at that path.\n    origin: dict[Path_, str] = field(default_factory=dict)\n    type_changes: list[TypeChange] = field(default_factory=list)\n\n\ndef _record_origin(origin: dict[Path_, str], path: Path_, value: Any, layer: str) -&gt; None:\n    origin[path] = layer\n    if isinstance(value, dict):\n        for key, child in value.items():\n            _record_origin(origin, path + (key,), child, layer)\n&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;Path -&gt; name of the layer that last set the value at that path.&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<section><h2><code>no</code>, <code>nothing</code> or <code>none</code> on a noun</h2>
+<p class="lead">The negation sits on a noun, and not on the verb. <span class="count">11 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P8 · cache.py:154</div><pre><code class="language-python" data-code="{&quot;first&quot;: 146, &quot;text&quot;: &quot;            if existing.cas != cas_unique:\n                return StoreResult.EXISTS\n\n        deadline = self._deadline(exptime)\n        if existing is not None:\n            self._remove(existing)\n        cas = self._next_cas()\n        if deadline == _EXPIRED:\n            # Already expired: it behaves as absent and takes no memory.\n            return StoreResult.STORED\n        self._insert(Item(key, flags, data, deadline, cas))\n        return StoreResult.STORED\n\n    def delete(self, key: bytes) -&gt; bool:\n        item = self._live(key)\n        if item is None:\n            return False\n        self._remove(item)\n        return True&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;no&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P4 · inputs.py:39</div><pre><code class="language-python" data-code="{&quot;first&quot;: 31, &quot;text&quot;: &quot;\n@dataclass(frozen=True)\nclass Policy:\n    allowed: frozenset[str]  # lower-cased ids\n    denied: frozenset[str]  # lower-cased ids\n    exceptions: tuple[PolicyException, ...]\n\n\n# package (normalised) -&gt; version -&gt; expression text, or None when the version has no expression\nLicenses = dict[str, dict[str, str | None]]\n\n\n_DATE = re.compile(r\&quot;\\d{4}-\\d{2}-\\d{2}\&quot;)\n\n\ndef parse_date(text: str) -&gt; dt.date:\n    \&quot;\&quot;\&quot;Parse a strict ``YYYY-MM-DD`` date, raising ``ValueError`` otherwise.\&quot;\&quot;\&quot;\n    if not _DATE.fullmatch(text):\n        raise ValueError(f\&quot;{text!r} is not a YYYY-MM-DD date\&quot;)&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;None&quot;}, {&quot;line&quot;: 8, &quot;text&quot;: &quot;no&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P15 · evaluator.py:314</div><pre><code class="language-python" data-code="{&quot;first&quot;: 306, &quot;text&quot;: &quot;        return self._arith(lambda: self._round(x, digits))\n\n    def _round(self, x: Decimal, digits: Decimal) -&gt; Decimal:\n        if x.is_zero():\n            return ZERO\n        scale = x.as_tuple().exponent\n        assert isinstance(scale, int)\n        if digits &gt;= -scale:\n            rounded = x  # already has no more places than asked for\n        elif -digits &gt;= x.adjusted() + 2:\n            rounded = ZERO  # |x| is below half a unit of the place rounded to\n        else:\n            quantum = Decimal((0, (1,), -int(digits)))\n            rounded = self.exact_half_up.quantize(x, quantum)\n        return self.ctx.plus(rounded)\n\n\ndef _against(other: Value, value: Value) -&gt; Value:\n    \&quot;\&quot;\&quot;An empty cell&#x27;s value when compared with ``other``.\&quot;\&quot;\&quot;&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;no&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<section><h2>Free modifier</h2>
+<p class="lead">A phrase without a verb after a comma, which can attach to the wrong noun. <span class="count">8 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P6 · board.py:84</div><pre><code class="language-python" data-code="{&quot;first&quot;: 76, &quot;text&quot;: &quot;        turn: str,\n        castling: str,\n        ep: int | None,\n        halfmove: int,\n        fullmove: int,\n    ) -&gt; None:\n        self.board: list[str | None] = board\n        self.turn: str = turn\n        self.castling: str = castling  # subset of \&quot;KQkq\&quot; in that order, \&quot;\&quot; for none\n        self.ep: int | None = ep  # square passed over by the last two-step pawn move\n        self.halfmove: int = halfmove\n        self.fullmove: int = fullmove\n\n    # ------------------------------------------------------------------ FEN\n    @classmethod\n    def standard(cls) -&gt; Position:\n        return cls.from_fen(STANDARD_FEN)\n\n    @classmethod&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;, \&quot;\&quot; for none&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P2 · model.py:70</div><pre><code class="language-python" data-code="{&quot;first&quot;: 62, &quot;text&quot;: &quot;            \&quot;customer\&quot;: self.customer,\n            \&quot;problem\&quot;: self.problem,\n        }\n\n\n@dataclass(frozen=True)\nclass InvoiceLine:\n    plan: str\n    start: datetime  # local, in the customer&#x27;s zone\n    end: datetime\n    amount: Decimal\n\n    def to_dict(self) -&gt; dict[str, object]:\n        return {\n            \&quot;plan\&quot;: self.plan,\n            \&quot;start\&quot;: self.start.isoformat(),\n            \&quot;end\&quot;: self.end.isoformat(),\n            \&quot;amount\&quot;: f\&quot;{self.amount:.2f}\&quot;,\n        }&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;, in the customer&#x27;s zone&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P9 · _wrap.py:80</div><pre><code class="language-python" data-code="{&quot;first&quot;: 72, &quot;text&quot;: &quot;        parts.append(RESET)\n    return \&quot;\&quot;.join(parts)\n\n\n@dataclass\nclass _Break:\n    end: int  # the line&#x27;s tokens are [start, end)\n    resume: int  # the next line&#x27;s tokens start here\n    hyphen: bool  # the break is at a soft hyphen, shown as \&quot;-\&quot;\n\n\ndef _wrap_paragraph(\n    tokens: list[Token],\n    width: int,\n    style: list[str],\n    lines: list[str],\n    *,\n    close_at_end: bool,\n) -&gt; list[str]:&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;, shown as \&quot;-\&quot;&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<section><h2><code>it</code> or <code>its</code> after two nouns</h2>
+<p class="lead">The pronoun has two possible nouns. <span class="count">7 of 247 comment blocks.</span></p>
+<div class="example">
+<div class="side"><div class="label">No skill · P8 · protocol.py:179</div><pre><code class="language-python" data-code="{&quot;first&quot;: 171, &quot;text&quot;: &quot;        return None\n\n    async def _skip_past_crlf(self) -&gt; None:\n        while True:\n            idx = self.buf.find(b\&quot;\\r\\n\&quot;)\n            if idx &gt;= 0:\n                del self.buf[: idx + 2]\n                return\n            # Keep a trailing &#x27;\\r&#x27; in case its &#x27;\\n&#x27; is in the next chunk.\n            keep_from = len(self.buf) - 1 if self.buf.endswith(b\&quot;\\r\&quot;) else len(self.buf)\n            del self.buf[:keep_from]\n            await self._fill()\n\n    # ---------------------------------------------------------------- commands\n\n    async def _dispatch(self, line: bytes) -&gt; bool:\n        \&quot;\&quot;\&quot;Handle one command line. Returns False when the connection should close.\&quot;\&quot;\&quot;\n        tokens = [t for t in line.split(b\&quot; \&quot;) if t]\n        if not tokens:&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;its&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P12 · loading.py:78</div><pre><code class="language-python" data-code="{&quot;first&quot;: 70, &quot;text&quot;: &quot;    \&quot;\&quot;\&quot;Find every manifest under ``root`` and assign each file to its owning package.\n\n    A file is owned by the package whose directory is its nearest ancestor\n    holding a manifest. Symbolic links to directories are not followed;\n    only regular files (or links to regular files) are considered.\n    \&quot;\&quot;\&quot;\n    if not os.path.isdir(root):\n        raise PlanError(f\&quot;root {root!r} is not a directory\&quot;)\n    # Normalise so that os.path.dirname() of a walked directory equals its parent&#x27;s dirpath.\n    root = os.path.normpath(root)\n\n    by_name: dict[str, Package] = {}\n    owner_of_dir: dict[str, Package | None] = {}\n\n    for dirpath, dirnames, filenames in os.walk(root, onerror=_raise_walk_error):\n        dirnames.sort()\n        parent = os.path.dirname(dirpath)\n        owner = owner_of_dir.get(parent) if dirpath != root else None\n&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;its&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+<div class="example">
+<div class="side"><div class="label">No skill · P5 · loader.py:18</div><pre><code class="language-python" data-code="{&quot;first&quot;: 10, &quot;text&quot;: &quot;import tomllib\nfrom dataclasses import dataclass\nfrom pathlib import Path\nfrom typing import Any\n\nfrom .paths import Path_\n\n_VERSION_RE = re.compile(r\&quot;^(0|[1-9]\\d*)\\.(0|[1-9]\\d*)\\.(0|[1-9]\\d*)$\&quot;)\n# A layer name becomes a file name; keep it to one plain path component.\n_LAYER_NAME_RE = re.compile(r\&quot;^[A-Za-z0-9_][A-Za-z0-9_.-]*$\&quot;)\n\nVersion = tuple[int, int, int]\n\n\nclass InputError(Exception):\n    \&quot;\&quot;\&quot;The input directory cannot be audited.\&quot;\&quot;\&quot;\n\n\n@dataclass(frozen=True)&quot;, &quot;flags&quot;: [{&quot;line&quot;: 8, &quot;text&quot;: &quot;it&quot;}]}"></code></pre></div>
+<div class="side empty"><div class="label">With the skill</div><p>The code of this place differs too much in the run with the skill to match.</p></div>
+</div>
+</section>
+<p class="count">The flags come from the checks of <code>nar:python</code> at master <code>91889b1</code> and the regexes
+of <code>claudish_table.py</code>. A section without a word-level match marks the whole comment, because the check
+reports the sentence. The runs are in <code>benchmark/readme-tables-2026-12/reviews/</code>.</p>
+<script>
+function escapeHtml(text) {
+  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+    .replace(/'/g, '&#x27;');
+}
+for (const element of document.querySelectorAll('code[data-code]')) {
+  const code = JSON.parse(element.dataset.code);
+  // without highlight.js, such as in a preview without network, color the comment of each line only
+  const lines = window.hljs
+    ? hljs.highlight(code.text, {language: 'python'}).value.split('\n')
+    : code.text.split('\n').map((line) => {
+      const at = line.indexOf('#');
+      return at < 0 ? escapeHtml(line)
+        : escapeHtml(line.slice(0, at)) + '<span class="hljs-comment">' + escapeHtml(line.slice(at)) + '</span>';
+    });
+  for (const flag of code.flags) {
+    const target = escapeHtml(flag.text);
+    const line = lines[flag.line];
+    const at = line.lastIndexOf(target);
+    if (at >= 0) {
+      lines[flag.line] = line.slice(0, at) + '<mark>' + target + '</mark>' + line.slice(at + target.length);
+    }
+  }
+  element.innerHTML = lines.map((line, index) => '<span class="ln">' + (code.first + index) + '</span>' + line)
+    .join('\n');
+  element.classList.add('hljs');
+}
+</script>
+</body>
+</html>

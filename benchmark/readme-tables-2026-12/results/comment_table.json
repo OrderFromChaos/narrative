@@ -1,0 +1,2319 @@
+{
+ "columns": {
+  "published": {
+   "blocks": 2962,
+   "tasks": 0,
+   "cells": {
+    "median words": {
+     "value": 22,
+     "interval": null,
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "p90 words": {
+     "value": 79,
+     "interval": null,
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "more than one sentence (%)": {
+     "value": 41.6,
+     "interval": [
+      39.83048829637292,
+      43.378325013144355
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "`, not` contrast": {
+     "value": 7.9,
+     "interval": [
+      6.982274280731036,
+      8.926923297453852
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "dash (` -- ` or `\u2014`)": {
+     "value": 17.5,
+     "interval": [
+      16.162508658205788,
+      18.898082574987512
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "absolutes: every, never, whole, exactly": {
+     "value": 22.0,
+     "interval": [
+      20.556796619374108,
+      23.540015563717525
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "`the one` / `one place`": {
+     "value": 2.3,
+     "interval": [
+      1.8149915305174327,
+      2.900081587345639
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "deliberately, on purpose, by design": {
+     "value": 1.9,
+     "interval": [
+      1.4588232780050243,
+      2.447036023449241
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "`rather than` / `instead of`": {
+     "value": 14.0,
+     "interval": [
+      12.807339866280362,
+      15.307499442737353
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "`, so` joining clauses": {
+     "value": 24.4,
+     "interval": [
+      22.89603283226227,
+      25.98862776458147
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "semicolon": {
+     "value": 15.7,
+     "interval": [
+      14.433247374520382,
+      17.053316169534025
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "agentive verb: finds, knows, wants, sees, asks, decides, owns": {
+     "value": 2.2,
+     "interval": [
+      1.72549744453946,
+      2.7872722192214097
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "container verb, tagged as a verb: holds, carries, lives, keeps, names, states": {
+     "value": 7.9,
+     "interval": [
+      6.982274280731036,
+      8.926923297453852
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "intensifier: genuine, real, actually, really, truly": {
+     "value": 6.3,
+     "interval": [
+      5.49277646181317,
+      7.247000335437229
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "article before a backticked identifier": {
+     "value": 2.3,
+     "interval": [
+      1.8149915305174327,
+      2.900081587345639
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "`because`": {
+     "value": 7.8,
+     "interval": [
+      6.886818997181318,
+      8.820075126901369
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "passive (`is`/`are`/`was`/`be` + `-ed`)": {
+     "value": 17.3,
+     "interval": [
+      15.96646754115157,
+      18.68951678383733
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "changelog: now, no longer, used to, the old": {
+     "value": 2.7,
+     "interval": [
+      2.175505192352816,
+      3.3487817419190615
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "hedge: usually, likely, probably, might, seems": {
+     "value": 0.3,
+     "interval": [
+      0.15993833003400096,
+      0.5765001904857733
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "first person: we, our, us, I": {
+     "value": 1.0,
+     "interval": [
+      0.7103751505333954,
+      1.4421875487017894
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "TODO, NOTE, FIXME, XXX, HACK": {
+     "value": 0.3,
+     "interval": [
+      0.15993833003400096,
+      0.5765001904857733
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "possessive `own`": {
+     "value": 7.2,
+     "interval": [
+      6.315117530129187,
+      8.177955869340293
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    }
+   }
+  },
+  "none": {
+   "blocks": 247,
+   "tasks": 19,
+   "cells": {
+    "median words": {
+     "value": 7,
+     "interval": [
+      6,
+      8
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "p90 words": {
+     "value": 16,
+     "interval": [
+      14,
+      19
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "more than one sentence (%)": {
+     "value": 1.6194331983805668,
+     "interval": [
+      0.0,
+      4.464285714285714
+     ],
+     "wilson": [
+      0.6315114434499659,
+      4.089236630234781
+     ],
+     "tuning": {
+      "value": 3.1496062992125986,
+      "interval": [
+       0.0,
+       8.275862068965518
+      ],
+      "wilson": [
+       1.2314800861092428,
+       7.818852529817192
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`, not` contrast": {
+     "value": 0.8097165991902834,
+     "interval": [
+      0.0,
+      2.903785818446747
+     ],
+     "wilson": [
+      0.22233042383523488,
+      2.903785818446747
+     ],
+     "tuning": {
+      "value": 0.7874015748031497,
+      "interval": [
+       0.0,
+       4.325507477639201
+      ],
+      "wilson": [
+       0.13912762312385912,
+       4.325507477639201
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.8333333333333334,
+      "interval": [
+       0.0,
+       4.5697415374322405
+      ],
+      "wilson": [
+       0.1472517830674952,
+       4.5697415374322405
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "dash (` -- ` or `\u2014`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "absolutes: every, never, whole, exactly": {
+     "value": 9.31174089068826,
+     "interval": [
+      6.224066390041494,
+      13.58469098232952
+     ],
+     "wilson": [
+      6.285059489681502,
+      13.58469098232952
+     ],
+     "tuning": {
+      "value": 10.236220472440944,
+      "interval": [
+       5.172413793103448,
+       17.094017094017094
+      ],
+      "wilson": [
+       6.080098151681606,
+       16.727327009734946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 8.333333333333334,
+      "interval": [
+       4.589315481673031,
+       14.662373772987763
+      ],
+      "wilson": [
+       4.589315481673031,
+       14.662373772987763
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`the one` / `one place`": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "deliberately, on purpose, by design": {
+     "value": 0.4048582995951417,
+     "interval": [
+      0.0,
+      2.257298949699624
+     ],
+     "wilson": [
+      0.07150137688097524,
+      2.257298949699624
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.8333333333333334,
+      "interval": [
+       0.0,
+       4.5697415374322405
+      ],
+      "wilson": [
+       0.1472517830674952,
+       4.5697415374322405
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`rather than` / `instead of`": {
+     "value": 0.8097165991902834,
+     "interval": [
+      0.0,
+      2.903785818446747
+     ],
+     "wilson": [
+      0.22233042383523488,
+      2.903785818446747
+     ],
+     "tuning": {
+      "value": 0.7874015748031497,
+      "interval": [
+       0.0,
+       4.325507477639201
+      ],
+      "wilson": [
+       0.13912762312385912,
+       4.325507477639201
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.8333333333333334,
+      "interval": [
+       0.0,
+       4.5697415374322405
+      ],
+      "wilson": [
+       0.1472517830674952,
+       4.5697415374322405
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`, so` joining clauses": {
+     "value": 4.048582995951417,
+     "interval": [
+      1.8796992481203008,
+      7.290936375534304
+     ],
+     "wilson": [
+      2.2137071923587412,
+      7.290936375534304
+     ],
+     "tuning": {
+      "value": 5.511811023622047,
+      "interval": [
+       2.0408163265306123,
+       10.940786984987524
+      ],
+      "wilson": [
+       2.6952431461022797,
+       10.940786984987524
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 2.5,
+      "interval": [
+       0.0,
+       7.0931237404347565
+      ],
+      "wilson": [
+       0.853802009878548,
+       7.0931237404347565
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "semicolon": {
+     "value": 12.145748987854251,
+     "interval": [
+      6.95970695970696,
+      18.007662835249043
+     ],
+     "wilson": [
+      8.641624854270615,
+      16.809337027650088
+     ],
+     "tuning": {
+      "value": 14.960629921259843,
+      "interval": [
+       6.722689075630252,
+       24.0
+      ],
+      "wilson": [
+       9.791643486909837,
+       22.187176704833465
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 9.166666666666666,
+      "interval": [
+       3.9215686274509802,
+       15.670990790625098
+      ],
+      "wilson": [
+       5.19566467894248,
+       15.670990790625098
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`because`": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "first person: we, our, us, I": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "TODO, NOTE, FIXME, XXX, HACK": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "possessive `own`": {
+     "value": 0.8097165991902834,
+     "interval": [
+      0.0,
+      2.903785818446747
+     ],
+     "wilson": [
+      0.22233042383523488,
+      2.903785818446747
+     ],
+     "tuning": {
+      "value": 0.7874015748031497,
+      "interval": [
+       0.0,
+       4.325507477639201
+      ],
+      "wilson": [
+       0.13912762312385912,
+       4.325507477639201
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.8333333333333334,
+      "interval": [
+       0.0,
+       4.5697415374322405
+      ],
+      "wilson": [
+       0.1472517830674952,
+       4.5697415374322405
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "free modifier": {
+     "value": 3.2388663967611335,
+     "interval": [
+      1.345291479820628,
+      6.259886019138311
+     ],
+     "wilson": [
+      1.6501257173519697,
+      6.259886019138311
+     ],
+     "tuning": {
+      "value": 3.1496062992125986,
+      "interval": [
+       0.8547008547008547,
+       7.818852529817192
+      ],
+      "wilson": [
+       1.2314800861092428,
+       7.818852529817192
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 3.3333333333333335,
+      "interval": [
+       0.5988023952095808,
+       8.25815794852803
+      ],
+      "wilson": [
+       1.3037340166920577,
+       8.25815794852803
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`it` or `its` after two singular nouns (`NAR022`)": {
+     "value": 2.834008097165992,
+     "interval": [
+      1.098901098901099,
+      5.73327494084984
+     ],
+     "wilson": [
+      1.3794208799390564,
+      5.73327494084984
+     ],
+     "tuning": {
+      "value": 4.724409448818897,
+      "interval": [
+       2.0408163265306123,
+       9.924515042575026
+      ],
+      "wilson": [
+       2.182949250126989,
+       9.924515042575026
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.8333333333333334,
+      "interval": [
+       0.0,
+       4.5697415374322405
+      ],
+      "wilson": [
+       0.1472517830674952,
+       4.5697415374322405
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "clause joined by `as` or `, where` (`NAR021`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`no`, `nothing` or `none` on a subject or an object (`NAR025`)": {
+     "value": 4.4534412955465585,
+     "interval": [
+      2.504624821305732,
+      7.797334662288696
+     ],
+     "wilson": [
+      2.504624821305732,
+      7.797334662288696
+     ],
+     "tuning": {
+      "value": 6.299212598425197,
+      "interval": [
+       3.2261301754602045,
+       11.938465794017395
+      ],
+      "wilson": [
+       3.2261301754602045,
+       11.938465794017395
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 2.5,
+      "interval": [
+       0.6802721088435374,
+       7.0931237404347565
+      ],
+      "wilson": [
+       0.853802009878548,
+       7.0931237404347565
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "condition as a phrase before a comma (`NAR026`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      1.531484410879216
+     ],
+     "wilson": [
+      0.0,
+      1.531484410879216
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       2.936069262375269
+      ],
+      "wilson": [
+       0.0,
+       2.936069262375269
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       3.1020271055929514
+      ],
+      "wilson": [
+       0.0,
+       3.1020271055929514
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "negated verb: `not`, `n't` or `never` on a verb": {
+     "value": 7.287449392712551,
+     "interval": [
+      4.3478260869565215,
+      11.224143128950672
+     ],
+     "wilson": [
+      4.659027764553433,
+      11.224143128950672
+     ],
+     "tuning": {
+      "value": 9.448818897637794,
+      "interval": [
+       5.4878655454366925,
+       15.79099377759207
+      ],
+      "wilson": [
+       5.4878655454366925,
+       15.79099377759207
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 5.0,
+      "interval": [
+       0.0,
+       10.480419464586234
+      ],
+      "wilson": [
+       2.3114049304474236,
+       10.480419464586234
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "sentence without a verb (`NAR029`)": {
+     "value": 26.31578947368421,
+     "interval": [
+      19.758064516129032,
+      32.66129032258065
+     ],
+     "wilson": [
+      21.217013387663126,
+      32.14000554380598
+     ],
+     "tuning": {
+      "value": 24.409448818897637,
+      "interval": [
+       13.25301204819277,
+       35.294117647058826
+      ],
+      "wilson": [
+       17.76224811670808,
+       32.55936213568871
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 28.333333333333332,
+      "interval": [
+       21.04050919824472,
+       36.9703692141789
+      ],
+      "wilson": [
+       21.04050919824472,
+       36.9703692141789
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "agent verb on a subject that cannot act, e.g. `the parser knows`, `the dict holds` (`NAR017`)": {
+     "value": 5.668016194331984,
+     "interval": [
+      3.3834586466165413,
+      9.28794384655321
+     ],
+     "wilson": [
+      3.405963384145369,
+      9.28794384655321
+     ],
+     "tuning": {
+      "value": 6.299212598425197,
+      "interval": [
+       2.6315789473684212,
+       11.938465794017395
+      ],
+      "wilson": [
+       3.2261301754602045,
+       11.938465794017395
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 5.0,
+      "interval": [
+       2.2222222222222223,
+       10.480419464586234
+      ],
+      "wilson": [
+       2.3114049304474236,
+       10.480419464586234
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "passive voice, e.g. `is parsed`, `was built`": {
+     "value": 9.7165991902834,
+     "interval": [
+      5.555555555555555,
+      14.0504563969475
+     ],
+     "wilson": [
+      6.616609990764904,
+      14.0504563969475
+     ],
+     "tuning": {
+      "value": 11.811023622047244,
+      "interval": [
+       5.109489051094891,
+       18.574917067913034
+      ],
+      "wilson": [
+       7.289639770279097,
+       18.574917067913034
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 7.5,
+      "interval": [
+       2.8776978417266186,
+       13.641056839109137
+      ],
+      "wilson": [
+       3.9956662006448735,
+       13.641056839109137
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "clause joined by a colon": {
+     "value": 8.097165991902834,
+     "interval": [
+      5.0,
+      12.175237179641492
+     ],
+     "wilson": [
+      5.302565545265383,
+      12.175237179641492
+     ],
+     "tuning": {
+      "value": 10.236220472440944,
+      "interval": [
+       5.825242718446602,
+       16.727327009734946
+      ],
+      "wilson": [
+       6.080098151681606,
+       16.727327009734946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 5.833333333333333,
+      "interval": [
+       2.0202020202020203,
+       11.55272594680315
+      ],
+      "wilson": [
+       2.854064663137293,
+       11.55272594680315
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    }
+   }
+  },
+  "nar": {
+   "blocks": 107,
+   "tasks": 20,
+   "cells": {
+    "median words": {
+     "value": 13,
+     "interval": [
+      12,
+      14
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "p90 words": {
+     "value": 21,
+     "interval": [
+      18,
+      24
+     ],
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "more than one sentence (%)": {
+     "value": 13.08411214953271,
+     "interval": [
+      7.956439701777629,
+      20.770680801715635
+     ],
+     "wilson": [
+      7.956439701777629,
+      20.770680801715635
+     ],
+     "tuning": {
+      "value": 14.035087719298245,
+      "interval": [
+       7.2871892271282865,
+       25.3247078958928
+      ],
+      "wilson": [
+       7.2871892271282865,
+       25.3247078958928
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 12.0,
+      "interval": [
+       4.25531914893617,
+       23.805078886623583
+      ],
+      "wilson": [
+       5.617523710624646,
+       23.805078886623583
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`, not` contrast": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "dash (` -- ` or `\u2014`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "absolutes: every, never, whole, exactly": {
+     "value": 0.9345794392523364,
+     "interval": [
+      0.0,
+      5.105060538898146
+     ],
+     "wilson": [
+      0.16516291511190045,
+      5.105060538898146
+     ],
+     "tuning": {
+      "value": 1.7543859649122806,
+      "interval": [
+       0.0,
+       9.29096693826272
+      ],
+      "wilson": [
+       0.3103584706680096,
+       9.29096693826272
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`the one` / `one place`": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "deliberately, on purpose, by design": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`rather than` / `instead of`": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`, so` joining clauses": {
+     "value": 8.411214953271028,
+     "interval": [
+      3.389830508474576,
+      15.217093361602183
+     ],
+     "wilson": [
+      4.488143661320619,
+      15.217093361602183
+     ],
+     "tuning": {
+      "value": 7.017543859649122,
+      "interval": [
+       1.8867924528301887,
+       16.70040170121784
+      ],
+      "wilson": [
+       2.7625972994659023,
+       16.70040170121784
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 10.0,
+      "interval": [
+       0.0,
+       21.428571428571427
+      ],
+      "wilson": [
+       4.347512399157111,
+       21.36049033478839
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "semicolon": {
+     "value": 1.8691588785046729,
+     "interval": [
+      0.0,
+      6.560514440489296
+     ],
+     "wilson": [
+      0.5140857096348456,
+      6.560514440489296
+     ],
+     "tuning": {
+      "value": 3.508771929824561,
+      "interval": [
+       0.0,
+       11.92100380418949
+      ],
+      "wilson": [
+       0.9675461353255768,
+       11.92100380418949
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`because`": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "first person: we, our, us, I": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "TODO, NOTE, FIXME, XXX, HACK": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "possessive `own`": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "free modifier": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`it` or `its` after two singular nouns (`NAR022`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "clause joined by `as` or `, where` (`NAR021`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "`no`, `nothing` or `none` on a subject or an object (`NAR025`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "condition as a phrase before a comma (`NAR026`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "negated verb: `not`, `n't` or `never` on a verb": {
+     "value": 9.345794392523365,
+     "interval": [
+      3.9215686274509802,
+      16.35384271784534
+     ],
+     "wilson": [
+      5.155771001191554,
+      16.35384271784534
+     ],
+     "tuning": {
+      "value": 10.526315789473685,
+      "interval": [
+       3.3333333333333335,
+       21.123049107939725
+      ],
+      "wilson": [
+       4.914398953912691,
+       21.123049107939725
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 8.0,
+      "interval": [
+       0.0,
+       19.565217391304348
+      ],
+      "wilson": [
+       3.1549003255790686,
+       18.838502545063704
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "sentence without a verb (`NAR029`)": {
+     "value": 1.8691588785046729,
+     "interval": [
+      0.0,
+      6.593406593406593
+     ],
+     "wilson": [
+      0.5140857096348456,
+      6.560514440489296
+     ],
+     "tuning": {
+      "value": 3.508771929824561,
+      "interval": [
+       0.0,
+       13.333333333333334
+      ],
+      "wilson": [
+       0.9675461353255768,
+       11.92100380418949
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "agent verb on a subject that cannot act, e.g. `the parser knows`, `the dict holds` (`NAR017`)": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "passive voice, e.g. `is parsed`, `was built`": {
+     "value": 7.4766355140186915,
+     "interval": [
+      3.225806451612903,
+      14.06389597072536
+     ],
+     "wilson": [
+      3.836964356083345,
+      14.06389597072536
+     ],
+     "tuning": {
+      "value": 10.526315789473685,
+      "interval": [
+       4.25531914893617,
+       21.123049107939725
+      ],
+      "wilson": [
+       4.914398953912691,
+       21.123049107939725
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 4.0,
+      "interval": [
+       0.0,
+       13.460337877954668
+      ],
+      "wilson": [
+       1.1038652660826578,
+       13.460337877954668
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    },
+    "clause joined by a colon": {
+     "value": 0.0,
+     "interval": [
+      0.0,
+      3.4658467578959518
+     ],
+     "wilson": [
+      0.0,
+      3.4658467578959518
+     ],
+     "tuning": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       6.3141008783463946
+      ],
+      "wilson": [
+       0.0,
+       6.3141008783463946
+      ],
+      "tuning": null,
+      "held_out": null
+     },
+     "held_out": {
+      "value": 0.0,
+      "interval": [
+       0.0,
+       7.135003417431873
+      ],
+      "wilson": [
+       0.0,
+       7.135003417431873
+      ],
+      "tuning": null,
+      "held_out": null
+     }
+    }
+   }
+  },
+  "human": {
+   "blocks": 21977,
+   "tasks": 0,
+   "cells": {
+    "median words": {
+     "value": 9,
+     "interval": null,
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "p90 words": {
+     "value": 29,
+     "interval": null,
+     "wilson": null,
+     "tuning": null,
+     "held_out": null
+    },
+    "more than one sentence (%)": {
+     "value": 14.801838285480274,
+     "interval": [
+      14.33848065304143,
+      15.277499109990034
+     ],
+     "wilson": [
+      14.33848065304143,
+      15.277499109990034
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`, not` contrast": {
+     "value": 0.44592073531419213,
+     "interval": [
+      0.3660735410373741,
+      0.5430890999417592
+     ],
+     "wilson": [
+      0.3660735410373741,
+      0.5430890999417592
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "dash (` -- ` or `\u2014`)": {
+     "value": 0.969195067570642,
+     "interval": [
+      0.8479646612368665,
+      1.1075637385492454
+     ],
+     "wilson": [
+      0.8479646612368665,
+      1.1075637385492454
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "absolutes: every, never, whole, exactly": {
+     "value": 1.5288710925058016,
+     "interval": [
+      1.3749127801517562,
+      1.6997720399235587
+     ],
+     "wilson": [
+      1.3749127801517562,
+      1.6997720399235587
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`the one` / `one place`": {
+     "value": 0.12285571279064476,
+     "interval": [
+      0.08445054721885302,
+      0.1786949731055371
+     ],
+     "wilson": [
+      0.08445054721885302,
+      0.1786949731055371
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "deliberately, on purpose, by design": {
+     "value": 0.06825317377258043,
+     "interval": [
+      0.04136793300654128,
+      0.11259159509451194
+     ],
+     "wilson": [
+      0.04136793300654128,
+      0.11259159509451194
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`rather than` / `instead of`": {
+     "value": 1.0510988760977384,
+     "interval": [
+      0.9245604230868832,
+      1.1947469650342342
+     ],
+     "wilson": [
+      0.9245604230868832,
+      1.1947469650342342
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`, so` joining clauses": {
+     "value": 2.880283933202894,
+     "interval": [
+      2.6672573469455942,
+      3.1097807806573083
+     ],
+     "wilson": [
+      2.6672573469455942,
+      3.1097807806573083
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "semicolon": {
+     "value": 2.26600536924967,
+     "interval": [
+      2.0774335331475533,
+      2.47126218194281
+     ],
+     "wilson": [
+      2.0774335331475533,
+      2.47126218194281
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`because`": {
+     "value": 2.26600536924967,
+     "interval": [
+      2.0774335331475533,
+      2.47126218194281
+     ],
+     "wilson": [
+      2.0774335331475533,
+      2.47126218194281
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "first person: we, our, us, I": {
+     "value": 16.412613186513173,
+     "interval": [
+      15.928789744455674,
+      16.90817678916422
+     ],
+     "wilson": [
+      15.928789744455674,
+      16.90817678916422
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "TODO, NOTE, FIXME, XXX, HACK": {
+     "value": 3.581016517268053,
+     "interval": [
+      3.343344361797439,
+      3.8349139993382875
+     ],
+     "wilson": [
+      3.343344361797439,
+      3.8349139993382875
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "possessive `own`": {
+     "value": 0.21385994448741866,
+     "interval": [
+      0.1608735282336343,
+      0.28424864579631737
+     ],
+     "wilson": [
+      0.1608735282336343,
+      0.28424864579631737
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "free modifier": {
+     "value": 1.5743732083541884,
+     "interval": [
+      1.4180524301597024,
+      1.7476207167683937
+     ],
+     "wilson": [
+      1.4180524301597024,
+      1.7476207167683937
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`it` or `its` after two singular nouns (`NAR022`)": {
+     "value": 5.128088456113209,
+     "interval": [
+      4.844230017593236,
+      5.427631456537036
+     ],
+     "wilson": [
+      4.844230017593236,
+      5.427631456537036
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "clause joined by `as` or `, where` (`NAR021`)": {
+     "value": 0.40041861946580515,
+     "interval": [
+      0.32515115120097987,
+      0.49302316292537285
+     ],
+     "wilson": [
+      0.32515115120097987,
+      0.49302316292537285
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "`no`, `nothing` or `none` on a subject or an object (`NAR025`)": {
+     "value": 2.575419757018701,
+     "interval": [
+      2.3741367213816407,
+      2.793279616307632
+     ],
+     "wilson": [
+      2.3741367213816407,
+      2.793279616307632
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "condition as a phrase before a comma (`NAR026`)": {
+     "value": 0.3549165036174182,
+     "interval": [
+      0.2844971305397345,
+      0.44268885673383734
+     ],
+     "wilson": [
+      0.2844971305397345,
+      0.44268885673383734
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "negated verb: `not`, `n't` or `never` on a verb": {
+     "value": 15.65272785184511,
+     "interval": [
+      15.178335868906375,
+      16.139125606272085
+     ],
+     "wilson": [
+      15.178335868906375,
+      16.139125606272085
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "sentence without a verb (`NAR029`)": {
+     "value": 11.452882559038995,
+     "interval": [
+      11.038569010110582,
+      11.880669896556213
+     ],
+     "wilson": [
+      11.038569010110582,
+      11.880669896556213
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "agent verb on a subject that cannot act, e.g. `the parser knows`, `the dict holds` (`NAR017`)": {
+     "value": 5.551258133503208,
+     "interval": [
+      5.256216137361017,
+      5.861836776500114
+     ],
+     "wilson": [
+      5.256216137361017,
+      5.861836776500114
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "passive voice, e.g. `is parsed`, `was built`": {
+     "value": 17.96423533694317,
+     "interval": [
+      17.462298857853035,
+      18.477369621446684
+     ],
+     "wilson": [
+      17.462298857853035,
+      18.477369621446684
+     ],
+     "tuning": null,
+     "held_out": null
+    },
+    "clause joined by a colon": {
+     "value": 6.666059971788688,
+     "interval": [
+      6.343793831176332,
+      7.003473090577926
+     ],
+     "wilson": [
+      6.343793831176332,
+      7.003473090577926
+     ],
+     "tuning": null,
+     "held_out": null
+    }
+   }
+  }
+ },
+ "code_lines": {
+  "tasks": 20,
+  "nar": {
+   "code_lines": 8656,
+   "blocks": 107
+  },
+  "none": {
+   "code_lines": 8486,
+   "blocks": 247
+  },
+  "line_ratio": 1.0200329955220362,
+  "line_ratio_interval": [
+   0.9513789824060865,
+   1.0920754716981131
+  ],
+  "density_ratio": 0.42469055654920035,
+  "density_ratio_interval": [
+   0.3183378741916577,
+   0.5726173020527859
+  ],
+  "tasks_shorter_with_nar": 10
+ }
+}

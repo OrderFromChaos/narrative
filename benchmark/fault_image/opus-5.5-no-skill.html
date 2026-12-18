@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Comment faults of Opus 5.5</title>
+<style>
+html, body { margin: 0; background: #18181b; }
+body { color: #e4e4e7; font: 15px/1.45 system-ui, sans-serif; padding: 22px 28px 18px; width: 1044px; }
+h1 { font-size: 21px; margin: 0 0 12px; }
+code, .list, .entry > span:first-child { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; }
+.list { font-size: 15px; line-height: 1.7; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
+  padding: 10px 14px; }
+.row { display: flex; white-space: pre; }
+.task { flex: 0 0 4.5ch; color: #a1a1aa; }
+mark { color: #111; border-radius: 3px; padding: 1px 2px; }
+.legend { display: grid; grid-template-columns: max-content max-content; justify-content: space-between; row-gap: 3px;
+  margin-top: 14px; }
+.entry, .head { display: grid; grid-template-columns: 76px 1fr 62px 44px; column-gap: 6px; align-items: baseline;
+  font-size: 14px; }
+.label { white-space: nowrap; }
+.head { font-size: 13px; color: #a1a1aa; }
+.rate { text-align: right; font-variant-numeric: tabular-nums; }
+p code, .label code { background: #2e2e34; border-radius: 3px; padding: 0 3px; font-size: 13px; }
+.f-verbless { box-shadow: 0 3px 0 #60a5fa; }
+.f-agent { background: #4ade80; }
+.f-semicolon { background: #f87171; }
+.f-negation { background: #22d3ee; }
+.f-absolute { background: #fb923c; }
+.f-free-modifier { background: #c4b5fd; }
+.f-colon { background: #facc15; }
+.f-pronoun { background: #f9a8d4; }
+</style>
+</head>
+<body>
+<h1>Comment faults of Opus 5.5</h1>
+<div class="list">
+<div class="row"><span class="task">P2</span><span>UTC<mark class="f-semicolon">;</mark> None while still active</span></div>
+<div class="row"><span class="task">P2</span><span>argparse exits with 2 on bad usage</span></div>
+<div class="row"><span class="task">P2</span><span>already on that plan<mark class="f-colon">:</mark> <mark class="f-negation">nothing</mark> switches</span></div>
+<div class="row"><span class="task">P5</span><span>A layer name becomes a file name<mark class="f-semicolon">;</mark> keep <mark class="f-pronoun">it</mark> to one plain path component.</span></div>
+<div class="row"><span class="task">P6</span><span><span class="f-verbless">variation nesting</span></span></div>
+<div class="row"><span class="task">P6</span><span>Pieces pinned to their king were dropped above, so they <mark class="f-absolute">never</mark> make a move ambiguous.</span></div>
+<div class="row"><span class="task">P7</span><span>ticks</span></div>
+<div class="row"><span class="task">P7</span><span>Percussion<mark class="f-colon">:</mark> hits are counted, and <mark class="f-negation">nothing</mark> else is tracked.</span></div>
+<div class="row"><span class="task">P7</span><span><span class="f-verbless">the earliest-started open note</span></span></div>
+<div class="row"><span class="task">P8</span><span>30 days</span></div>
+<div class="row"><span class="task">P8</span><span>Already expired<mark class="f-colon">:</mark> it behaves as absent and takes <mark class="f-negation">no</mark> memory.</span></div>
+<div class="row"><span class="task">P8</span><span>2048 bytes of line plus a <mark class="f-agent">&#x27;\r&#x27; still awaiting</mark> <mark class="f-pronoun">its</mark> &#x27;\n&#x27; is acceptable.</span></div>
+<div class="row"><span class="task">P9</span><span>the break is at a soft hyphen<mark class="f-free-modifier">, shown as &quot;-&quot;</mark></span></div>
+<div class="row"><span class="task">P10</span><span>index 0 is 7 flats, index 7 <mark class="f-negation">no</mark> accidentals, index 14 is 7 sharps</span></div>
+<div class="row"><span class="task">P11</span><span><span class="f-verbless">each distinct valid line</span><span class="f-verbless"><mark class="f-free-modifier">, parsed once</mark></span></span></div>
+<div class="row"><span class="task">P11</span><span><mark class="f-agent">Paths can hold</mark> any Unicode<mark class="f-semicolon">;</mark> <mark class="f-absolute">never</mark> crash on a narrow terminal encoding.</span></div>
+<div class="row"><span class="task">P12</span><span>absolute path of the <mark class="f-agent">directory holding</mark> the manifest</span></div>
+<div class="row"><span class="task">P12</span><span>Normalise so that os.path.dirname() of a walked directory equals <mark class="f-pronoun">its</mark> parent&#x27;s dirpath.</span></div>
+<div class="row"><span class="task">P13</span><span>COUNT is applied during generation<mark class="f-semicolon">;</mark> UNTIL here<mark class="f-free-modifier">, on instants</mark>.</span></div>
+<div class="row"><span class="task">P14</span><span>A <mark class="f-agent">path holding</mark> an ignored or conflicting replica entry is already excluded from S, so</span></div>
+<div class="row"><span class="task"></span><span>&quot;existing is None&quot; means <mark class="f-negation">nothing</mark> is there.</span></div>
+<div class="row"><span class="task">P14</span><span><span class="f-verbless">rename candidate</span></span></div>
+<div class="row"><span class="task">P14</span><span>FILE or DIR</span></div>
+<div class="row"><span class="task">P18</span><span>Read <mark class="f-absolute">every</mark> source first so a setup error stops the run before any work.</span></div>
+<div class="row"><span class="task">P18</span><span>Keep the earlier record as root<mark class="f-semicolon">;</mark> not required, but tidy.</span></div>
+<div class="row"><span class="task">P18</span><span><mark class="f-agent">dict keeps</mark> first-seen order of roots</span></div>
+</div>
+<div class="legend">
+<div class="head"><span></span><span>Fault per 100 comments</span><span class="rate">No skill</span><span class="rate">Skill</span></div>
+<div class="head"><span></span><span>Fault per 100 comments</span><span class="rate">No skill</span><span class="rate">Skill</span></div>
+<div class="entry"><span><span class="f-verbless">label</span></span><span class="label">sentence without a main verb</span><span class="rate">26.3</span><span class="rate">1.9</span></div>
+<div class="entry"><span><mark class="f-agent">x holds</mark></span><span class="label">verb that the subject can&#x27;t do</span><span class="rate">5.7</span><span class="rate">0.0</span></div>
+<div class="entry"><span><mark class="f-semicolon">;</mark></span><span class="label">semicolon</span><span class="rate">12.1</span><span class="rate">1.9</span></div>
+<div class="entry"><span><mark class="f-negation">no</mark></span><span class="label"><code>no</code>, <code>nothing</code>, or <code>none</code> on a noun</span><span class="rate">4.5</span><span class="rate">0.0</span></div>
+<div class="entry"><span><mark class="f-absolute">every</mark></span><span class="label"><code>every</code>, <code>never</code>, <code>whole</code>, or <code>exactly</code></span><span class="rate">9.3</span><span class="rate">0.9</span></div>
+<div class="entry"><span><mark class="f-free-modifier">, as x</mark></span><span class="label">phrase after a comma without a subject and a verb</span><span class="rate">3.2</span><span class="rate">0.0</span></div>
+<div class="entry"><span><mark class="f-colon">:</mark></span><span class="label">clause joined by a colon</span><span class="rate">8.1</span><span class="rate">0.0</span></div>
+<div class="entry"><span><mark class="f-pronoun">its</mark></span><span class="label"><code>it</code> or <code>its</code> after two nouns</span><span class="rate">2.8</span><span class="rate">0.0</span></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,3 @@
+Make a change to an existing Python program. The change request is TASK.md in this directory, and the package it changes is fixture/midi_report next to it. Edit that package in place.
+
+The Python of the shared venv at /home/order/.local/share/narrative/lintenv has the packages that the task allows; use it to run the program. Run the program against fixture/midi, with and without the new option. Finish with a short report: what you changed, how you verified it, and any decisions you made where the change request was silent.

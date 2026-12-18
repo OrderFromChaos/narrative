@@ -1,0 +1,2 @@
+{"arm": "validation/v5_billing_reconcile/base", "package": "reconcile", "modules": 12, "lines": 1317, "code_lines": 879, "ruff": 321, "format_clean": false, "pylint": 36, "mypy": 0, "checks": 49, "conformance_passed": 20, "report_keys": 8, "non_utf8_traceback": true}
+{"arm": "validation/v5_billing_reconcile/full", "package": "reconciler", "modules": 12, "lines": 963, "code_lines": 590, "ruff": 0, "format_clean": true, "pylint": 0, "mypy": 0, "checks": 33, "conformance_passed": 20, "report_keys": 3, "non_utf8_traceback": false}

@@ -211,4 +211,5 @@ def recentBlocks(first: int, last: int) -> list[str]:
     return blocks
 
 
-main()
+if __name__ == '__main__':
+    main()

@@ -8,10 +8,12 @@ Usage:
     $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name baseline --prompt-file PROMPT
     $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source worktree --name test --prompt-file PROMPT
     $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name plan-a --prompt-file PROMPT --plan
+    $ python3 experiment/cleanup/run_fixture.py FIXTURE_DIR --source none --name control --prompt-file PROMPT
 
 FIXTURE_DIR has `new_run.sh DEST`, which makes DEST a git repository with one commit of the base, and `measure.sh DEST`,
 which prints the measurements of a copy. `--source` is a git ref of this repository, or `worktree` for the files of the
-working tree. The skills of `worktree` are the skills that build_skills.py wrote. The output directory OUT/NAME has:
+working tree. The skills of `worktree` are the skills that build_skills.py wrote. A session of `none` doesn't have a
+plugin or the Skill tool. The output directory OUT/NAME has:
 
     repo/              the copy of the fixture after the session
     prompt.txt         the prompt of the session
@@ -51,9 +53,12 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 EVAL_RUN_PATH = REPO_ROOT / 'eval' / 'run.py'
 DEFAULT_OUT_DIR = Path.home() / '.cache' / 'narrative-eval' / 'cleanup'
 WORKTREE_SOURCE = 'worktree'
+NO_PLUGIN_SOURCE = 'none'
 PLUGIN_PARTS = ('skills', 'hooks', 'agents')
 DEFAULT_TIMEOUT_MINUTES = 180
 PLAN_MODE_EDIT_TOOLS = ('Edit', 'Write', 'NotebookEdit')
+# the confinement sentence of eval/run.py, less the folders of the skill and the lint venv
+CONFINEMENT_WITHOUT_PLUGIN = 'Read and write files only inside this directory, and put any scratch file here.'
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 EXIT_UNUSABLE = 2
@@ -62,7 +67,11 @@ EXIT_UNUSABLE = 2
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('fixture_dir', type=Path)
-    parser.add_argument('--source', required=True, help=f'a git ref of this repository, or {WORKTREE_SOURCE}')
+    parser.add_argument(
+        '--source',
+        required=True,
+        help=f'a git ref of this repository, {WORKTREE_SOURCE}, or {NO_PLUGIN_SOURCE}',
+    )
     parser.add_argument('--name', required=True, help='the name of the trial, and of its output directory')
     parser.add_argument('--prompt-file', type=Path, required=True)
     parser.add_argument('--out', type=Path, default=DEFAULT_OUT_DIR)
@@ -70,11 +79,29 @@ def main() -> int:
     parser.add_argument('--dry-run', action='store_true', help='build the plugin and the copy, and call no model')
     parser.add_argument('--plan', action='store_true', help='run the session in plan mode, and save the plan file')
     parser.add_argument(
+        '--allow-dir',
+        action='append',
+        default=[],
+        type=Path,
+        metavar='DIR',
+        help='a folder outside the copy that the session may read and write, such as a build cache',
+    )
+    parser.add_argument(
         '--env',
         action='append',
         default=[],
         metavar='NAME=VALUE',
         help='a variable for the environment of the session, such as CLAUDE_CODE_MAX_SUBAGENT_SPAWN_DEPTH=1',
+    )
+    parser.add_argument(
+        '--no-confinement',
+        action='store_true',
+        help='leave the sentences on the folders that the session may use out of the prompt, as in a sandbox',
+    )
+    parser.add_argument(
+        '--wrapper',
+        type=Path,
+        help='a program that runs the `claude -p` command given as its arguments, such as a sandbox',
     )
     arguments = parser.parse_args()
 
@@ -85,7 +112,9 @@ def main() -> int:
     try:
         eval_run = loadEvalRunner()
         bugfind = eval_run.loadBugfindRunner()
-        plugin_dir = buildPlugin(arguments.source, arguments.out / 'plugins')
+        plugin_dir = None
+        if arguments.source != NO_PLUGIN_SOURCE:
+            plugin_dir = buildPlugin(arguments.source, arguments.out / 'plugins')
         session = prepareSession(eval_run, bugfind, plugin_dir, arguments, trial_dir)
     except SetupError as exc:
         print(f'run_fixture.py: {exc}', file=sys.stderr)
@@ -109,7 +138,7 @@ def main() -> int:
     summary = {
         'name': arguments.name,
         'source': arguments.source,
-        'plugin_dir': str(plugin_dir),
+        'plugin_dir': str(plugin_dir) if plugin_dir is not None else None,
         'exit_code': outcome.exit_code,
         'timed_out': outcome.timed_out,
         'plan_path': str(plan_path) if plan_path is not None else None,
@@ -215,7 +244,7 @@ def hashTree(root: Path) -> str:
 def prepareSession(
     eval_run: ModuleType,
     bugfind: ModuleType,
-    plugin_dir: Path,
+    plugin_dir: Path | None,
     arguments: argparse.Namespace,
     trial_dir: Path,
 ) -> Session:
@@ -239,9 +268,8 @@ def prepareSession(
     if made.returncode != 0:
         raise SetupError(f'{new_run} failed: {made.stderr.strip()}')
 
-    skill_dir = plugin_dir / 'skills'
     prompt = arguments.prompt_file.read_text(encoding='utf-8').strip()
-    tools = [*eval_run.EDIT_TOOLS, 'Skill']
+    tools = [*eval_run.EDIT_TOOLS] if plugin_dir is None else [*eval_run.EDIT_TOOLS, 'Skill']
     allowed_tools = tools
     permission_mode = 'acceptEdits'
     if arguments.plan:
@@ -250,9 +278,16 @@ def prepareSession(
         # of the check assumed
         allowed_tools = [tool for tool in tools if tool not in PLAN_MODE_EDIT_TOOLS]
         permission_mode = 'plan'
-    else:
-        confinement = eval_run.EDIT_CONFINEMENT.format(skill_dir=skill_dir, lint_venv=eval_run.LINT_VENV)
+    elif not arguments.no_confinement:
+        confinement = CONFINEMENT_WITHOUT_PLUGIN
+        if plugin_dir is not None:
+            confinement = eval_run.EDIT_CONFINEMENT.format(
+                skill_dir=plugin_dir / 'skills',
+                lint_venv=eval_run.LINT_VENV,
+            )
         prompt = f'{prompt} {confinement}'
+    if arguments.allow_dir and not (arguments.plan or arguments.no_confinement):
+        prompt = f'{prompt} You may also read and write files in {", ".join(map(str, arguments.allow_dir))}.'
     (trial_dir / 'prompt.txt').write_text(prompt + '\n', encoding='utf-8')
     claude_binary: Path = bugfind.findNewestClaude() if not arguments.dry_run else Path('claude')
     command = [
@@ -267,9 +302,13 @@ def prepareSession(
         '--permission-prompts', 'none',
         '--output-format', 'stream-json',
         '--verbose',
-        '--plugin-dir', str(plugin_dir),
-        '--add-dir', str(skill_dir),
     ]  # fmt: skip
+    if plugin_dir is not None:
+        command += ['--plugin-dir', str(plugin_dir), '--add-dir', str(plugin_dir / 'skills')]
+    for allowed_dir in arguments.allow_dir:
+        command += ['--add-dir', str(allowed_dir)]
+    if arguments.wrapper is not None:
+        command = [str(arguments.wrapper), *command]
     environment: dict[str, str] = bugfind.buildClaudeEnvironment(config_dir)
     # uv, ruff and the other tools of the user are in ~/.local/bin. A normal session has the folder on PATH too
     environment['PATH'] = f'{Path.home() / ".local" / "bin"}:{environment["PATH"]}'

@@ -5,7 +5,7 @@ file per arm and counts one file's lines. This walks a directory instead.
 
 Usage:
     $ python3 validation/score_arms.py validation/v4_quota_reconcile
-    $ python3 validation/score_arms.py validation/v3_manifest_audit --venv .lintenv
+    $ python3 validation/score_arms.py validation/v3_manifest_audit --venv ~/.local/share/narrative/lintenv
 
 Exit codes:
     0  every arm scored
@@ -24,6 +24,7 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parent.parent
+SKILL_DIR = ROOT / 'skills' / 'python'
 ARMS = ('base', 'skill', 'full')
 TOOLS = ('ruff', 'pylint', 'mypy', 'vermin')
 EXIT_SUCCESS = 0
@@ -34,7 +35,7 @@ def main() -> int:
     """Score every arm and write scores.json into the task directory."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument('task_directory', type=Path, help='a validation task holding base/, skill/ and full/')
-    parser.add_argument('--venv', type=Path, default=ROOT / '.lintenv')
+    parser.add_argument('--venv', type=Path, default=Path.home() / '.local' / 'share' / 'narrative' / 'lintenv')
     parser.add_argument('--arms', default=','.join(ARMS), help='comma-separated arm directories to score')
     arguments = parser.parse_args()
 
@@ -94,10 +95,10 @@ def scoreArm(directory: Path, binaries: dict[str, Path]) -> dict[str, object]:
         shutil.rmtree(scratch)
 
     shutil.copytree(directory, scratch, ignore=shutil.ignore_patterns('__pycache__', '.mypy_cache'))
-    shutil.copy(ROOT / 'skill' / 'pyproject-snippet.toml', scratch / 'pyproject.toml')
+    shutil.copy(SKILL_DIR / 'pyproject-snippet.toml', scratch / 'pyproject.toml')
 
     ruff = str(binaries['ruff'])
-    checks = [sys.executable, str(ROOT / 'skill' / 'checks.py')]
+    checks = [str(binaries['ruff'].parent / 'python'), str(SKILL_DIR / 'checks.py')]
     counts = {
         'ruff': countLines(runIn(scratch, [ruff, 'check', '--no-cache', '--output-format=concise', '.'])),
         'pylint': countLines(runIn(scratch, pylintCommand(binaries['pylint'], scratch))),

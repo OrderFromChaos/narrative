@@ -246,33 +246,23 @@ skill. After a change to `core/`, `lang/` or `skills.toml`, run `python3 build_s
 
 Values indicate rate per 100 comment blocks, with 95% CIs.
 
-| | Claude, no skill | | /narrative Claude | Human code |
+| | Opus 5.5, no skill | | Opus 5.5, /narrative | Human code |
 |---|---|---|---|---|
-| comment blocks (n=) | 2,962 |  | 201 | 21,977 |
-| median words | 22 | → | 12 [10, 13] | 9 |
-| p90 words | 79 | → | 20 [18, 27] | 29 |
-| more than one sentence (%) | 41.6 | → | 36.8 [30.5, 43.7] | 14.8 |
-| `, not` contrast | 7.9 | → | 0.5 [0.1, 2.8] | 0.4 |
-| dash | 17.5 | → | 0.0 [0.0, 1.9] | 1.0 |
-| `every`, `never`, `whole`, `exactly` | 22.0 | → | 6.0 [3.4, 10.1] | 1.5 |
-| `the one` / `one place` | 2.3 | → | 0.0 [0.0, 1.9] | 0.1 |
-| `deliberately`, `on purpose`, `by design` | 1.9 | → | 0.0 [0.0, 1.9] | 0.1 |
-| `rather than` / `instead of` | 14.0 | → | 0.0 [0.0, 1.9] | 1.1 |
-| `, so` between clauses | 24.4 | → | 4.0 [2.0, 7.7] | 2.9 |
-| semicolon | 15.7 | → | 0.5 [0.1, 2.8] | 2.3 |
-| agent verb: `finds`, `knows`, `wants`, `decides`, `owns` | 2.2 | → | 0.0 [0.0, 1.9] | 0.3 |
-| container verb: `holds`, `carries`, `keeps`, `names` | 7.9 | → | 0.0 [0.0, 1.9] | 0.2 |
-| intensifier: `genuine`, `actually`, `really`, `truly` | 6.3 | → | 0.0 [0.0, 1.9] | 1.4 |
-| article before an identifier: `the foo()` | 2.3 | → | 0.0 [0.0, 1.9] | 0.5 |
-| `because` | 7.8 | → | 0.0 [0.0, 1.9] | 2.3 |
-| passive voice | 17.3 | → | 7.5 [4.6, 11.9] | 12.5 |
-| changelog: `now`, `no longer`, `used to` | 2.7 | → | 0.0 [0.0, 1.9] | 2.4 |
-| hedge: `usually`, `probably`, `might` | 0.3 | → | 0.0 [0.0, 1.9] | 2.0 |
-| first person: `we`, `our`, `I` | 1.0 | → | 0.0 [0.0, 1.9] | 16.4 |
-| `TODO`, `NOTE`, `FIXME` | 0.3 | → | 0.0 [0.0, 1.9] | 3.6 |
+| comment blocks (n=) | 360 |  | 160 | 21,977 |
+| median words | 8 [6, 10] | → | 13 [11, 14] | 9 |
+| comment blocks per 100 code lines, 20 specs | 2.91 [2.39, 3.47] | → | 1.24 [1.01, 1.50] | 7.02 |
+| sentence without a verb | 23.6 [17.6, 30.9] | → | 1.9 [0.0, 5.4] | 11.5 |
+| colon between clauses: `retries: three times` | 11.4 [6.8, 15.3] | → | 0.0 [0.0, 2.3] | 6.7 |
+| semicolon | 11.4 [7.6, 16.4] | → | 1.2 [0.0, 4.4] | 2.3 |
+| `every`, `never`, `whole`, `exactly` | 10.8 [7.6, 14.5] | → | 1.9 [0.0, 5.4] | 1.5 |
+| agent verb: `the parser knows` | 7.8 [5.1, 11.0] | → | 1.2 [0.0, 4.4] | 5.6 |
+| `it` after two nouns: `Store caches the key, and it expires` | 5.3 [1.9, 8.2] | → | 0.0 [0.0, 2.3] | 5.1 |
+| `no` or `none` on a subject or an object | 5.3 [2.7, 9.6] | → | 0.0 [0.0, 2.3] | 2.6 |
+| free modifier: `, with the row number in the error` | 3.9 [2.1, 6.4] | → | 0.0 [0.0, 2.3] | 1.6 |
+| **at least one of the eight faults above** | **59.7** [54.2, 66.4] | → | **5.0** [1.6, 9.6] | **31.5** |
+| `, so` between clauses | 5.3 [3.0, 8.1] | → | 9.4 [4.9, 14.9] | 2.9 |
 
 - `human code` is the CPython stdlib and the mypy, pylint and astroid sources.
-- `/narrative Claude` is based on output from 20 different sample specs.
 
 ## The nineteen custom lint rules
 

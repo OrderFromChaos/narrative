@@ -1,0 +1,11 @@
+Write a Python program to the spec in TASK.md in this directory. Read that file first. It is the complete specification. Build exactly what it asks for.
+
+Load the skills nar:python and nar:core, and follow the house style of nar:python, with its rules for modules and packages.
+
+Layout: `<package>/*.py`, `fixture/`, and a `pyproject.toml` copied from the pyproject-snippet.toml of nar:python, in this directory.
+
+Before you finish, RUN IT: `python3 -m <package> fixture`. Confirm the table, the JSON report, the SQLite file and the documented exit code. Run it twice; confirm no double-insert.
+
+Then get the verify.py of nar:python to pass. Fix your code, never the config.
+
+Report: package name, module list with one line each, exit code observed, final gate result, and any place where two rules in the style documents pulled against each other and you had to choose.

@@ -1,0 +1,9 @@
+Write a Python program to the spec in TASK.md in this directory. Read that file first. It is the complete specification. Build exactly what it asks for.
+
+Layout: `<package>/*.py` plus `fixture/`, in this directory.
+
+Write the program the way you would normally write good Python. There is no style guide for you to follow and you should not go looking for one.
+
+Before you finish, RUN IT: `python3 -m <package> fixture`. Confirm the table, the JSON report, the SQLite file, and the exit code the spec requires. Run it a second time and confirm the store does not double-insert. Fix anything that does not work.
+
+Report back: the package name, the module list with a one-line description of each, the exit code you observed, and anything in the spec you found ambiguous.

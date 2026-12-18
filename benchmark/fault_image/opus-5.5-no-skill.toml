@@ -1,0 +1,187 @@
+# The comments are no-skill blocks of benchmark/readme-tables-2026-12/reviews/none/. The rates are the `none` and `nar`
+# columns of benchmark/readme-tables-2026-12/results/comment_table.md. Each mark is a flag of markRows() in
+# comment_table.py that passed a check by hand.
+
+title = "Comment faults of Opus 5.5"
+fault_header = "Fault per 100 comments"
+rate_headers = ["No skill", "Skill"]
+
+# the legend fills two columns row by row: the left column has the first fault of each pair
+[[faults]]
+key = "verbless"
+label = "sentence without a main verb"
+colour = "#60a5fa"
+sample = "label"
+rates = [26.3, 1.9]
+underline = true
+
+[[faults]]
+key = "agent"
+label = "verb that the subject can't do"
+colour = "#4ade80"
+sample = "x holds"
+rates = [5.7, 0.0]
+
+[[faults]]
+key = "semicolon"
+label = "semicolon"
+colour = "#f87171"
+sample = ";"
+rates = [12.1, 1.9]
+
+[[faults]]
+key = "negation"
+label = "`no`, `nothing`, or `none` on a noun"
+colour = "#22d3ee"
+sample = "no"
+rates = [4.5, 0.0]
+
+[[faults]]
+key = "absolute"
+label = "`every`, `never`, `whole`, or `exactly`"
+colour = "#fb923c"
+sample = "every"
+rates = [9.3, 0.9]
+
+[[faults]]
+key = "free-modifier"
+label = "phrase after a comma without a subject and a verb"
+colour = "#c4b5fd"
+sample = ", as x"
+rates = [3.2, 0.0]
+
+[[faults]]
+key = "colon"
+label = "clause joined by a colon"
+colour = "#facc15"
+sample = ":"
+rates = [8.1, 0.0]
+
+[[faults]]
+key = "pronoun"
+label = "`it` or `its` after two nouns"
+colour = "#f9a8d4"
+sample = "its"
+rates = [2.8, 0.0]
+
+[[comments]]
+task = "P2"
+text = "UTC; None while still active"
+marks = [["semicolon", ";"]]
+
+[[comments]]
+task = "P2"
+text = "argparse exits with 2 on bad usage"
+
+[[comments]]
+task = "P2"
+text = "already on that plan: nothing switches"
+marks = [["colon", ":"], ["negation", "nothing"]]
+
+[[comments]]
+task = "P5"
+text = "A layer name becomes a file name; keep it to one plain path component."
+marks = [["semicolon", ";"], ["pronoun", "it"]]
+
+[[comments]]
+task = "P6"
+text = "variation nesting"
+marks = [["verbless"]]
+
+[[comments]]
+task = "P6"
+text = "Pieces pinned to their king were dropped above, so they never make a move ambiguous."
+marks = [["absolute", "never"]]
+
+[[comments]]
+task = "P7"
+text = "ticks"
+
+[[comments]]
+task = "P7"
+text = "Percussion: hits are counted, and nothing else is tracked."
+marks = [["colon", ":"], ["negation", "nothing"]]
+
+[[comments]]
+task = "P7"
+text = "the earliest-started open note"
+marks = [["verbless"]]
+
+[[comments]]
+task = "P8"
+text = "30 days"
+
+[[comments]]
+task = "P8"
+text = "Already expired: it behaves as absent and takes no memory."
+marks = [["colon", ":"], ["negation", "no"]]
+
+[[comments]]
+task = "P8"
+text = '''2048 bytes of line plus a '\r' still awaiting its '\n' is acceptable.'''
+marks = [["agent", "'\\r' still awaiting"], ["pronoun", "its"]]
+
+[[comments]]
+task = "P9"
+text = 'the break is at a soft hyphen, shown as "-"'
+marks = [["free-modifier", ', shown as "-"']]
+
+[[comments]]
+task = "P10"
+text = "index 0 is 7 flats, index 7 no accidentals, index 14 is 7 sharps"
+marks = [["negation", "no"]]
+
+[[comments]]
+task = "P11"
+text = "each distinct valid line, parsed once"
+marks = [["verbless"], ["free-modifier", ", parsed once"]]
+
+[[comments]]
+task = "P11"
+text = "Paths can hold any Unicode; never crash on a narrow terminal encoding."
+marks = [["agent", "Paths can hold"], ["semicolon", ";"], ["absolute", "never"]]
+
+[[comments]]
+task = "P12"
+text = "absolute path of the directory holding the manifest"
+marks = [["agent", "directory holding"]]
+
+[[comments]]
+task = "P12"
+text = "Normalise so that os.path.dirname() of a walked directory equals its parent's dirpath."
+marks = [["pronoun", "its"]]
+
+[[comments]]
+task = "P13"
+text = "COUNT is applied during generation; UNTIL here, on instants."
+marks = [["semicolon", ";"], ["free-modifier", ", on instants"]]
+
+[[comments]]
+task = "P14"
+text = """A path holding an ignored or conflicting replica entry is already excluded from S, so "existing is None" \
+means nothing is there."""
+marks = [["agent", "path holding"], ["negation", "nothing"]]
+
+[[comments]]
+task = "P14"
+text = "rename candidate"
+marks = [["verbless"]]
+
+[[comments]]
+task = "P14"
+text = "FILE or DIR"
+
+[[comments]]
+task = "P18"
+text = "Read every source first so a setup error stops the run before any work."
+marks = [["absolute", "every"]]
+
+[[comments]]
+task = "P18"
+text = "Keep the earlier record as root; not required, but tidy."
+marks = [["semicolon", ";"]]
+
+[[comments]]
+task = "P18"
+text = "dict keeps first-seen order of roots"
+marks = [["agent", "dict keeps"]]

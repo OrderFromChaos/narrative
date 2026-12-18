@@ -1,0 +1,3 @@
+Write a Python program. The specification is TASK.md in this directory, and the fixture directory is next to it. Put the package inside this directory.
+
+Load the skills nar:python and nar:core, and follow the house style of nar:python. Run the verify.py of nar:python with a pyproject.toml built from the pyproject-snippet.toml of nar:python, and get it passing. The Python of the shared venv at /home/order/.local/share/narrative/lintenv has the packages that the task allows; use it to run the program. Run the program against the fixture. Finish with a short report: the package layout, how you verified it, and any decisions you made where the specification was silent.
