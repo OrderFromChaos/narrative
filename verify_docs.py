@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 
-### The schema that benchmark/README.md documents. Kept here rather than parsed out of the table,
+### The schema that tests/benchmark/README.md documents. Kept here rather than parsed out of the table,
 ### because a checker that reads the rule from the checked document doesn't prove the document right. The two are
 ### compared by a human when either changes. That is cheap, and it already drifted three ways
 ### without one.
@@ -74,7 +74,7 @@ SKILL_SOURCE_DIRECTORIES = frozenset({'core', 'lang', 'mode', 'page', 'repo', 's
 
 
 def schemaProblems(decisions: list[dict[str, object]]) -> list[str]:
-    """Report every decision record that does not match the schema in benchmark/README.md.
+    """Report every decision record that does not match the schema in tests/benchmark/README.md.
 
     The evidence base gets the same treatment as a pyproject.toml: present and unchecked is how a document becomes
     wrong.
@@ -230,7 +230,7 @@ def manifestProblems() -> list[str]:
 def declarationPrefix(relative: Path) -> str:
     """Return the decision-id prefix a round directory is allowed to name before any answer exists.
 
-    `R7-` ids are declared in `benchmark/round7/` documents. That is where a question is born, so those ids are not in
+    `R7-` ids are declared in `tests/benchmark/round7/` documents. That is where a question is born, so those ids are not in
     `decisions.jsonl` yet. In every other document an id is a citation, and a citation must resolve. Returns an empty
     string for a document with citations only.
     """
@@ -254,7 +254,7 @@ def main() -> int:
     """Report any citation, code block, or count in the docs that doesn't match the source of truth."""
     problems: list[str] = []
 
-    decisions = [json.loads(line) for line in (ROOT / 'benchmark/decisions.jsonl').open()]
+    decisions = [json.loads(line) for line in (ROOT / 'tests/benchmark/decisions.jsonl').open()]
     problems.extend(schemaProblems(decisions))
     decision_ids = {record['id'] for record in decisions}
     replaced = supersessions(decisions)

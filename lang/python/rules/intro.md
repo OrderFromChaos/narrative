@@ -44,6 +44,6 @@ Open `architecture.md` when the program spans more than one module or imports a 
 package.
 
 The reason for each rule is in the rule's text. The id after a rule is provenance only. The ids
-resolve in `benchmark/decisions.jsonl` in the source repository,
+resolve in `tests/benchmark/decisions.jsonl` in the source repository,
 `github.com/OrderFromChaos/narrative`. That repository does not ship with the skill. **Each rule of
 this skill has an id, or a check of `verify.py` or of a linter.**
