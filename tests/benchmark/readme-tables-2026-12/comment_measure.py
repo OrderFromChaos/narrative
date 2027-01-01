@@ -5,8 +5,8 @@ made, or for P10 and P20 the package of fixture/ that the change request names. 
 blocks of the package to review.md beside the copy, in the format that claudish_table.py reads. For P10 and P20,
 review.md has only the blocks that the package of the task folder doesn't have. review.py wrote cycle14_review.md and
 cycle15_review.md by the same rule. The JSON line on stdout has the package and the code lines of the package.
-`classifyLines()` of tests/experiment/length/measure.py counts the code lines. For P10 and P20, `base_code_lines` has the code
-lines of the package of the task folder.
+`classifyLines()` of tests/experiment/length/measure.py counts the code lines. For P10 and P20, `base_code_lines` has
+the code lines of the package of the task folder.
 
 Usage:
     $ python3 tests/benchmark/readme-tables-2026-12/comment_measure.py P1 ~/.cache/narrative-eval/cleanup/readme-P1-nar/repo
@@ -79,7 +79,8 @@ def newPackage(copy: Path) -> Path:
 
 
 def codeLines(package: Path) -> int:
-    spec = importlib.util.spec_from_file_location('length_measure', REPO_ROOT / 'tests' / 'experiment' / 'length' / 'measure.py')
+    measure_path = REPO_ROOT / 'tests' / 'experiment' / 'length' / 'measure.py'
+    spec = importlib.util.spec_from_file_location('length_measure', measure_path)
     if spec is None or spec.loader is None:
         raise SystemExit('comment_measure.py: cannot import tests/experiment/length/measure.py')
     length = importlib.util.module_from_spec(spec)

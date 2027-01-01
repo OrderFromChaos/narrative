@@ -78,8 +78,8 @@ and write in the report that Narrative isn't in either place.
 
 A finding is correct when the quote is in the draft, the quoted text breaks the cited item, record, or rule, and the
 draft after the fix still has each wording, each limit, and each ruling that the user gave, such as a decision in
-`tests/benchmark/decisions.jsonl` of narrative-python. Fix each correct finding in the draft, and leave the draft unchanged
-for each other finding. Make the fixes of a pass in one batch of edits, and then take step 1 again on the files of the
+`tests/benchmark/decisions.jsonl` of narrative-python. Fix each correct finding in the draft, and leave the draft
+unchanged for each other finding. Make the fixes of a pass in one batch of edits, and then take step 1 again on the files of the
 draft. In narrative-python, run `python3 build_skills.py` after an edit of a rule module, because `build_skills.py`
 writes the files of `skills/` from the rule modules.
 

@@ -8,8 +8,8 @@ For a file under fixtures/<code>/ whose name starts with Flagged, the expected c
 whose name starts with Clean, any code is a failure. A warning counts as its code.
 
 Usage:
-    $ python3 tests/run_fixtures.py --gradle ~/.gradle/wrapper/dists/gradle-9.4.0-bin/<hash>/gradle-9.4.0/bin/gradle
-    $ python3 tests/run_fixtures.py --gradle /usr/bin/gradle --venv ~/.local/share/narrative/lintenv
+    $ python3 tests/java/run_fixtures.py --gradle ~/.gradle/wrapper/dists/gradle-9.4.0-bin/<hash>/gradle-9.4.0/bin/gradle
+    $ python3 tests/java/run_fixtures.py --gradle /usr/bin/gradle --venv ~/.local/share/narrative/lintenv
 
 Exit codes:
     0  every fixture file of every project gave its expected codes
@@ -29,7 +29,7 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-VERIFY_PATH = TESTS_DIR.parents[2] / 'skills' / 'gtnh' / 'verify.py'
+VERIFY_PATH = TESTS_DIR.parents[1] / 'skills' / 'gtnh' / 'verify.py'
 # the fixture project of each Java level, in the order of the runs
 PROJECT_DIRS = (TESTS_DIR, TESTS_DIR / 'java8', TESTS_DIR / 'jabel')
 SHARED_LIST = 'shared-fixtures.txt'

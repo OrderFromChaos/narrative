@@ -29,7 +29,7 @@ def properties = gradle.startParameter.projectProperties
 def skillDir = new File(properties['narrative.skillDir'] ?: { throw new GradleException('narrative.init.gradle: pass -Pnarrative.skillDir') }())
 def reportDir = new File(properties['narrative.reportDir'] ?: 'build/narrative')
 def rulesetFile = new File(properties['narrative.pmdRuleset'] ?: new File(skillDir, 'pmd-ruleset.xml').path)
-// the first PMD 7 release that parses Java 25 is 7.16.0. benchmark/spikes.md has the test of 7.28.0
+// the first PMD 7 release that parses Java 25 is 7.16.0. tests/benchmark/spikes.md has the test of 7.28.0
 def pmdVersion = properties['narrative.pmdVersion'] ?: '7.28.0'
 // the version GTNHGradle 2.0.26 pins, in UpdateableConstants.NEWEST_CHECKSTYLE
 def checkstyleVersion = properties['narrative.checkstyleVersion'] ?: '13.5.0'

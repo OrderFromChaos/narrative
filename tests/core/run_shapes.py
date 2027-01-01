@@ -9,7 +9,7 @@ The modules of each language have the same names, so the script runs the tests o
 process, with `--skill-folder`. Build skills/ with build_skills.py first.
 
 Run the script with the interpreter of the lint venv, which has hypothesis:
-    $ ~/.local/share/narrative/lintenv/bin/python core/tests/run_shapes.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_shapes.py
 
 Exit codes:
     0  hypothesis found no counterexample

@@ -63,8 +63,8 @@ A unit passes under a keep label, and fails under a cut or a rewrite. In one tie
 unit's latest label in that tier. When the unit passes under one label of the latest date and fails under another, the
 unit has a conflict and is left out of the matrix.
 
-Public units are under tests/eval/units/. The private store has the same layout. The `runs/` and `reports/` directories of the
-private store contain no units. Every unit of a file under `work/` in the private store is confidential, even where a
+Public units are under tests/eval/units/. The private store has the same layout. The `runs/` and `reports/` directories
+of the private store contain no units. Every unit of a file under `work/` in the private store is confidential, even where a
 record has `confidential: false`.
 """
 

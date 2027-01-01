@@ -5,7 +5,7 @@ The files of each case folder are in one language. `expected.candidates` in the 
 path cut to the file name. The modules of each language have the same names, so the script runs a separate process for
 each folder, with `--skill-folder` and `--cases`. Build skills/ with build_skills.py first.
 
-    $ ~/.local/share/narrative/lintenv/bin/python core/tests/run_refactor.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_refactor.py
 
 Exit codes:
     0  each folder gave its expected list
@@ -26,9 +26,9 @@ from pathlib import Path
 REPO_DIR = Path(__file__).resolve().parents[2]
 # the skill folder of each case folder
 CASES = {
-    REPO_DIR / 'lang' / 'python' / 'tests' / 'refactor': REPO_DIR / 'skills' / 'python',
-    REPO_DIR / 'lang' / 'java' / 'tests' / 'refactor': REPO_DIR / 'skills' / 'gtnh',
-    REPO_DIR / 'core' / 'tests' / 'refactor': REPO_DIR / 'skills' / 'core',
+    REPO_DIR / 'tests' / 'python' / 'refactor': REPO_DIR / 'skills' / 'python',
+    REPO_DIR / 'tests' / 'java' / 'refactor': REPO_DIR / 'skills' / 'gtnh',
+    REPO_DIR / 'tests' / 'core' / 'refactor': REPO_DIR / 'skills' / 'core',
 }
 EXPECTED_NAME = 'expected.candidates'
 EXIT_SUCCESS = 0

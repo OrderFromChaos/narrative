@@ -2,10 +2,10 @@ __pycache__/
 .mypy_cache/
 .ruff_cache/
 .lintenv/
-lang/java/tests/build/
-lang/java/tests/.gradle/
-lang/java/tests/java8/build/
-lang/java/tests/java8/.gradle/
-lang/java/tests/jabel/build/
-lang/java/tests/jabel/.gradle/
+tests/java/build/
+tests/java/.gradle/
+tests/java/java8/build/
+tests/java/java8/.gradle/
+tests/java/jabel/build/
+tests/java/jabel/.gradle/
 tests/benchmark/INBOX.md

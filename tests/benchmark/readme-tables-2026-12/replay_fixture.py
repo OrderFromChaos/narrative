@@ -161,7 +161,8 @@ def measureCopy(dest: Path) -> dict[str, object]:
 
 
 def loadLengthModule() -> ModuleType:
-    spec = importlib.util.spec_from_file_location('length_measure', REPO_ROOT / 'tests' / 'experiment' / 'length' / 'measure.py')
+    measure_path = REPO_ROOT / 'tests' / 'experiment' / 'length' / 'measure.py'
+    spec = importlib.util.spec_from_file_location('length_measure', measure_path)
     if spec is None or spec.loader is None:
         raise SystemExit('replay_fixture.py: cannot import tests/experiment/length/measure.py')
     module = importlib.util.module_from_spec(spec)

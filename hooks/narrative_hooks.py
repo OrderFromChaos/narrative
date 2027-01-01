@@ -112,7 +112,7 @@ NARRATIVE_SKILL = re.compile(
     r'|narrative-(?:python|java|gtnh|core|repo|page|proposal|brief|runbook|pr))$',
 )
 # the suffixes of the source files that the verify.py of each skill folder checks. The suffixes of `core` are the keys
-# of LANGUAGE_OF_SUFFIX in codeprose.py of nar:core, and hooks/tests/run_hooks.py fails when the two lists differ
+# of LANGUAGE_OF_SUFFIX in codeprose.py of nar:core, and tests/hooks/run_hooks.py fails when the two lists differ
 # fmt: off
 CHECKED_SUFFIXES_OF_FOLDER = {
     'python': ('.py',),

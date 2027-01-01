@@ -7,7 +7,7 @@ Read this when the change spans more than one package, or touches another mod. D
 change inside one class.
 
 The reason for each rule is in the text of the rule. The ids are provenance. They resolve in
-`benchmark/decisions.jsonl` in the source repository, `github.com/OrderFromChaos/narrative`. A rule
+`tests/benchmark/decisions.jsonl` in the source repository, `github.com/OrderFromChaos/narrative`. A rule
 that the tools can't check is marked as such.
 
 ## The measure

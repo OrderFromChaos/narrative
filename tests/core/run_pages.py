@@ -1,6 +1,6 @@
 """Check the page checks of core/tools/wording.py against expected files.
 
-Each fixture is a page in core/tests/pages/, and each expected file has the name of the page and another suffix:
+Each fixture is a page in tests/core/pages/, and each expected file has the name of the page and another suffix:
 - `<page>.findings`: the NAR028 and NAR030 findings of wording.checkPage(), one `line: code detail` per line.
 - `<page>.sections`: the section list of wording.listSections(), with the name of the page in place of the path.
 - `<page>.passages`: the passages of prose.readPassages(), one `line: text` per line.
@@ -9,8 +9,8 @@ Give each page one or more of the three files. --update writes the expected file
 whose output you have read and checked.
 
 Usage:
-    $ python3 core/tests/run_pages.py
-    $ python3 core/tests/run_pages.py --update
+    $ python3 tests/core/run_pages.py
+    $ python3 tests/core/run_pages.py --update
 
 Exit codes:
     0  every check passed
@@ -27,7 +27,7 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
 FIXTURES_DIR = TESTS_DIR / 'pages'
-sys.path.insert(0, str(TESTS_DIR.parent / 'tools'))
+sys.path.insert(0, str(TESTS_DIR.parents[1] / 'core' / 'tools'))
 
 import prose  # noqa: E402
 import wording  # noqa: E402

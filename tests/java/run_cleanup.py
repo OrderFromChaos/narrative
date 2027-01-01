@@ -9,7 +9,7 @@ restores the file. The steps:
 4. After an edit of a string, `changed` has the file, and `code_changed` is empty.
 
 Run the script with the interpreter of the lint venv, because verify.py runs the prose checks with spaCy from that venv:
-    $ ~/.local/share/narrative/lintenv/bin/python lang/java/tests/run_cleanup.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/java/run_cleanup.py
 
 Exit codes:
     0  every step gave its expected output
@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 
-VERIFY_PATH = Path(__file__).resolve().parents[3] / 'skills' / 'gtnh' / 'verify.py'
+VERIFY_PATH = Path(__file__).resolve().parents[2] / 'skills' / 'gtnh' / 'verify.py'
 JAVA_NAME = 'Plan.java'
 SOURCE = (
     'package plan;\n'

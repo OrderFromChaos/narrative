@@ -137,7 +137,7 @@ files = [
     "core/tools/requirements-lock.txt",
     "core/tools/requirements-names.txt",
 ]
-# the suffixes that codeprose.py of nar:core reads, for nar:code. core/tests/run_comments.py fails when the two lists
+# the suffixes that codeprose.py of nar:core reads, for nar:code. tests/core/run_comments.py fails when the two lists
 # differ
 suffixes = [
     ".c", ".C", ".c++", ".cc", ".cpp", ".cppm", ".cu", ".cuh", ".cxx", ".h", ".h++", ".hh", ".hpp", ".hxx", ".inl",
