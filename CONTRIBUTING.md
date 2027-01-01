@@ -49,7 +49,7 @@ Then take these steps:
 
    Alternatively, to install your version as `/narrative-python`, run `./install.sh python` after each change.
 
-3. Run `python3 verify_docs.py` and `python3 hooks/tests/run_hooks.py`.
+3. Run `python3 verify_docs.py` and `python3 tests/hooks/run_hooks.py`.
 4. Open a PR with the same passages before and after the change.
 
 ## Agent edits
