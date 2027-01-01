@@ -135,7 +135,7 @@ def readMessages(transcript_path: Path) -> list[Message]:
                 )
                 edited_paths = []
             # a skill that loads after a message didn't change the agent text before the message
-            for skill in listLoadedSkills(blocks, line_number):
+            for skill in listLoadedSkills(blocks, line_number, loaded_at=str(record.get('timestamp') or '')):
                 skills.setdefault(skill.name, skill)
     if not messages:
         raise TranscriptError(f'{transcript_path} does not have a message of the user')
@@ -222,19 +222,40 @@ def listTypedAnswers(question_result: Mapping[str, object]) -> list[TypedText]:
     return typed
 
 
-def listLoadedSkills(blocks: Iterable[Mapping[str, object]], line_number: int) -> list[LoadedSkill]:
+def listLoadedSkills(
+    blocks: Iterable[Mapping[str, object]],
+    line_number: int,
+    *,
+    loaded_at: str,
+) -> list[LoadedSkill]:
     """List the Narrative skills whose text is in one record.
 
     Returns:
-        A skill from a folder without a version has the version None, such as a skill of `--plugin-dir`.
+        A skill from a folder without a version and without a matching `INSTALLED` file has the version None, such as a
+        skill of `--plugin-dir`.
     """
     skills = []
     for block in blocks:
         folder = SKILL_FOLDER.match(str(block.get('text') or ''))
         if folder and folder['plugin_skill'] not in SKILLS_WITHOUT_RULES:
             name = f'nar:{folder["plugin_skill"]}' if folder['plugin_skill'] else folder['name']
-            skills.append(LoadedSkill(name=name, version=folder['version'], line_number=line_number))
+            version = folder['version'] or readInstalledVersion(Path(folder['path']), loaded_at)
+            skills.append(LoadedSkill(name=name, version=version, line_number=line_number))
     return skills
+
+
+def readInstalledVersion(skill_dir: Path, loaded_at: str) -> str | None:
+    """Read the commit that install.sh wrote to the `INSTALLED` file of a skill.
+
+    Returns:
+        None when the file is absent, or when the install is newer than the load of the skill.
+    """
+    installed_path = skill_dir / 'INSTALLED'
+    installed = INSTALLED_LINE.match(installed_path.read_text(encoding='utf-8')) if installed_path.is_file() else None
+    # both times are ISO 8601 in UTC, so the order of the strings is the order of the times
+    if installed and installed['installed_at'] <= loaded_at[: len(installed['installed_at'])]:
+        return installed['version']
+    return None
 
 
 def renderMessage(number: int, message: Message) -> list[str]:
@@ -309,10 +330,14 @@ SKILLS_WITHOUT_RULES = frozenset({'cleanup', 'flag', 'rule-critic'})
 # `Base directory for this skill: /home/user/.claude/skills/pdf`
 # `Base directory for this skill: /home/user/code/narrative/.claude/skills/new-narrative-rule`
 SKILL_FOLDER = re.compile(
-    r'Base directory for this skill: (?=\S*(?:narrative|/nar/))\S*?'
+    r'Base directory for this skill: (?=\S*(?:narrative|/nar/))(?P<path>\S*?'
     r'(?:(?:/nar/(?P<version>[0-9a-f]{7,}))?(?<!/\.claude)/skills/(?P<plugin_skill>[a-z-]+)'
-    r'|/\.claude/skills/(?P<name>narrative[a-z-]*))\s',
+    r'|/\.claude/skills/(?P<name>narrative[a-z-]*)))\s',
 )
+# matches:
+# `d6670a7, installed 2027-01-01T21:55Z`
+# `d6670a7 with uncommitted changes, installed 2027-01-01T21:55Z`
+INSTALLED_LINE = re.compile(r'(?P<version>[0-9a-f]{7,}[\w ]*), installed (?P<installed_at>\d{4}-\d\d-\d\dT\d\d:\d\d)Z')
 
 
 @dataclass(frozen=True)

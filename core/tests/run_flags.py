@@ -2,6 +2,7 @@
 
 - `session_messages.py flags/session.jsonl` must print the text of `flags/session.expected`. The transcript has one
   record of each kind that Claude Code writes a typed message to, and records without a typed message.
+- session_messages.py must read the version of a skill that install.sh installed.
 - flag_link.py must accept the sample of the input in flag-command.md.
 - flag_link.py must print the privacy risks in place of a link, until the command has --approved.
 - hypothesis makes flags. flag_link.py puts the flags in a link, and import_flags.py reads the flags back from the issue
@@ -23,6 +24,7 @@ import difflib
 import json
 import subprocess
 import sys
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
@@ -40,6 +42,7 @@ sys.path[:0] = [str(TOOLS_DIR), str(TESTS_DIR.parents[1] / 'eval')]
 
 import flag_link  # noqa: E402
 import import_flags  # noqa: E402
+import session_messages  # noqa: E402
 
 
 EXIT_SUCCESS = 0
@@ -58,6 +61,9 @@ def main() -> int:
     diff = difflib.unified_diff(expected.splitlines(), printed.splitlines(), 'expected', 'actual', lineterm='')
     print('\n'.join(diff) or 'ok   session.jsonl')
 
+    testInstalledVersion()
+    print('ok   version of an installed skill')
+
     _, _, after_start = COMMAND_PATH.read_text(encoding='utf-8').partition('```json\n')
     flag_link.parseReport(json.loads(after_start.partition('```')[0]))
     print('ok   sample of flag-command.md')
@@ -74,6 +80,20 @@ def printMessages() -> str:
     command = [sys.executable, str(TOOLS_DIR / 'session_messages.py'), str(TRANSCRIPT_PATH)]
     printed = subprocess.run(command, capture_output=True, text=True, check=True).stdout
     return printed.replace(str(TRANSCRIPT_PATH), TRANSCRIPT_PATH.name)
+
+
+def testInstalledVersion() -> None:
+    with tempfile.TemporaryDirectory() as home:
+        skill_dir = Path(home) / '.claude' / 'skills' / 'narrative-python'
+        skill_dir.mkdir(parents=True)
+        block = {'type': 'text', 'text': f'Base directory for this skill: {skill_dir}\n\n# Rules'}
+        (skill_dir / 'INSTALLED').write_text('d6670a7 with uncommitted changes, installed 2027-01-01T21:55Z\n')
+        for loaded_at, version in (
+            ('2027-01-01T21:55:30.000Z', 'd6670a7 with uncommitted changes'),
+            ('2027-01-01T21:54:59.000Z', None),
+        ):
+            [skill] = session_messages.listLoadedSkills([block], 1, loaded_at=loaded_at)
+            assert (skill.name, skill.version) == ('narrative-python', version)
 
 
 def testPrivacyRisks() -> None:
