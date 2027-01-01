@@ -64,8 +64,8 @@ unit's latest label in that tier. When the unit passes under one label of the la
 unit has a conflict and is left out of the matrix.
 
 Public units are under tests/eval/units/. The private store has the same layout. The `runs/` and `reports/` directories
-of the private store contain no units. Every unit of a file under `work/` in the private store is confidential, even where a
-record has `confidential: false`.
+of the private store contain no units. Every unit of a file under `work/` in the private store is confidential, even
+where a record has `confidential: false`.
 """
 
 from __future__ import annotations

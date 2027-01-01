@@ -9,7 +9,8 @@ cycle15_review.md by the same rule. The JSON line on stdout has the package and 
 the code lines of the package of the task folder.
 
 Usage:
-    $ python3 tests/benchmark/readme-tables-2026-12/comment_measure.py P1 ~/.cache/narrative-eval/cleanup/readme-P1-nar/repo
+    $ python3 tests/benchmark/readme-tables-2026-12/comment_measure.py P1 \\
+        ~/.cache/narrative-eval/cleanup/readme-P1-nar/repo
 """
 
 from __future__ import annotations

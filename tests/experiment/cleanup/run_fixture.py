@@ -7,7 +7,8 @@ CLAUDE.md, memory and plugins don't reach the session. After the session, the fi
 Usage:
     $ python3 tests/experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name baseline --prompt-file PROMPT
     $ python3 tests/experiment/cleanup/run_fixture.py FIXTURE_DIR --source worktree --name test --prompt-file PROMPT
-    $ python3 tests/experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name plan-a --prompt-file PROMPT --plan
+    $ python3 tests/experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name plan-a --plan \\
+        --prompt-file PROMPT
     $ python3 tests/experiment/cleanup/run_fixture.py FIXTURE_DIR --source none --name control --prompt-file PROMPT
 
 FIXTURE_DIR has `new_run.sh DEST`, which makes DEST a git repository with one commit of the base, and `measure.sh DEST`,

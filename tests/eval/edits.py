@@ -35,7 +35,7 @@ from dataclasses import dataclass
 from pathlib import Path, PurePosixPath
 
 from matrix import Prediction
-from schema import TESTS_DIR, Kind, Language, Unit, UnitId, Verdict
+from schema import REPO_ROOT, TESTS_DIR, Kind, Language, Unit, UnitId, Verdict
 
 
 # the comment width of a unit with no context, in a notes file
@@ -104,7 +104,7 @@ def planWorkspace(session_dir: Path, units: list[Unit]) -> Workspace:
 
 
 def sourceOf(origin_file: str, units: list[Unit]) -> tuple[str, dict[UnitId, int]]:
-    """Give the text of the file of these units: the real file when tests/ has that file, else the excerpts.
+    """Give the text of the file of these units: the real file when the repository has that file, else the excerpts.
 
     A real file is used only when each unit's context is at the unit's line in that file, so a file changed since the
     rating is not used.
@@ -112,12 +112,14 @@ def sourceOf(origin_file: str, units: list[Unit]) -> tuple[str, dict[UnitId, int
     Returns:
         The text, and the line of each unit in the text.
     """
-    real_path = TESTS_DIR / origin_file
-    if real_path.is_file():
-        real = real_path.read_text(encoding='utf-8')
-        real_lines = real.splitlines()
-        if all(contextAt(real_lines, unit) for unit in units):
-            return real, {unit.id: unitLine(unit) for unit in units}
+    # the unit files have paths relative to the repository root and paths relative to tests/
+    for root in (REPO_ROOT, TESTS_DIR):
+        real_path = root / origin_file
+        if real_path.is_file():
+            real = real_path.read_text(encoding='utf-8')
+            real_lines = real.splitlines()
+            if all(contextAt(real_lines, unit) for unit in units):
+                return real, {unit.id: unitLine(unit) for unit in units}
 
     excerpts: list[Excerpt] = []
     for unit in sorted(units, key=contextStart):

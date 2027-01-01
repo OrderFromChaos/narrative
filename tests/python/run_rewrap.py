@@ -1,7 +1,7 @@
 """Run checks.py --rewrap on each case file and compare the result with the expected file.
 
-For tests/python/rewrap/<name>.py the expected result is tests/python/rewrap/<name>.expected.py. The re-wrap runs on a copy in a
-temporary directory, twice. After the second run, the file must be the same as after the first.
+For tests/python/rewrap/<name>.py the expected result is tests/python/rewrap/<name>.expected.py. The re-wrap runs on a
+copy in a temporary directory, twice. After the second run, the file must be the same as after the first.
 
 Usage:
     $ python3 tests/python/run_rewrap.py
