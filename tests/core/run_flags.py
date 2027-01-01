@@ -9,8 +9,8 @@
   body of the link.
 
 Run the script with the interpreter of the lint venv, which has hypothesis:
-    $ ~/.local/share/narrative/lintenv/bin/python core/tests/run_flags.py
-    $ ~/.local/share/narrative/lintenv/bin/python core/tests/run_flags.py --update
+    $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_flags.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_flags.py --update
 
 Exit codes:
     0  each check passed
@@ -34,11 +34,11 @@ from hypothesis import strategies as st
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-TOOLS_DIR = TESTS_DIR.parent / 'tools'
-COMMAND_PATH = TESTS_DIR.parent / 'rules' / 'flag-command.md'
+TOOLS_DIR = TESTS_DIR.parents[1] / 'core' / 'tools'
+COMMAND_PATH = TESTS_DIR.parents[1] / 'core' / 'rules' / 'flag-command.md'
 TRANSCRIPT_PATH = TESTS_DIR / 'flags' / 'session.jsonl'
 EXPECTED_PATH = TESTS_DIR / 'flags' / 'session.expected'
-sys.path[:0] = [str(TOOLS_DIR), str(TESTS_DIR.parents[1] / 'eval')]
+sys.path[:0] = [str(TOOLS_DIR), str(TESTS_DIR.parent / 'eval')]
 
 import flag_link  # noqa: E402
 import import_flags  # noqa: E402

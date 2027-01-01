@@ -1,4 +1,4 @@
-"""Write the accepted flags of `/nar:flag` issues on GitHub to eval/units/community_inbox.jsonl.
+"""Write the accepted flags of `/nar:flag` issues on GitHub to tests/eval/units/community_inbox.jsonl.
 
 An issue has the format of core/tools/flag_link.py. import_flags.py reads the issues with the labels `flag` and
 `accepted`, and writes a unit for each flag with a tick at `accept`. The tick of the maintainer is the ruling on the
@@ -9,10 +9,10 @@ Each run writes the file again from all accepted issues. A flag stays out of the
 language isn't in `schema.Language`.
 
 Usage:
-    $ uv run eval/import_flags.py
+    $ uv run tests/eval/import_flags.py
     $ gh issue list -R OrderFromChaos/narrative --label flag --label accepted --state all --limit 1000 \
         --json url,body,createdAt > issues.json
-    $ uv run eval/import_flags.py --issues issues.json --out units.jsonl
+    $ uv run tests/eval/import_flags.py --issues issues.json --out units.jsonl
 
 Exit codes:
     0  the units were written
