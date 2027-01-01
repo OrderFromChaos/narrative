@@ -36,8 +36,8 @@ Federal Plain Language Guideline (FPLG) compliance means:
 Then take these steps:
 
 1. Make the change, and run `python3 build_skills.py`, which writes `skills/`.
-2. For a rule or a review question, compare the released rules with your rules. You don't have to install your version.
-   Paste this prompt into a session in your checkout, with your task and the skill that you changed:
+2. For a rule or a review question, compare the released rules with your rules. Paste this prompt into a session in
+   your checkout, with your task and the skill that you changed:
 
    ```text
    Start two subagents with this task: TASK
@@ -47,8 +47,7 @@ Then take these steps:
    Don't tell the subagents what the change is. Show me the two results side by side.
    ```
 
-   Alternatively, run `./install.sh python` to install your version as a separate skill, `/narrative-python`. The
-   released `/nar:python` stays as it is. Run `./install.sh python` again after each change.
+   Alternatively, to install your version as `/narrative-python`, run `./install.sh python` after each change.
 
 3. Run `python3 verify_docs.py` and `python3 hooks/tests/run_hooks.py`.
 4. Open a PR with the same passages before and after the change.
