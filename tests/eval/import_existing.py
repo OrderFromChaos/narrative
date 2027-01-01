@@ -42,8 +42,8 @@ from pathlib import Path
 
 from schema import (
     REPO_ROOT,
-    TESTS_DIR,
     REPORTS_DIR,
+    TESTS_DIR,
     UNITS_DIR,
     ContextLevel,
     Kind,

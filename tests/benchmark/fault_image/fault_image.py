@@ -38,7 +38,8 @@ Pydantic checks the spec in parseSpec() only. The rest of the program reads the 
 returns.
 
 Usage:
-    $ uv run --with pydantic python3 tests/benchmark/fault_image/fault_image.py tests/benchmark/fault_image/opus-5.5-no-skill.toml
+    $ uv run --with pydantic python3 tests/benchmark/fault_image/fault_image.py \\
+        tests/benchmark/fault_image/opus-5.5-no-skill.toml
     $ uv run --with pydantic python3 tests/benchmark/fault_image/fault_image.py SPEC.toml --out-dir /tmp/images --no-png
 
 Exit codes:

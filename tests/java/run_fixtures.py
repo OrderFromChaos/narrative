@@ -8,7 +8,7 @@ For a file under fixtures/<code>/ whose name starts with Flagged, the expected c
 whose name starts with Clean, any code is a failure. A warning counts as its code.
 
 Usage:
-    $ python3 tests/java/run_fixtures.py --gradle ~/.gradle/wrapper/dists/gradle-9.4.0-bin/<hash>/gradle-9.4.0/bin/gradle
+    $ python3 tests/java/run_fixtures.py --gradle ~/.gradle/wrapper/dists/gradle-9.4.0-bin/*/gradle-9.4.0/bin/gradle
     $ python3 tests/java/run_fixtures.py --gradle /usr/bin/gradle --venv ~/.local/share/narrative/lintenv
 
 Exit codes:

@@ -1,7 +1,7 @@
 """Run javachecks.py --rewrap on each case file and compare the result with the expected file.
 
-For tests/java/rewrap/<Name>.java the expected result is tests/java/rewrap/<Name>.expected.java. The re-wrap runs on a copy in a
-temporary directory, twice. After the second run, the file must be the same as after the first.
+For tests/java/rewrap/<Name>.java the expected result is tests/java/rewrap/<Name>.expected.java. The re-wrap runs on a
+copy in a temporary directory, twice. After the second run, the file must be the same as after the first.
 
 Run the script with the interpreter of the lint venv, because javachecks.py imports spaCy from that venv:
     $ ~/.local/share/narrative/lintenv/bin/python tests/java/run_rewrap.py

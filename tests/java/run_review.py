@@ -1,8 +1,8 @@
 """Run verify.py --prose-only on each case file and compare the subject-verb pairs of the review lists with the expected
 file.
 
-For tests/java/review/<Name>.java the expected pairs are in tests/java/review/<Name>.pairs, one `File.java:line: 'subject verb'`
-per line.
+For tests/java/review/<Name>.java the expected pairs are in tests/java/review/<Name>.pairs, one
+`File.java:line: 'subject verb'` per line.
 
 Run the script with the interpreter of the lint venv. verify.py runs the tools of the lint venv at the default path:
     $ ~/.local/share/narrative/lintenv/bin/python tests/java/run_review.py
