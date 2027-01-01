@@ -59,7 +59,7 @@ while len(page := fetchPage(cursor)) == PAGE_SIZE:
 
 ### Placement
 
-A comment on an argument goes above the call that passes the argument, such as above
+Put a comment on an argument above the call that passes the argument, such as above
 `pendulum.parse(raw_at, tz=None)`. (R10-argument-placement)
 
 ### FIXME

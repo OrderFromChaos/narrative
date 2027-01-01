@@ -50,12 +50,12 @@ nothing.
 
    All 7 checks must pass.
 
-5. **Fixtures**: `python3 lang/java/tests/run_fixtures.py --gradle <gradle>` reports 0 files with the wrong
-   codes. One Gradle run at a time, at `nice -n 19`. `~/.local/share/narrative/lintenv/bin/python
-   lang/java/tests/run_rewrap.py` and `lang/java/tests/run_review.py`, with the same interpreter, each report 0 cases
-   wrong.
+5. **Fixtures**: `python3 lang/java/tests/run_fixtures.py --gradle <gradle>` must report 0 files with the wrong codes.
+   One Gradle run at a time, at `nice -n 19`. `~/.local/share/narrative/lintenv/bin/python
+   lang/java/tests/run_rewrap.py` and `lang/java/tests/run_review.py`, with the same interpreter, must each report 0
+   cases wrong.
 
-6. **Records and build**: `python3 verify_docs.py` reports 0 problems.
+6. **Records and build**: `python3 verify_docs.py` must report 0 problems.
 
-7. **Fix and report.** Fix a clear violation in place. A change to a rule goes to the user first.
-   Run the steps again. After the user commits and pushes, the plugin `nar@narrative` updates itself.
+7. **Fix and report.** Fix a clear violation in place. A change to a rule must go to the user first. Run the steps
+   again. After the user commits and pushes, the plugin `nar@narrative` updates itself.

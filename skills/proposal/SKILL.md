@@ -37,22 +37,22 @@ passage before, and put all of the passage after in italics. Strike through all 
 passage, and leave out the passage after. Leave a new passage unmarked. Put each passage in a block
 quote, because a mark doesn't render in a code block.
 
-> Before: A finance director approves each refund over ~~£200, and a second manager signs the
-> refund~~.
+> Before: A finance director must approve each refund over ~~£200, and a second manager must sign
+> the refund~~.
 >
-> After: A finance director approves each refund over *£500*.
+> After: A finance director must approve each refund over *£500*.
 
 **For each workflow that changes under the proposal, draw the workflow before and after the
 change.** (R15-workflow-diagram) A workflow is a series of calls between people, agents, programs,
 and the parts of a program, such as a request to a manager, the brief of a subagent, or a call
 between two stages of a render pipeline. The workflow changes when a call is added, removed, or
 moved, or when a call runs a different number of times. A change to the content of a call, such as
-one question more or less in a report, doesn't change the workflow. A proposal to move the approval
-of a refund from the finance director to the shop manager gets a diagram of the refund request
-before the move and after the move. A workflow that starts under the proposal, such as a trial with
-several agents, gets one diagram. Leave out of the diagram the calls that a loaded skill requires
-for each change, such as a run of the checks of the skill, unless those calls change under the
-proposal.
+one question more or less in a report, doesn't change the workflow. For a proposal to move the
+approval of a refund from the finance director to the shop manager, draw a diagram of the refund
+request before the move and after the move. For a workflow that starts under the proposal, such as a
+trial with several agents, draw one diagram. Leave out of the diagram the calls that a loaded skill
+requires for each change, such as a run of the checks of the skill, unless those calls change under
+the proposal.
 
 **Add a weaknesses section for the decision-maker.** (R13-weaknesses, R15-weakness-reader) Write each
 weakness as a risk to the decision, and give evidence that the decision-maker can check. Put a description of the design

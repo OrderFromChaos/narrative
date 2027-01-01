@@ -9,13 +9,13 @@ When the package logger doesn't have a NullHandler, the last-resort handler prin
 stderr in a program that doesn't configure logging.
 In a program, configure logging once, in `main()`, and don't add a NullHandler. (R10-nullhandler)
 
-**JSONL output is for machine reading. For terminal output, don't use JSONL.** (R5-03,
+**Use JSONL output only for machine reading. For terminal output, don't use JSONL.** (R5-03,
 R8-D23-resolved)
 
-- **A service, or any program whose logs are collected, logs JSONL.** Always import JSONL logging from a
-  shared module. Don't vendor JSONL logging.
+- **In a service, or any program whose logs are collected, log JSONL.** Always import JSONL logging
+  from a shared module. Don't vendor JSONL logging.
 
-- **A single-file tool run by hand uses the short field formatter below.**
+- **In a single-file tool run by hand, use the short field formatter below.**
 
 **Use a formatter that prints the fields of `extra`, such as `FieldFormatter`.** `logging.Formatter`
 drops the fields of `extra`. When logging is set up with `basicConfig(format='%(levelname)s

@@ -14,7 +14,7 @@
   - `drawString`
   - `add` of a tooltip line in `addInformation`
 
-  Each of these calls puts its string argument on the screen as written, without a lookup in the lang file.
+  Each of these calls puts the string argument on the screen as written, without a lookup in the lang file.
   (J1-S15, J1-P04-keys)
 
 - **Don't join user-facing text with `+`.** Put `%s` placeholders in the lang entry, `%s%s` where two values are
@@ -44,8 +44,8 @@
   a `+` in the key argument of a localization call when the key starts with a literal that ends in a dot, and a
   literal of the key doesn't have a space. `NAR112-gtnh` flags `translate(name + ".enable")`. (J1-P04-keys)
 
-- **Deterministic order is a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where
-  the map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
+- **Make deterministic order a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where the
+  map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
   `String` as an insertion-ordered `LinkedTreeMap`. A `TreeMap` may take a comparator that defines a canonical key.
   (J1-S01)
 

@@ -7,15 +7,14 @@
   - a Gson load
   - a config load
 
-- **A parsed record contains only what its input contains.** Where one input format has a field and another
-  doesn't, make the component `@Nullable` on the shared record, and skip a null value in the code that uses the
-  component. **Leave an absent field null, and don't fill in a default.** When code fills in a default, the output
-  has a fact that the input doesn't have. (R9-01)
+- **Give a parsed record only what its input contains.** Where one input format has a field and another doesn't, make
+  the component `@Nullable` on the shared record, and skip a null value in the code that uses the component. **Leave an
+  absent field null, and don't fill in a default.** When code fills in a default, the output has a fact that the input
+  doesn't have. (R9-01)
 
-- **A record is the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
+- **Use a record as the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
   record in the form of the build, under **Rules by level** in **Scope** (J1-P21-levels). In other classes, make each
-  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21,
-  R8-D11-resolved)
+  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21, R8-D11-resolved)
 
 - **A record is shallowly immutable.** Copy each collection component in the compact constructor with `List.copyOf`
   or Guava `ImmutableList.copyOf`. In a jabel or Java 8 build, use Guava `ImmutableList.copyOf`. **Don't give a record

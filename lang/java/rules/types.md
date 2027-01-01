@@ -10,31 +10,30 @@
   - `List`
   - `Map`
 
-  Never `ArrayList` or `HashMap` in a signature. `SortedMap`
-  where the order matters (under **GTNH**). `NAR140` flags a concrete collection type in a signature,
-  a field, or a local. `EnumMap` and `EnumSet` keep their types: `new EnumMap<>(map)` and
-  `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
+  Never `ArrayList` or `HashMap` in a signature. `SortedMap` where the order matters (under **GTNH**). `NAR140` flags a
+  concrete collection type in a signature, a field, or a local. You may keep the types `EnumMap` and `EnumSet`: `new
+  EnumMap<>(map)` and `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
 
 - **Domain primitives.** A one-component record, `record ScanId(int value)`, at boundaries and in
   code that runs rarely, so a bare `int` is a type error. In per-frame code each wrapper is an
-  allocation, so there the name of the primitive is the type: `int scanId`. (J1-P12, Q15)
+  allocation, so there use the name of the primitive as the type: `int scanId`. (J1-P12, Q15)
 
 - **Mark a nullable value with `@Nullable`** from the annotation package of the project, such as `javax.annotation`
   (JSR-305), with `@ParametersAreNonnullByDefault` in each `package-info.java`. `Optional` only as a return type.
   (J1-P13, R9-01)
 
-- **A path is a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge returns
-  `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so call
-  `toPath()` on the `File` as soon as Forge returns the `File`. Use `Files` methods for file
-  operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on
-  failure, and `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
+- **Make a path a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge
+  returns `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so
+  call `toPath()` on the `File` as soon as Forge returns the `File`. Use `Files` methods for file
+  operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on failure, and
+  `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
   `Files.createDirectories()` throw an `IOException` with the cause. `NAR115` flags a `File`
   operation. (J1-P14, R3a-10)
 
-- **Amounts are exact.** `long` for item, fluid, and EU counts. `Math.addExact` and `Math.multiplyExact` where
-  overflow is reachable. A rate may be a `double`. (J1-P15)
+- **Keep amounts exact.** `long` for item, fluid, and EU counts. `Math.addExact` and
+  `Math.multiplyExact` where overflow is reachable. A rate may be a `double`. (J1-P15)
 
-- **Use `java.time` for time.** Game time is a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
+- **Use `java.time` for time.** Make game time a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
 
 - **`enum` for closed sets.** Never write `ordinal()` to NBT, a packet, or JSON. After a reorder of the constants, a
   saved world or a client of another version reads the wrong constant. Serialise `name()`, or an explicit code

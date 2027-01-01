@@ -9,7 +9,7 @@ a comment. The scope of the rules and the `verify.py` of a page depend on where 
   path of the page to the `verify.py` of `nar:page`.
 
 Write a page about current code and data, with no changelog wording such as `now`, `no longer`, or
-`was changed to`. Changelog wording belongs only in a changelog file that already exists in the
+`was changed to`. Put changelog wording only in a changelog file that already exists in the
 repository, such as `CHANGELOG.md`. Create a changelog file only when the user asks for one.
 (R11-page-changelog)
 
@@ -56,6 +56,25 @@ Write `the` once before a list of nouns.
 
 **State a fact in the positive form when a positive form exists.** (R14-positive-form)
 `Staff tickets don't need a seat number` → `Staff tickets are valid on any seat`.
+
+**Write a requirement with `must` or `should`, and keep a fact as written.** (R16-requirement-form) A requirement in
+the present tense has the form of a fact. To test a sentence of a page or of instructions for an agent, suppose one case
+that doesn't match the sentence, such as a driver who skips the tyre check for `Each driver checks the tyres before a
+shift`. When the right fix is a change of the sentence, the sentence is a fact. When the right fix is a change of what
+the person, the program, or the text does, the sentence is a requirement:
+- Write `must` when an exception isn't allowed: `Each driver checks the tyres before a shift` → `Each driver must
+  check the tyres before a shift`
+- Write `must not` for a ban: `A driver doesn't leave the depot with a warning light on` → `A driver must not leave the
+  depot with a warning light on`
+- Write `should` when a person may do otherwise for a good reason: `A timetable has one name for each stop` → `A
+  timetable should have one name for each stop`
+
+Write a permission with `may`: `A driver swaps a shift with another driver` → `A driver may swap a shift with another
+driver`. When a requirement is on the reader, you may write an imperative in place of `must` or `must not`, such as
+`Check the tyres before each shift` or `Don't leave the depot with a warning light on` in a handbook for drivers.
+
+`Route 12 has 14 stops` and `Drivers skip the tyre check when a bus is late` are facts. Keep a sentence with `must`,
+`should`, `may`, `has to`, or `needs to` as written.
 
 `verify.py` runs only the checks of `wording.py` and `agentverbs.py` on a page. `verify.py` writes
 the lists of **Prose review** for each named page too. When the run has `--since`, `verify.py`

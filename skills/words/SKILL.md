@@ -5,7 +5,8 @@ user-invocable: false
 ---
 # Narrative: names and words
 
-These rules are the Narrative rules for names and for the words of names. The word judge of a cleanup loads this skill.
+These rules are the Narrative rules for names and for the words of names. The word judge of a cleanup must load this
+skill.
 
 Run `verify.py --words` with the brief's command, such as `python3 /path/to/skills/gtnh/verify.py`. The `verify.py` of
 each language skill has `--words`.
@@ -17,7 +18,7 @@ each language skill has `--words`.
    pointer, such as `QuotaLedger` or `readManifest()`. Name an identifier in backticks even when its
    name is unclear. The reader can search for the name and read the code.
 
-A term that passes neither test gets a plainer word or a definition at the term's first use.
+Give a term that passes neither test a plainer word or a definition at the term's first use.
 (R11-rewrite-from-code, R11-pointer-wording)
 
 **Name a guard for the step that runs or is skipped on the value of the guard, or for the defect that the code would
@@ -52,12 +53,12 @@ For the last noun of a name, write the row of the value of the name:
 - in a collection, one element
 - in a class, one instance
 
-For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row has
-one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts on:
-the parameter with the word, or else the value that the function reads or changes, or else the return value. For a word
-for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
-`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null`
-for `taken` in `isSeatTaken()`.
+For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row must
+have one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts
+on: the parameter with the word, or else the value that the function reads or changes, or else the return value. For a
+word for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
+`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null` for
+`taken` in `isSeatTaken()`.
 
 1. **Describe the value.** Write the row of the new name in `.narrative_cache/words.md`. When the brief names a file
    of proposed rows, such as `.narrative_cache/proposed-a.md`, write the row in that file, and pass the file with
@@ -76,11 +77,11 @@ for `taken` in `isSeatTaken()`.
    again.
 5. **Rename a name that exists.** When a word of names that exist has multiple definitions, rename by `R15-one-word`.
 
-A row has the type of the value, the quantity, and one example value or the code that computes the value. The
-quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin,
-or the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value
-that isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one
-word, and the rows of a plural under the singular:
+A row must have the type of the value, the quantity, and one example value or the code that computes the value. The
+quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin, or
+the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value that
+isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one word, and
+the rows of a plural under the singular:
 
 ```markdown
 | Word | Name | Type | Quantity | Example |
@@ -111,14 +112,13 @@ the name. When an agent gives you a task, such as a hunt, use the rows that the 
 `verify.py --words --files FILES` with the files that you clean up. `verify.py` compares the words of the files with
 each other. Each run prints the next 40 words without a verdict in `.narrative_cache/judged-words.md`, and a row of the
 ledger for each word. For each word of the batch, take the steps **Write the rows** and **Rename a name that exists**,
-judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or
-`multiple`. Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict
-counts only for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a
-batch. (R15-batch-judge) Write `skip` for a word
-whose names in the scope are all outside the code of the task, with a reason that starts with `outside`. `verify.py`
-takes `one` or `multiple` only for a word with a row in `words.md` for each name of the word. Run the command again
-until the last line is `judged M of M words`. Keep each name with the mark `override`, because the name comes from the
-supertype, and give a new name a word that isn't in the name of an override.
+judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or `multiple`.
+Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict counts only
+for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch.
+(R15-batch-judge) Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
+that starts with `outside`. `verify.py` takes `one` or `multiple` only for a word with a row in `words.md` for each name
+of the word. Run the command again until the last line is `judged M of M words`. Keep each name with the mark
+`override`, because the name comes from the supertype, and give a new name a word that isn't in the name of an override.
 
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 

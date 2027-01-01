@@ -11,10 +11,10 @@
   the exception (see the predicate bullet). Rename a name built from a preposition: `policyIn(manifest)` →
   `parsePolicy(manifest)`. (R9-03)
 
-- **A name is clear without its module**, and the module qualifier does not count toward the name.
+- **Write a name that is clear without its module**, and do not count the module qualifier toward the name.
   `requirements_lock.packagesIn` is clear at the call site and unclear at the definition, and neither ruff nor mypy
-  flags a second `packagesIn` in a second module. **Use each function name once among the module-level functions of
-  a package.** (R9-03, R7-B06)
+  flags a second `packagesIn` in a second module. **Use each function name once among the module-level functions of a
+  package.** (R9-03, R7-B06)
 
   Write the clear name, also when the clear name is the longer one.
 
@@ -28,7 +28,7 @@
   the parameter name.** `path: Path` → `policy_json_path: Path`, and `text: str` → `manifest_text: str`. Keep a
   prefix with the name of the value. Q11 cuts only a prefix with the name of the type.
 
-- **Raw and parsed forms get different names.** Prefix the raw form with `raw_`: `raw_at: str` from
+- **Give raw and parsed forms different names.** Prefix the raw form with `raw_`: `raw_at: str` from
   the file, `at: DateTime` once parsed. (R10-raw-names)
 
 - **Restate the type where the bare name would shadow an import.** After `import store`, `store: Store` →

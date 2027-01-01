@@ -24,19 +24,19 @@ Run each command from the root of the narrative-python checkout that has the rel
    the user made by hand, such as an edit of the README, unless the user asks for the edit.
 3. **Write the spec**, a JSON file in the scratchpad. `examples/2b7637d.json` is the spec of commit `2b7637d`.
    - A message has a `lead`, a `table` of a `header` and `rows`, and a `tail`. The table and the tail may be left out.
-   - The lead of a message starts with a bold section header, such as `**1. New prose rules**`. The first message
-     starts with ``**Changes in Narrative `SHA`** (DATE)``. For a range, the first message starts with
+   - The lead of a message must start with a bold section header, such as `**1. New prose rules**`. The first message
+     must start with ``**Changes in Narrative `SHA`** (DATE)``. For a range, the first message must start with
      ``**Changes in Narrative since `SHA`** (DATE to DATE, N commits)``.
-   - The header of a table is `Rule | Before | After`, `Case | Before | After`, or `Area | Before | After`.
+   - The header of a table must be `Rule | Before | After`, `Case | Before | After`, or `Area | Before | After`.
    - Take each Before and After from the text of a rule, the diff, a fixture, or the output of the skill. Never write
      a rewrite of yours in a cell.
    - A newline in a cell starts a new line in the cell, such as the lines of a bulleted list.
 4. **Build the messages.**
    `uv run --no-project python discord_changelog.py SPEC OUT --prose PROSE`
 
-   OUT and PROSE go in the scratchpad. The script prints the length of each message. Exit code 1 means a message has
-   more than 2,000 characters. Discord doesn't post a longer message. Move the last rows to a new message with
-   the lead `**N. SECTION** (continued)`, and build again.
+   OUT and PROSE must go in the scratchpad. The script prints the length of each message. Exit code 1 means a message
+   has more than 2,000 characters. Discord doesn't post a longer message. Move the last rows to a new message with the
+   lead `**N. SECTION** (continued)`, and build again.
 5. **Check each claim against the diff**, such as each count, each name of a check, and each cell of a table.
 6. **Check the prose outside the tables.**
    `python3 skills/python/verify.py PROSE --no-fix --cache-dir SCRATCHPAD/vcache`

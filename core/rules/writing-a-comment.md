@@ -8,19 +8,17 @@ Take these steps in order before writing or rewording a comment. <!-- cut: hunt 
    - `distance: float  # in meters` → `distance: Meters`
    - `total  # in cents` → `totalCents`
    - `delay  # seconds between retries` → `retryDelaySeconds`
-2. **Guarantee the precondition in code.** Establish a cheap precondition, such as sorted input,
-   upstream in the call flow. Don't establish the precondition in the function that depends on the
-   precondition. Don't write a comment. For example, sort the input of a binary search before the
-   call. If a code change removes a trap, such as a call in the wrong order, make the change, and
-   don't write a comment. When explaining how a step of the code works takes more than one plain
-   clause, extract the step into a function with a name, or use the standard construct of the
-   language, and don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word
-   becomes `Counter(words)`. (R10-Q19, R10-footgun, R10-hard-comment)
-<!-- cut: hunt -->3. **Match a kind.** Write a comment only if it is one of the four **Comment kinds**, passes that
-   kind's test, and is not under **Never**. Deleting is a valid outcome of a rewrite when the content
-   fails the test. When only the wording breaks a rule, rewrite the wording and keep the content:
-   `without the lock, two writers interleave their lines` → `two writers can interleave lines in
-   the log`. (R10-keep-content)
+2. **Guarantee the precondition in code.** Establish a cheap precondition, such as sorted input, upstream in the call
+   flow. Don't establish the precondition in the function that depends on the precondition. Don't write a comment. For
+   example, sort the input of a binary search before the call. If a code change removes a trap, such as a call in the
+   wrong order, make the change, and don't write a comment. When explaining how a step of the code works takes more than
+   one plain clause, extract the step into a function with a name, or use the standard construct of the language, and
+   don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word becomes `Counter(words)`.
+   (R10-Q19, R10-footgun, R10-hard-comment) <!-- cut: hunt -->3. **Match a kind.** Write a comment only if it is one of
+   the four **Comment kinds**, passes that kind's test, and is not under **Never**. You may delete the comment in a
+   rewrite when the content fails the test. When only the wording breaks a rule, rewrite the wording and keep the
+   content: `without the lock, two writers interleave their lines` → `two writers can interleave lines in the log`.
+   (R10-keep-content)
 4. **Set depth and sentence form** by **Depth** and **Sentence form**.<!-- end cut -->
 
 
@@ -72,8 +70,8 @@ under **Scope of a change** in `nar:repo`.
      - `Raises`, for an entry of a `Raises:` section
      - a part of a module docstring that `NAR009` requires: `module summary` or `usage example`
 
-   Keep a fact only when you can't state the fact in code, and the fact passes one of the tests of the list for a
-   keep. A true fact can still go.
+   Keep a fact only when you can't state the fact in code, and the fact passes one of the tests of the list for a keep.
+   A true fact may still go.
 3. **Reword.** Rewrite each comment that stays from the facts that passed step 2, by **Writing a comment**. Don't add
    a fact or a qualifier when you fix the wording.
 4. **Measure.** Run `verify.py --cleanup`.
@@ -85,11 +83,11 @@ under **Scope of a change** in `nar:repo`.
 **In a cleanup, check each name in the files that you clean up against Naming of the language skill, such as
 `nar:python` or `nar:gtnh`, against the two term tests of Comments, and against `R15-guard-names`.** (R15-cleanup-names)
 For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup that
-`nar:cleanup-lead` runs, the Hunts' renames replace the check of each name. In a generated
-codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that the program
-looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human codebase, keep
-the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report, and name the
-rule.
+`nar:cleanup-lead` runs, you may leave out the check of each name, because the Hunts' renames replace the check. In a
+generated codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that
+the program looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human
+codebase, keep the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report,
+and name the rule.
 
 - `stamp` on `Invoice` for the time the invoice was sent → `sentAt`
 - `cachedConversionRates`, where `priceOrder()` loads fresh conversion rates for each order → `conversionRates`
@@ -115,7 +113,7 @@ change, such as a rename, a new type or a shared function, often changes several
 - a `RefundError` split from `BillingError` changes the module of the errors and each `except BillingError`
 
 Take step 1 with one agent, over each file in the scope, and run the tests. Then you may split steps 2 to 5 across
-subagents. A subagent with a list of files can't make a change outside the list.
+subagents. A subagent with a list of files must not make a change outside the list.
 
 **Clean up each file in the scope, even a file that the user reviewed or committed.** (R15-reviewed-files) A reviewer of
 a diff checks the changed lines, and the other lines of the file can still fail a rule.<!-- end cut -->
@@ -137,10 +135,10 @@ route, a field, or a config key without a use in the repository. Code has a use 
 - the program looks up the name at run time
 - the code is an entry point
 
-A call from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside
-the repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
-repository can have a key that you cut, make the code that reads the config file accept the key. Dead code that an
-open issue or a plan in the repository names is a question for the user. A cut of other dead code isn't a question
+A call from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside the
+repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
+repository can have a key that you cut, make the code that reads the config file accept the key. Ask the user about dead
+code that an open issue or a plan in the repository names. Don't ask the user about a cut of other dead code
 (R15-clear-behaviour).
 - `refundLegacyInvoice()`, the `/refunds/legacy` route of the function, and `test_refund_legacy.py`, where a page or a
   script of the repository doesn't post to the route → cut the three

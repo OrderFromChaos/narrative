@@ -7,19 +7,19 @@ description: Add or change a rule in the Narrative skill, tested on fresh agents
 
 1. **Get the dataset, and label the dataset.** Collect the text the user rejected, the text before
    narrative ran, and the user's rewrite if there is one. Old versions of a file are in the session
-   transcripts under `~/.claude/projects/`. Supplied artifacts stay out of the repository. Split
-   each input into units: a sentence, or a clause after `, so` or a semicolon. Label each unit from
-   the user's rewrite as `cut`, as rewritten by one rule, or as `keep`. Label every unit before any
-   agent runs, and never change a label after you have seen an output.
+   transcripts under `~/.claude/projects/`. Supplied artifacts must stay out of the repository.
+   Split each input into units: a sentence, or a clause after `, so` or a semicolon. Label each unit
+   from the user's rewrite as `cut`, as rewritten by one rule, or as `keep`. Label every unit before
+   any agent runs, and never change a label after you have seen an output.
 2. **Confirm the current behaviour.** Run fresh agents with the current `skill/SKILL.md` on the
    dataset: one on the text before narrative, one on the narrative output. Leave the gold rewrite and any hypothesis
    out of the prompt. Record what each agent changed and the rule each agent cited. Score
    each output (**Scoring**). These scores are the baseline.
-3. **Design the rule, and get the user's acceptance.** Show the rule text and the before and after
-   for the dataset, then ask. The rule fixes narrative output. The text before narrative is only
-   the baseline. Write the proposal as a page by the skill `nar:proposal`: load the skill, run the `verify.py` of
-   `nar:page` on the page, and read the page against the checklist of `nar:page` and each rule of `nar:proposal`.
-   Before you show a draft, take the **Failure check** on the draft, then de-poison the draft by step 5.
+3. **Design the rule, and get the user's acceptance.** Show the rule text and the before and after for the dataset, then
+   ask. The rule must fix narrative output. The text before narrative is only the baseline. Write the proposal as a page
+   by the skill `nar:proposal`: load the skill, run the `verify.py` of `nar:page` on the page, and read the page against
+   the checklist of `nar:page` and each rule of `nar:proposal`. Before you show a draft, take the **Failure check** on
+   the draft, then de-poison the draft by step 5.
 4. **Generalize the rule.** Rewrite each example in another domain, so the examples aren't from the
    dataset. An agent copies the example of a rule word for word. Make the fix of each example the
    fix you want most often, such as a cut before a rewrite, and make the text after the arrow pass

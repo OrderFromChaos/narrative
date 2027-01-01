@@ -8,17 +8,16 @@
 
 - `NewType` for domain primitives (`ScanId`, `SampleRef`), so a bare `int` is a type error. (Q15)
 
-- **A file path is a `Path`** from the boundary inward. A `str` path only where an outside API
-  requires one, or for an argument echoed exactly as typed, named `raw_…`: `raw_input_dir`.
-  (R3a-10, R10-path-type)
+- **Make a file path a `Path`** from the boundary inward. A `str` path only where an outside API
+  requires one, or for an argument echoed exactly as typed, named `raw_…`: `raw_input_dir`. (R3a-10,
+  R10-path-type)
 
-- **Money is exact.** Parse an amount from the string with `Decimal(raw)`. `Decimal(0.1)` keeps the
-  float's error. Round once, with the mode explicit:
-  `cents = int((Decimal(raw) * 100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit,
-  `Decimal` rounds half to even. A computation that yields fractions of a cent, such as
-  rate × minutes × multiplier, stays in `Decimal`, integers, or `Fraction` until that one rounding.
-  Store and serialise integer cents, named `…_cents`. `json` and `sqlite3` reject a `Decimal`.
-  (R10-money-cents, R10-money-decimal)
+- **Keep money exact.** Parse an amount from the string with `Decimal(raw)`. `Decimal(0.1)` keeps
+  the float's error. Round once, with the mode explicit: `cents = int((Decimal(raw) *
+  100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit, `Decimal` rounds half to even.
+  Keep a computation that yields fractions of a cent, such as rate × minutes × multiplier, in
+  `Decimal`, integers, or `Fraction` until that one rounding. Store and serialise integer cents,
+  named `…_cents`. `json` and `sqlite3` reject a `Decimal`. (R10-money-cents, R10-money-decimal)
 
 - **Use `pendulum` for dates and times.** Keep `datetime` in a repository where more than half of
   the modules import `datetime`. In any other repository, replace each `datetime` use with
@@ -34,13 +33,13 @@
 - Use a `Protocol` for a seam with more than one real implementation, and not an `ABC`, because an
   `ABC` is inheritance. (R2-01)
 
-- **An annotation you cannot say out loud needs a name.** The test is conversational. Could you
-  refer to this type in a normal discussion with another programmer? `park(car: Car)` reads and
-  discusses. `park(car: dict[str, list[tuple[float, float]]])` does neither. (NAR005, R8-D27-resolved)
+- **Give a name to an annotation you cannot say out loud.** The test is conversational. Could you refer to this type in
+  a normal discussion with another programmer? `park(car: Car)` reads and discusses. `park(car: dict[str,
+  list[tuple[float, float]]])` does neither. (NAR005, R8-D27-resolved)
 
   **The measure is how many names it contains, below the outermost.** `Car` doesn't contain a name.
   `dict[str, list[tuple[float, float]]]` contains five, and above four, give the annotation a name.
-  A callable becomes a `Protocol`. Anything else becomes a dataclass. (`NAR005`, `R8-D27`)
+  Make a callable a `Protocol`. Make anything else a dataclass. (`NAR005`, `R8-D27`)
 
   **The DB-API is the standing exception.** `sqlite3.executemany` takes a sequence per row and
   raises `ProgrammingError: parameters are of unsupported type` on a dataclass. Instead, use a

@@ -27,7 +27,7 @@ These rules cover a page that people read, such as:
 A category skill, such as `nar:proposal`, `nar:brief`, or `nar:runbook`, has the rules for one kind
 of page, on top of the rules of this skill.
 
-In these rules, the reader is the target audience of the page, which you name before you write
+In these rules, the reader is the target audience of the page, which you must name before you write
 (R13-name-reader).
 
 **Before you plan the page, load `nar:core`, and load the category skill of the page when one
@@ -87,14 +87,14 @@ Put a code after the term, in parentheses, such as `concession (fare_code = 6)`.
 bare `fare_code 6` for the sixth fare.
 ## Scope
 
-**A reader can follow the page without another file.** (R13-standalone) Don't refer to material off
-the page, such as another file like the supplier comparison, `the surveyed shops`, `the note above
-the boxes` on a page without such a note, `steps 2 to 5` of a procedure that isn't on the page, or
-`the manager's check` in a process without such a step. Don't refer to the session of the page, such
-as `as before` or `the previous candidate`.
+**Write a page that a reader can follow without another file.** (R13-standalone) Don't refer to
+material off the page, such as another file like the supplier comparison, `the surveyed shops`, `the
+note above the boxes` on a page without such a note, `steps 2 to 5` of a procedure that isn't on the
+page, or `the manager's check` in a process without such a step. Don't refer to the session of the
+page, such as `as before` or `the previous candidate`.
 
 **Keep to the question of the page.** (R13-on-question) Delete or narrow a section without an answer
-to the question. A comparison with a rival bakery's prices doesn't belong on a page about delivery
+to the question. Don't put a comparison with a rival bakery's prices on a page about delivery
 routes. Cite a text only for a claim in the text. `Food-labelling law requires a label on each
 delivery crate`, with a citation of a rule for packaged bread → cut the citation. Leave out a case
 with a cause outside the question. When a page is about delays from road works, leave out a late
@@ -137,8 +137,8 @@ label, write:
 - `cut`: the reason for the cut
 
 An action is a step that the reader takes, such as a change of the rota. Put the labels and the share of the page that
-you cut or moved in the reply to the user. A table of driver shifts on the depot manager's page about late buses is a
-`move` to the rota planner's page.
+you cut or moved in the reply to the user. Label a table of driver shifts on the depot manager's page about late buses
+as a `move` to the rota planner's page.
 
 **Name the reader's use of each section.** (R13-section-use) Do the same for each paragraph, table,
 chart and table row in the section, and delete what the reader can't use, even when the data is
@@ -157,10 +157,10 @@ R13-footnotes) A note on method or provenance is one of:
 - the time zone
 - the method, sampling, or source of a reading
 
-**Put numbers in a table or a chart, and keep ranges out of paragraphs.** (R13-tables) A new result
-on a question already on the page goes into the table for that question. Write one conclusion for
-the table. Rainfall against late arrivals goes into the AUC table, and stays out of the prose under
-the table.
+**Put numbers in a table or a chart, and keep ranges out of paragraphs.** (R13-tables) Put a new
+result on a question already on the page into the table for that question. Write one conclusion for
+the table. Rainfall against late arrivals must go into the AUC table, and must stay out of the prose
+under the table.
 
 **Show data on one question once.** (R13-one-view) When data on one question is in two charts,
 tables, paragraphs or code blocks, merge the two into one. When a table duplicates the data of a
@@ -191,7 +191,7 @@ Write each of the three as one short line or bullet. Leave out:
 - the list of findings
 - each number other than the number behind the conclusion
 
-After the summary alone, a reader knows the next action. Keep evidence in the sections. Cut five
+After the summary alone, a reader must know the next action. Keep evidence in the sections. Cut five
 paragraphs of `In short` on a three-page brief to the conclusion, the status of the conclusion, and
 the next step.
 
@@ -269,7 +269,7 @@ Give the reason in place of the label.
 
 **Leave out intensifiers and importance labels.** (R13-importance) critical, key, crucial,
 significant, extremely, truly, highly. Give the reason in place of the label: `a critical check` →
-`a check that stops the order`. A word in the domain's sense stays, such as an API key, a critical
+`a check that stops the order`. Keep a word in the domain's sense, such as an API key, a critical
 section, or a statistically significant result.
 
 **Leave out tagline headings.** (R13-tagline) `Built for speed`, `Why it matters`.
@@ -288,16 +288,16 @@ sentence, with the reason X is wrong.
   an oven is free.`
 
 **Leave out a setup question before an answer.** (R13-question-setup) `The result?`, `Why does this
-matter?`, and `The catch?` are such questions. Write the answer. A question belongs on a page only
-as a question without an answer yet.
+matter?`, and `The catch?` are such questions. Write the answer. Put a question on a page only as a
+question without an answer yet.
 
 **Write a sentence in place of a label and a colon in running prose.** (R13-label-colon) A colon or
 a dash splits the sentence into a label without a verb and the rest, with the short part on either
 side. A short tail is a reveal, such as `The fix: one line.` or `Here's the catch: …`. A short head
 is a label on an explanation, such as `AUC 0.9: a cut on rainfall separates …`, `Evidence: …` or
 `The user's point: …`. People don't speak this way. Write one ordinary sentence with a subject and a
-verb: `The north depot's delay is the only delay on each day of the week.` A label with a colon is
-fine in a bullet, a table cell, a caption, a glossary entry, and before a list.
+verb: `The north depot's delay is the only delay on each day of the week.` You may write a label
+with a colon in a bullet, a table cell, a caption, a glossary entry, and before a list.
 
 **Leave out a kicker at the end of a section.** (R13-kicker) A kicker is a closing line with a
 summary of the section, such as:
@@ -362,9 +362,9 @@ trip`, `clean week`, and `first-delay AUC` each stand for a procedure, and `clea
 a judgement. Write the procedure out, such as `trip on the first Monday with a detour`, or use a
 plain name with a definition.
 
-**A capitalized or quoted label is a coined term**, unless the label is a product, a proper noun, or
-a defined term. (R13-capitalized-label) Replace a made-up `Delay Window` or a word in scare quotes
-as R13-no-coined says.
+**Treat a capitalized or quoted label as a coined term**, unless the label is a product, a proper
+noun, or a defined term. (R13-capitalized-label) Replace a made-up `Delay Window` or a word in scare
+quotes as R13-no-coined says.
 
 **Name the members of a group again when the members are more than a sentence away.**
 (R13-group-label)
@@ -386,18 +386,18 @@ as R13-no-coined says.
 (R13-gloss-statistic) This covers AUC, p, r and a confidence interval. Judge by the people who read
 the page, and leave the job title aside. Write the gloss as an ordinary sentence on what the number
 means for the question of the page. Leave out a textbook definition. For example, `With an AUC of
-0.9, one rainfall threshold puts the late trip above the on-time trip in 90% of pairs.` A page for
-several audiences gets the gloss. When you don't know whether the readers use the statistic, ask the
+0.9, one rainfall threshold puts the late trip above the on-time trip in 90% of pairs.` Give a page
+for several audiences the gloss. When you don't know whether the readers use the statistic, ask the
 user.
 
 **Use a technical word in the exact sense of the word.** (R13-exact-sense) `a moving average removes
 the trend` → `a 7-day moving average smooths the daily counts`.
 ## Charts
 
-**A chart stands alone.** (R13-chart-standalone, R13-chart-frame) Give each chart a title, a label
-with units on each axis, and a legend inside the chart. Define the marks in the legend, and keep the
-caption free of mark definitions. A reader can forward a chart alone, so a label doesn't have `as
-before`, `current` or `previous candidate`.
+**Make a chart stand alone.** (R13-chart-standalone, R13-chart-frame) Give each chart a title, a
+label with units on each axis, and a legend inside the chart. Define the marks in the legend, and
+keep the caption free of mark definitions. A reader can forward a chart alone, so a label must not
+have `as before`, `current` or `previous candidate`.
 
 **Draw gridlines.** (R13-gridlines) Draw gridlines on each chart at the ticks of each axis. Draw
 gridlines in a light colour behind the data. When a chart doesn't have gridlines, a reader can't
@@ -428,17 +428,17 @@ background.
 
 **Keep the standard colour of a value, such as green for added lines and red for removed lines of a diff.**
 (R14-standard-colour) GitHub and `git diff` show added lines in green and removed lines in red, so a reader expects
-those colours on a count of changed lines. Write `+363 −67` with `+363` in green and `−67` in red. A failed test in
-red and a passed test in green follow the same rule.
+those colours on a count of changed lines. Write `+363 −67` with `+363` in green and `−67` in red. Show a failed test in
+red and a passed test in green by the same rule.
 
 **Give each item of a set one colour, and use that colour for the item in the cards, tables and
-charts of the page.** (R14-item-colour) Four causes of late buses get four colours, and `late
-starts` has one colour on the card, table and chart.
+charts of the page.** (R14-item-colour) Give four causes of late buses four colours, and give `late
+starts` one colour on the card, table and chart.
 
 **Give each data series a different colour.** (R13-series-colour) Keep the colour of each series far
 in hue from the colour of each other series on the page. Next to red breakdown markers, a reader
 takes an orange delay line for part of the same series. A colour for a status, such as red for an
-error, can repeat across the page.
+error, may repeat across the page.
 
 **Keep the marks readable.** (R13-chart-marks) Draw each mark clear of other marks. Use one size
 scale across the series. Draw each mark at one size, whatever the number of readings at the mark.
@@ -456,8 +456,8 @@ which event happened on the date. (R13-annotation)
 timetable lies between 05-08 and 05-12, so shade the span on the chart. A reader takes a line at one
 date for a known date.
 
-**Drop points that don't bear on the question.** (R13-chart-points) Trips cancelled before departure
-come off the delay chart.
+**Drop points that don't bear on the question.** (R13-chart-points) Take trips cancelled before
+departure off the delay chart.
 
 **Chart each relevant variable, and include the reference series for a comparison.**
 (R13-chart-variables) Chart the delay of each route, and don't chart the busiest route alone. In a
@@ -488,9 +488,9 @@ order files, prices.csv and stock.csv, or a reader can't tell which step writes 
 **Split or delete a catch-all node**, such as `kitchen, tills, delivery`. (R13-catch-all)
 
 **Draw separate diagrams for steps with different people, and draw a loop as a loop.**
-(R13-split-flow) The order request (shop to warehouse) and the restock request (warehouse to
-supplier) get two diagrams. Pack, check and re-pack is a loop, and a diagram of three boxes in a
-line doesn't show the loop.
+(R13-split-flow) Give the order request (shop to warehouse) and the restock request (warehouse to
+supplier) two diagrams. Pack, check and re-pack is a loop, and a diagram of three boxes in a line
+doesn't show the loop.
 
 **Write diagram text by the rules of the page.** (R15-diagram-text) Diagram text is the text of each
 node, participant, arrow, note, and group of a diagram. Name each step in diagram text by the act of
@@ -513,8 +513,8 @@ timetable time before a bus counts as late.
 column with the column's header, and left-align a text column with the column's header.
 
 **Group the rows of a table by kind of value, and sort the rows of each group by value.**
-(R14-row-order) Put groups of numbers first, and rows without a number last. A table of fares has
-fares in pounds from low to high, then fares in tokens from low to high, then `free`, then `not
+(R14-row-order) Put groups of numbers first, and rows without a number last. A table of fares must
+have fares in pounds from low to high, then fares in tokens from low to high, then `free`, then `not
 sold`.
 ## Verify a page
 
@@ -543,14 +543,14 @@ can break the columns of a table.
 After the prose review, check the page against the rules of this skill with this checklist, one item at a time, and fix
 each failure.
 
-1. The title is a noun phrase of two to five words, without:
+1. The title must be a noun phrase of two to five words, without:
    - a clause
    - a question
    - a finding
    - a word for the writer's work, such as `checked` or `read` (R13-heading-subject)
 
-   Each heading has the same form.
-2. The page doesn't have any of these forms:
+   Each heading must have the same form.
+2. The page must not have any of these forms:
    - a promotional word or an intensifier (R13-promo-words, R13-importance)
    - a tagline heading, such as `Built for speed` (R13-tagline)
    - a denied strawman, such as `Not just X, but Y` (R13-strawman)
@@ -562,16 +562,16 @@ each failure.
    - an exclamation mark (R13-punctuation)
    - an announcement of an end, such as `No more waiting` (R13-before-after)
    - two titles for one page, section, or card (R14-one-title)
-3. Each term is the system's name, the name that the readers use in their work, or a plain
-   description. A coined term recurs on the page and has a definition at first use. Each term has
-   one meaning on the page.
-4. The summary, if the page has one, has the conclusion, status, and next step.
-5. The page doesn't refer to material off the page or to the session.
-6. Each section, paragraph, table, chart and table row has a use for the reader. A paragraph doesn't
-   have the values of a chart or a table in words, and data on one question is in one chart or
-   table.
-7. Each note on method or provenance is in a footnote.
-8. Each chart passes **Charts**, and has these parts:
+3. Each term must be the system's name, the name that the readers use in their work, or a plain
+   description. A coined term must recur on the page and have a definition at first use. Each term
+   must have one meaning on the page.
+4. The summary, if the page has one, must have the conclusion, status, and next step.
+5. The page must not refer to material off the page or to the session.
+6. Each section, paragraph, table, chart and table row must have a use for the reader. A paragraph
+   must not have the values of a chart or a table in words, and data on one question must be in one
+   chart or table.
+7. Each note on method or provenance must be in a footnote.
+8. Each chart must pass **Charts**, and must have these parts:
    - a title
    - axis labels with units
    - a legend inside the chart
@@ -580,6 +580,6 @@ each failure.
    - one mark size
    - data up to the newest reading on the page (R13-update-all)
 
-   Each diagram passes **Diagrams**, and each table passes **Tables**.
-9. For a cleanup, the reply to the user has the `keep`, `move`, or `cut` label of each section, and the share of the
-   page that you cut or moved.
+   Each diagram must pass **Diagrams**, and each table must pass **Tables**.
+9. For a cleanup, the reply to the user must have the `keep`, `move`, or `cut` label of each
+   section, and the share of the page that you cut or moved.

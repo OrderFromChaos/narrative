@@ -14,10 +14,10 @@ paths, and do not filter the output. In a stacked PR, pass `--since` with the br
 from, such as the branch of PR 2 for PR 3. (R11-since-any)
 
 **In a PR to another project, pass `--since` with the base branch.** Upstream code breaks some rules of this skill.
-`verify.py` then reports findings only on lines that the diff against `merge-base(HEAD, base)` adds or changes, and
-on each line of an untracked file, and the author of the PR fixes only those findings. For each finding, read the
-line of the base branch in `git diff`. List each finding whose line on the base branch breaks the rule too under
-`upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
+`verify.py` then reports findings only on lines that the diff against `merge-base(HEAD, base)` adds or changes, and on
+each line of an untracked file, and the author of the PR must fix only those findings. For each finding, read the line
+of the base branch in `git diff`. List each finding whose line on the base branch breaks the rule too under `upstream
+findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 
 **Ask the user before you name an identifier in an upstream convention, when `verify.py` flags the name as
 `NAR130`.** For example, GT5's `MultiblockTooltipBuilder` has about 40 `TT_*` fields, such as `TT_machineType`. A new

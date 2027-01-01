@@ -1,13 +1,13 @@
 ### Javadoc rules
 
-**Most members don't get a javadoc.** Write a javadoc for a top-level type (`NAR118`), and for a method when a reader
-can't learn from the method name and the comments in the method body what the method does. Keep a one-sentence
-summary on a top-level type even when the facts of the summary are in the declaration. Any other field, constant, or
-method gets a javadoc only for a fact that the name, type, value, and signature do not show. A javadoc whose facts
-are already in the declaration only costs the reader time. Cut such a javadoc whole. (J1-F07)
+**Don't give most members a javadoc.** Write a javadoc for a top-level type (`NAR118`), and for a method when a reader
+can't learn from the method name and the comments in the method body what the method does. Keep a one-sentence summary
+on a top-level type even when the facts of the summary are in the declaration. Give any other field, constant, or method
+a javadoc only for a fact that the name, type, value, and signature do not show. A javadoc whose facts are already in
+the declaration only costs the reader time. Cut such a javadoc whole. (J1-F07)
 
 **Review each entry of the `NAR116` review list of `verify.py`.** Write a javadoc on a listed method that fails the
-method test of **Most members don't get a javadoc**. Cut a listed javadoc or comment, on a type, a field, an enum
+method test of **Don't give most members a javadoc**. Cut a listed javadoc or comment, on a type, a field, an enum
 constant, or a method, when each fact of the javadoc or the comment is in the name or the code already. (J1-P34, Q05,
 R8-D18-resolved, R12-nar116-review)
 
@@ -31,7 +31,7 @@ public static final int MAX_ZOOM = 18;
 public static Tile tileAt(int zoom, int x, int y) {
 ```
 
-Start each javadoc that you keep with a summary sentence. Most javadocs that you keep have only the summary
+Start each javadoc that you keep with a summary sentence. Most javadocs that you keep should have only the summary
 sentence. (R9-09)
 
 **Cut a sentence when any of these is true:**
@@ -74,6 +74,6 @@ Write only facts that are true of the code, and leave out a consequence that an 
 - **`@throws` for every exception absent from the `throws` clause**, in the javadoc of a method. A checked exception
   is in the signature already. `NAR117` flags a `throw new X` with no `@throws X` line. (J1-P34, R8-D28-resolved)
 
-- **A javadoc is about its class alone.** Do not assert what another class does, do not claim to be
-  the only place something happens, and do not count callers. Name another class only where a reader
-  of *this* file needs the name to use this file. (R9-02)
+- **Write a javadoc about its class alone.** Do not assert what another class does, do not claim to
+  be the only place something happens, and do not count callers. Name another class only where a
+  reader of *this* file needs the name to use this file. (R9-02)

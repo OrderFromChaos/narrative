@@ -29,9 +29,9 @@ trip`, `clean week`, and `first-delay AUC` each stand for a procedure, and `clea
 a judgement. Write the procedure out, such as `trip on the first Monday with a detour`, or use a
 plain name with a definition.
 
-**A capitalized or quoted label is a coined term**, unless the label is a product, a proper noun, or
-a defined term. (R13-capitalized-label) Replace a made-up `Delay Window` or a word in scare quotes
-as R13-no-coined says.
+**Treat a capitalized or quoted label as a coined term**, unless the label is a product, a proper
+noun, or a defined term. (R13-capitalized-label) Replace a made-up `Delay Window` or a word in scare
+quotes as R13-no-coined says.
 
 **Name the members of a group again when the members are more than a sentence away.**
 (R13-group-label)
@@ -53,8 +53,8 @@ as R13-no-coined says.
 (R13-gloss-statistic) This covers AUC, p, r and a confidence interval. Judge by the people who read
 the page, and leave the job title aside. Write the gloss as an ordinary sentence on what the number
 means for the question of the page. Leave out a textbook definition. For example, `With an AUC of
-0.9, one rainfall threshold puts the late trip above the on-time trip in 90% of pairs.` A page for
-several audiences gets the gloss. When you don't know whether the readers use the statistic, ask the
+0.9, one rainfall threshold puts the late trip above the on-time trip in 90% of pairs.` Give a page
+for several audiences the gloss. When you don't know whether the readers use the statistic, ask the
 user.
 
 **Use a technical word in the exact sense of the word.** (R13-exact-sense) `a moving average removes

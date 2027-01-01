@@ -19,9 +19,9 @@ order files, prices.csv and stock.csv, or a reader can't tell which step writes 
 **Split or delete a catch-all node**, such as `kitchen, tills, delivery`. (R13-catch-all)
 
 **Draw separate diagrams for steps with different people, and draw a loop as a loop.**
-(R13-split-flow) The order request (shop to warehouse) and the restock request (warehouse to
-supplier) get two diagrams. Pack, check and re-pack is a loop, and a diagram of three boxes in a
-line doesn't show the loop.
+(R13-split-flow) Give the order request (shop to warehouse) and the restock request (warehouse to
+supplier) two diagrams. Pack, check and re-pack is a loop, and a diagram of three boxes in a line
+doesn't show the loop.
 
 **Write diagram text by the rules of the page.** (R15-diagram-text) Diagram text is the text of each
 node, participant, arrow, note, and group of a diagram. Name each step in diagram text by the act of

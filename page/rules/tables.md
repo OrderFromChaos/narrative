@@ -9,6 +9,6 @@ timetable time before a bus counts as late.
 column with the column's header, and left-align a text column with the column's header.
 
 **Group the rows of a table by kind of value, and sort the rows of each group by value.**
-(R14-row-order) Put groups of numbers first, and rows without a number last. A table of fares has
-fares in pounds from low to high, then fares in tokens from low to high, then `free`, then `not
+(R14-row-order) Put groups of numbers first, and rows without a number last. A table of fares must
+have fares in pounds from low to high, then fares in tokens from low to high, then `free`, then `not
 sold`.

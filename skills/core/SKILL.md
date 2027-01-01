@@ -32,14 +32,14 @@ python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
 **For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first, R15-cleanup-start)
 `verify.py` prints the code lines, the comment words, and the docstring words of each changed file, at the base and now.
 Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count (the change of the comment
-words and the docstring words) of the change. The base is the files at the start of the turn of the first
-`verify.py --cleanup` run of the cleanup. A cleanup that `/nar:cleanup` starts ends with the lead subagent. A cleanup in
-the user's session ends with the turn. A move of `HEAD` ends a cleanup too, and the next `--cleanup` run starts a new
-cleanup. To measure a later turn or session of a cleanup from the same base, pass the `--cleanup-base` that the first
-run printed, or the commit at the cleanup's start. When the run has `--since REF`, `verify.py` prints the net LOC and
-the net word count since merge-base(HEAD, REF) on a second line, such as for a PR. Put both lines in the report. Pass
-each triage file with `--triage`. A triage file has a line with `cut` or `keep` and a reason for each fact of the
-comments, by step 2 of **Cleaning up comments** in this skill. (R15-triage-form)
+words and the docstring words) of the change. The base is the files at the start of the turn of the first `verify.py
+--cleanup` run of the cleanup. A cleanup that `/nar:cleanup` starts ends with the lead subagent. A cleanup in the user's
+session ends with the turn. A move of `HEAD` ends a cleanup too, and the next `--cleanup` run starts a new cleanup. To
+measure a later turn or session of a cleanup from the same base, pass the `--cleanup-base` that the first run printed,
+or the commit at the cleanup's start. When the run has `--since REF`, `verify.py` prints the net LOC and the net word
+count since merge-base(HEAD, REF) on a second line, such as for a PR. Put both lines in the report. Pass each triage
+file with `--triage`. A triage file must have a line with `cut` or `keep` and a reason for each fact of the comments, by
+step 2 of **Cleaning up comments** in this skill. (R15-triage-form)
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section
 of `nar:<language>`.
@@ -89,8 +89,8 @@ Before writing or rewording a comment, follow **Writing a comment** in this skil
    replace `the config is read once, at startup` with `the config is read on each request`. (J1-F11)
 4. Write a new comment from the facts you kept, by the steps of **Writing a comment**.
 
-Reordering or trimming the existing comment's sentences is not a rewrite. The existing comment's
-terms, framing and sentence order are not reference material. (R10-cleanup-rewrite)
+Don't reorder or trim the existing comment's sentences in place of a rewrite. Don't use the existing comment's terms,
+framing and sentence order as reference material. (R10-cleanup-rewrite)
 
 **Use a term that passes one of two tests:**
 
@@ -100,7 +100,7 @@ terms, framing and sentence order are not reference material. (R10-cleanup-rewri
    pointer, such as `QuotaLedger` or `readManifest()`. Name an identifier in backticks even when its
    name is unclear. The reader can search for the name and read the code.
 
-A term that passes neither test gets a plainer word or a definition at the term's first use.
+Give a term that passes neither test a plainer word or a definition at the term's first use.
 (R11-rewrite-from-code, R11-pointer-wording)
 
 **Name a guard for the step that runs or is skipped on the value of the guard, or for the defect that the code would
@@ -135,12 +135,12 @@ For the last noun of a name, write the row of the value of the name:
 - in a collection, one element
 - in a class, one instance
 
-For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row has
-one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts on:
-the parameter with the word, or else the value that the function reads or changes, or else the return value. For a word
-for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
-`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null`
-for `taken` in `isSeatTaken()`.
+For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row must
+have one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts
+on: the parameter with the word, or else the value that the function reads or changes, or else the return value. For a
+word for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
+`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null` for
+`taken` in `isSeatTaken()`.
 
 1. **Describe the value.** Write the row of the new name in `.narrative_cache/words.md`. When the brief names a file
    of proposed rows, such as `.narrative_cache/proposed-a.md`, write the row in that file, and pass the file with
@@ -159,11 +159,11 @@ for `taken` in `isSeatTaken()`.
    again.
 5. **Rename a name that exists.** When a word of names that exist has multiple definitions, rename by `R15-one-word`.
 
-A row has the type of the value, the quantity, and one example value or the code that computes the value. The
-quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin,
-or the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value
-that isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one
-word, and the rows of a plural under the singular:
+A row must have the type of the value, the quantity, and one example value or the code that computes the value. The
+quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin, or
+the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value that
+isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one word, and
+the rows of a plural under the singular:
 
 ```markdown
 | Word | Name | Type | Quantity | Example |
@@ -194,16 +194,16 @@ the name. When an agent gives you a task, such as a hunt, use the rows that the 
 `verify.py --words --files FILES` with the files that you clean up. `verify.py` compares the words of the files with
 each other. Each run prints the next 40 words without a verdict in `.narrative_cache/judged-words.md`, and a row of the
 ledger for each word. For each word of the batch, take the steps **Write the rows** and **Rename a name that exists**,
-judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or
-`multiple`. Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict
-counts only for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a
-batch. (R15-batch-judge) Write `skip` for a word
-whose names in the scope are all outside the code of the task, with a reason that starts with `outside`. `verify.py`
-takes `one` or `multiple` only for a word with a row in `words.md` for each name of the word. Run the command again
-until the last line is `judged M of M words`. Keep each name with the mark `override`, because the name comes from the
-supertype, and give a new name a word that isn't in the name of an override. In a cleanup, a
-subagent takes these steps in the step **Word judge** of `nar:cleanup-lead`, and each Hunt takes the steps from
-**Describe the value** to **Pick another word** for each new name that the Hunt proposes.
+judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or `multiple`.
+Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict counts only
+for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch.
+(R15-batch-judge) Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
+that starts with `outside`. `verify.py` takes `one` or `multiple` only for a word with a row in `words.md` for each name
+of the word. Run the command again until the last line is `judged M of M words`. Keep each name with the mark
+`override`, because the name comes from the supertype, and give a new name a word that isn't in the name of an override.
+In a cleanup, a subagent must take these steps in the step **Word judge** of `nar:cleanup-lead`,
+and each Hunt must take the steps from **Describe the value** to **Pick another word** for each new name that the Hunt
+proposes.
 
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 
@@ -227,8 +227,8 @@ false once the callers change. When the reader needs the reason for a requiremen
 returns or changes: `Return a frozen mapping. The pricing functions call this on each request` → `Return a frozen
 mapping. The rates don't change while the process runs.` That docstring is on a method that subclasses override, and the
 developer of each override reads the docstring to learn what to return. A requirement on callers is part of the
-function's contract, such as `Call only from the main thread`. A fact about a function that this function calls is
-allowed. That call should be in the code below the comment.
+function's contract, such as `Call only from the main thread`. You may write a fact about a function that this function
+calls. That call should be in the code below the comment.
 
 **Don't describe what a function's callers do** is about the code of the callers. A fact about a value from outside the
 code is a **Source** fact, even when a caller passes the value to the function. A value from outside the code comes from
@@ -281,10 +281,11 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
   under **Decoding aids** in **Comments in <language>**, in the skill `nar:<language>`. (R10-Q42,
   R10-Q46)
   - above a regex, write a string that the regex matches. When the match boundary is unclear, add a string that the
-    regex rejects. Put each literal in backticks, one per line, so the match boundary is visible and a
-    developer can paste the literal into regex101. A description such as `any single character`
-    stays plain. (R10-regex-sample, R10-regex-literals)
-- A **Marker** is exempt from the tests. (R10-candor, R10-Q03, R10-Q05, R10-Q36, R10-Q38, R6-12, R8-block-comments)
+    regex rejects. Put each literal in backticks, one per line, so the match boundary is visible and a developer can
+    paste the literal into regex101. A description such as `any single character` must stay plain. (R10-regex-sample,
+    R10-regex-literals)
+- A **Marker** doesn't have to pass the tests. (R10-candor, R10-Q03, R10-Q05, R10-Q36, R10-Q38, R6-12,
+  R8-block-comments)
   - `FIXME:` incorrect behaviour, or behaviour that breaks soon after deploy. The finding of
     `verify.py` for a `FIXME:` is under **FIXME** in **Comments in <language>**, in the skill
     `nar:<language>`.
@@ -332,9 +333,9 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
   cheap, check the guarantee in the code: `store() rejects an oversized item, so the cache is never empty` →
   test for an empty cache in the loop condition (R10-Q24, R10-Q11, R10-other-modules,
   R10-check-invariant)
-- how one function uses a type, written on the type: `member order is the order plan.json lists a
-  snapshot's rules` belongs with the function that writes plan.json, or nowhere if the order is
-  already plain in that function (R10-usage-placement)
+- how one function uses a type, written on the type: `member order is the order plan.json lists a snapshot's rules` must
+  go with the function that writes plan.json, or nowhere if the order is already plain in that function
+  (R10-usage-placement)
 - a fact of another comment in the file. Keep the fact only in the comment at the code that the fact is about: the
   rounding rule in a comment above the call of `roundTotal()` in `exportInvoice()` and in the docstring of
   `roundTotal()` → the docstring of `roundTotal()` only. You may repeat a guarantee to the callers of a method in the
@@ -345,14 +346,15 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
 - a function's return contract. State it in the docstring, and only if the return type doesn't make
   the contract obvious. (R10-return-contract, `NAR019`)
 
-**Depth:** in proportion to the idea's difficulty for the reader. Write `signed error` on a rolling mean, and more
-sentences on a novel method. When the reader needs a second fact, such as the consequence of the first fact, write
-a second sentence, as a block of full sentences. The example is under **Depth** in **Comments in <language>**, in the
-skill `nar:<language>`. A one-line comment stays one clause, or two short sentences. (R10-Q16, R10-seed-2,
-R10-depth-sentences, R10-depth-example, R10-period-join)
+**Depth:** in proportion to the idea's difficulty for the reader. Write `signed error` on a rolling
+mean, and more sentences on a novel method. When the reader needs a second fact, such as the consequence of the first
+fact, write a second sentence, as a block of full sentences. The example is under **Depth** in **Comments in
+<language>**, in the skill `nar:<language>`. A one-line comment must stay one clause, or two short sentences. (R10-Q16,
+R10-seed-2, R10-depth-sentences, R10-depth-example, R10-period-join)
 
 **Sentence form:**
-- a one-line comment has a lowercase start, and doesn't end with a period. Several lines, and each docstring, are sentences. (R10-Q26, R10-Q35, R10-docstrings)
+- a one-line comment must have a lowercase start, and must not end with a period. Several lines, and each docstring,
+  must be sentences. (R10-Q26, R10-Q35, R10-docstrings)
 - two sentences over a connective such as `which`, `since`, `as`, or `, where`. A reader can attach the clause after a
   connective to the wrong noun. `the export waits for midnight UTC, since the bank closes the day then` → `export waits
   for midnight UTC. The bank closes the day at midnight UTC`. Write the fact in place of a comparison with `as` to other
@@ -373,14 +375,13 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   `verify.py` lists sentences with a free modifier for review (R12-no-free-modifier)
 - terse. Drop an article when the meaning stays the same. Keep the subject and verb (R10-seed-10,
   R10-terse-narrow)
-- each clause has a subject and a verb. A label for the thing is fine: `least recently used
-  first`, `Exact, case-sensitive comparison.` A predicate with the subject cut is not:
-  `Bound to one machine` → `` `LicenseKey` is bound to one machine ``, and
-  `named, so a recreated container gets it back` → `named volumes persist when a container is
-  recreated (e.g. docker compose down && docker compose up)`. (R10-subject-verb, `NAR020`)
-- each noun phrase refers to one real thing, at the moment the sentence is about. Name the object in
-  the program each noun phrase refers to, and rewrite when:
-  - the thing does not exist yet, or does not have its property yet: `openLog() creates a missing
+- each clause must have a subject and a verb. You may write a label for the thing: `least recently used first`, `Exact,
+  case-sensitive comparison.` Don't write a predicate with the subject cut: `Bound to one machine` → `` `LicenseKey` is
+  bound to one machine ``, and `named, so a recreated container gets it back` → `named volumes persist when a container
+  is recreated (e.g. docker compose down && docker compose up)`. (R10-subject-verb, `NAR020`)
+- each noun phrase must refer to one real thing, at the moment the sentence is about. Name the
+  object in the program each noun phrase refers to, and rewrite when:
+  - the thing does not exist yet, or does not have the property yet: `openLog() creates a missing
     log file` → `openLog() creates the log file if the file doesn't exist`
   - the property belongs to another object: `in the snapshot's timezone` → `in the policy's
     timezone`. A snapshot name is in UTC, and the timezone comes from the policy
@@ -392,8 +393,24 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
     Repeat the noun (R10-stand-in)
   - `it` or `its` after two or more singular nouns in one sentence. A reader can take the pronoun
     for either noun, even when only one of the nouns makes sense. Repeat the noun the pronoun stands
-    for, or split the sentence: `QuotaLedger extends Store, and it caches every read` → `QuotaLedger extends Store, and Store caches reads`. `NAR022` flags this form (R11-pronoun-grammar)
+    for, or split the sentence: `QuotaLedger extends Store, and it caches every read` → `QuotaLedger extends Store, and Store caches reads`. For `its`, take R16-pronoun-cut first. `NAR022` flags this form (R11-pronoun-grammar)
   (R10-referent)
+- cut a possessive pronoun, such as `its` or `their`, when the sentence means the same without the pronoun. Write `a`
+  or `the` in place of the pronoun when the sentence is wrong English without an article:
+  - `the bank sends payments sorted by their value date` → `the bank sends payments sorted by value date`
+  - `the vendor sends each route file with its header in Latin-1` → `the vendor sends each route file with a header in
+    Latin-1`
+
+  When the sentence means the same without the pronoun, don't write the noun a second time in place of the pronoun.
+  `payments sorted by the value date of the payments` has the same facts as `payments sorted by value date`.
+
+  When the sentence means another thing without the pronoun, keep the pronoun. `the bank export has accounts with
+  closed sub-accounts` is about only the accounts with a closed sub-account, and `the bank export has accounts with
+  their closed sub-accounts` is about each account. When the sentence means another thing without the pronoun, and the
+  pronoun could stand for more than one noun of the sentence, write the possessive of the noun in place of the pronoun:
+  `the scheduler moves a job from the worker to the queue after its timeout` → `the scheduler moves a job from the
+  worker to the queue after the worker's timeout`.
+  (R16-pronoun-cut)
 - the concrete thing. A phrase such as `what the X does to the Y` is abstract: `Say what the fact requires of the code` →
   `Write what the change breaks` (R10-nominal-chain)
 - check each claim of a comment on each path through the code below the comment. Cut a claim that is true on some
@@ -423,7 +440,7 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   R12-every, R12-only)
 - the full term when a short form is ambiguous: `zone` → `timezone` (R10-clipped-terms)
 - contractions and the imperative: `Sorting is not done here` → `Don't sort here` (R10-Q28, R10-Q29, R10-we)
-- a negation is on the verb, such as `doesn't`, `isn't`, or `can't`. Don't put `no`, `nothing`, or
+- put a negation on the verb, such as `doesn't`, `isn't`, or `can't`. Don't put `no`, `nothing`, or
   `none` on the subject or object of a verb, or after `is`:
   - `exportMonth() writes nothing for an empty month` → `exportMonth() doesn't write a file for an
     empty month`
@@ -431,9 +448,9 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   - `no invoice is sent twice` → `an invoice isn't sent twice`
   - `fields that no parser reads` → `fields that parseInvoice() doesn't read`
   `NAR025` flags this form (R12-negate-verb)
-- a condition as a clause after `when` or `if`. The clause has a subject and a verb. Don't write
-  the condition as a phrase after `at`, `with`, `beside`, `against`, `on`, or `for` at the start of
-  a sentence:
+- a condition as a clause after `when` or `if`. The clause must have a subject and a verb. Don't
+  write the condition as a phrase after `at`, `with`, `beside`, `against`, `on`, or `for` at the
+  start of a sentence:
   - `with a full disk, export() deletes the partial file` → `when the disk is full, export()
     deletes the partial file`
   - `with an expired token, the retry fails` → `when the token has expired, the retry fails`
@@ -451,12 +468,10 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   cut the fragment:
   - `The size of this batch (number of rows)` on the field `size` → no docstring, and the name
     `rowCount`
-  - `A pool of connections to the report database.` on the class `ReportConnectionPool` →
-    `` `ReportConnectionPool` opens one connection for each worker thread, and closes the connection when the thread
-    ends. ``
-  A label is fine on a constant, an enum constant, or a field when the label has a fact that isn't
-  in the name, such as the look of a style. The text of a `@param`, `@return`, or `Args:` entry may be
-  a label too:
+  - `A pool of connections to the report database.` on the class `ReportConnectionPool` → `` `ReportConnectionPool`
+    opens one connection for each worker thread, and closes the connection when the thread ends. `` You may write a
+    label on a constant, an enum constant, or a field when the label has a fact that isn't in the name, such as the look
+    of a style. The text of a `@param`, `@return`, or `Args:` entry may be a label too:
   - `` `render()` fills the row with a background color `` on the enum constant `HIGHLIGHT` →
     `A yellow background behind the whole row.`
   When the fact fits in the name, rename the field. `NAR029` flags a sentence without a verb in
@@ -490,12 +505,12 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   and three are separated by a blank line` → `records are separated by blank lines`, and `A file
   with 10,000 bad rows emits one record at the default level` → `emit one status record per file`
   (R10-Q40, R12-no-scenario)
-- a worked example matches what the code does for every case in the example: not `with a->b and
-  b->c, a and c compare unequal` when a and b also compare unequal (R10-worked-example)
+- a worked example must match what the code does for every case in the example: not `with a->b and b->c, a and c compare
+  unequal` when a and b also compare unequal (R10-worked-example)
 - no semicolon and no dash. Write two sentences (R10-no-semicolon, `NAR013`)
-- Write two sentences in place of a clause joined by a colon, or of an `X: Y` opening. When the
-  half after the colon is a definition of the word before the colon, cut the definition:
-  `# idempotent: a second run leaves the table unchanged` → `# idempotent`. A colon is fine before a code
+- Write two sentences in place of a clause joined by a colon, or of an `X: Y` opening. When the half
+  after the colon is a definition of the word before the colon, cut the definition: `# idempotent: a
+  second run leaves the table unchanged` → `# idempotent`. You may write a colon before a code
   example or a bulleted list (R12-colon)
 - a list of more than two items after a colon in bullets. Put a sentence about the list above
   the bullets. A list of two items may be inline.
@@ -509,7 +524,7 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   ```
   (R12-bulleted-list)
 - use the Oxford comma (R12-oxford-comma)
-- a comment line over the line limit is wrapped onto the next line. Never change the wording to fit (R11-wrap-not-reword)
+- wrap a comment line over the line limit onto the next line. Never change the wording to fit (R11-wrap-not-reword)
 - **re-wrap with `verify.py`.** Before the checks, `verify.py` fills each paragraph of a
   comment or doc comment up to column 120, in each language, and under `--since` only a paragraph
   with a changed line. Line breaks of a blank comment line, a list item, a block tag, a sample, and
@@ -522,12 +537,12 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
   the comment. The
   `X would` form in full is under **Fence** in **Comments in <language>**, in the skill
   `nar:<language>`. (R10-fence-form, R10-fence-fact, R10-fence-alternative)
-- a comment on one branch of a `match`, `switch`, or `if` chain is about what only that branch does. A reason
-  that covers each branch goes above the branches once. Cut it when a name such as `local` already makes
-  the reason obvious (R10-branch-comment)
-- directly above the statement it concerns. Above the enclosing block is too far. Put a comment
-  inside a try block above the call the comment concerns, and keep the comment off the `try` line.
-  Put a comment on an argument above the call that passes the argument. End-of-line for a short note. (R10-Q34, R10-locality, R10-fence-form,
+- a comment on one branch of a `match`, `switch`, or `if` chain must be about what only that branch
+  does. Put a reason that covers each branch above the branches once. Cut it when a name such as
+  `local` already makes the reason obvious (R10-branch-comment)
+- directly above the statement it concerns. Don't put the comment above the enclosing block. Put a comment inside a try
+  block above the call the comment concerns, and keep the comment off the `try` line. Put a comment on an argument above
+  the call that passes the argument. End-of-line for a short note. (R10-Q34, R10-locality, R10-fence-form,
   R10-argument-placement)
 - in a comment or a docstring, make the subject of each sentence after the first a noun from the sentence before. A
   tag line, such as `@param` or `Returns:`, may have another subject. When a noun of the sentence before can't be the
@@ -541,10 +556,9 @@ R10-depth-sentences, R10-depth-example, R10-period-join)
     `ConversionRateCache` drops each conversion rate older than `RATE_TTL_SECONDS`. ``
 
 `NAR012` to `NAR016` and `NAR018` check part of these lists. Check each comment and docstring you write or change
-against all of the lists. A dash after a list-item term is allowed. `NAR015` also flags `no longer` about
-data. Such a sentence usually has data as the subject of an agent verb, so reword the sentence.
-(R10-lint, R10-skill-gaps, R10-list-dash, R10-nar015-scope,
-R10-nar016, R10-nar018)
+against all of the lists. You may write a dash after a list-item term. `NAR015` also flags `no longer` about data. Such
+a sentence usually has data as the subject of an agent verb, so reword the sentence. (R10-lint, R10-skill-gaps,
+R10-list-dash, R10-nar015-scope, R10-nar016, R10-nar018)
 
 `NAR017` flags an agent verb on a subject that can't act. Such a subject is a noun for something other than a
 person. An agent verb is a verb for something only a person does:
@@ -553,13 +567,12 @@ person. An agent verb is a verb for something only a person does:
   file`
 
 The rule covers documents too: `the report names it` → `named in the report`. A table, figure, or example on the page
-can show what is in the table, figure, or example: `the table below shows the totals`. A program or an element of a
-screen doesn't show anything: `the summary shows the totals` → `the summary has the totals`. A machine may feed or
-receive in the sense of the domain: `a pump feeding a boiler` is fine. A verb of code is a finding too when the act
-behind the verb is vague. Name the change: `Enumerator.resolve() applies it` → `resolve() sets the tier of each
-recipe`. (R12-agentverb-rulings)
-`agentverbs.py` reports `NAR017`. `verify.py` runs `agentverbs.py`. `agentverbs.py` parses each sentence, and flags
-some noun compounds and participles by mistake. (R10-agentverb-check, R10-agentverb-agency)
+may show what is in the table, figure, or example: `the table below shows the totals`. Don't write that a program or an
+element of a screen shows something: `the summary shows the totals` → `the summary has the totals`. A machine may feed
+or receive in the sense of the domain: `a pump feeding a boiler` is fine. A verb of code is a finding too when the act
+behind the verb is vague. Name the change: `Enumerator.resolve() applies it` → `resolve() sets the tier of each recipe`.
+(R12-agentverb-rulings) `agentverbs.py` reports `NAR017`. `verify.py` runs `agentverbs.py`. `agentverbs.py` parses each
+sentence, and flags some noun compounds and participles by mistake. (R10-agentverb-check, R10-agentverb-agency)
 
 To fix a `NAR017` finding, make the subject the person or program that does the act, and keep the
 verb: `the invoice tells the customer the due date` → `billing service prints the due date on
@@ -582,9 +595,9 @@ connective rule is in **Sentence form**. (R11-connective-as-where)
 `NAR022`, from the same check, is `it` or `its` after two or more singular nouns in one sentence.
 The referent rule is in **Sentence form**. (R11-pronoun-grammar)
 
-**A finding is information.** (R15-finding-fix) Check the sentence of a finding against the rule of the finding and
-against the code below the sentence. When a code change makes the sentence unnecessary, make the change and delete the
-sentence. Otherwise rewrite or delete the sentence, except in three cases. In each of the three cases, leave the
+**Treat a finding as information.** (R15-finding-fix) Check the sentence of a finding against the rule of the finding
+and against the code below the sentence. When a code change makes the sentence unnecessary, make the change and delete
+the sentence. Otherwise rewrite or delete the sentence, except in three cases. In each of the three cases, leave the
 sentence:
 
 1. **A misparse.** The flagged words are not the subject and verb, or not one clause, in what you wrote.
@@ -595,8 +608,8 @@ sentence:
 
 Don't add a new fact or a qualifier in the rewrite for a finding.
 
-Do not drop a finding from the output, with `grep -v` or otherwise. A finding that you take for a
-tool error goes in your report with the file and line. When the user decides to keep a finding, keep
+Do not drop a finding from the output, with `grep -v` or otherwise. Put a finding that you take for
+a tool error in your report with the file and line. When the user decides to keep a finding, keep
 only that finding, and only in that pass. (R11-no-filter)
 
 **Never add a `noqa` yourself.** Exceptions are under **noqa** in **Comments in <language>**, in
@@ -614,19 +627,17 @@ Take these steps in order before writing or rewording a comment. **Comment kinds
    - `distance: float  # in meters` → `distance: Meters`
    - `total  # in cents` → `totalCents`
    - `delay  # seconds between retries` → `retryDelaySeconds`
-2. **Guarantee the precondition in code.** Establish a cheap precondition, such as sorted input,
-   upstream in the call flow. Don't establish the precondition in the function that depends on the
-   precondition. Don't write a comment. For example, sort the input of a binary search before the
-   call. If a code change removes a trap, such as a call in the wrong order, make the change, and
-   don't write a comment. When explaining how a step of the code works takes more than one plain
-   clause, extract the step into a function with a name, or use the standard construct of the
-   language, and don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word
-   becomes `Counter(words)`. (R10-Q19, R10-footgun, R10-hard-comment)
-3. **Match a kind.** Write a comment only if it is one of the four **Comment kinds**, passes that
-   kind's test, and is not under **Never**. Deleting is a valid outcome of a rewrite when the content
-   fails the test. When only the wording breaks a rule, rewrite the wording and keep the content:
-   `without the lock, two writers interleave their lines` → `two writers can interleave lines in
-   the log`. (R10-keep-content)
+2. **Guarantee the precondition in code.** Establish a cheap precondition, such as sorted input, upstream in the call
+   flow. Don't establish the precondition in the function that depends on the precondition. Don't write a comment. For
+   example, sort the input of a binary search before the call. If a code change removes a trap, such as a call in the
+   wrong order, make the change, and don't write a comment. When explaining how a step of the code works takes more than
+   one plain clause, extract the step into a function with a name, or use the standard construct of the language, and
+   don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word becomes `Counter(words)`.
+   (R10-Q19, R10-footgun, R10-hard-comment) 3. **Match a kind.** Write a comment only if it is one of
+   the four **Comment kinds**, passes that kind's test, and is not under **Never**. You may delete the comment in a
+   rewrite when the content fails the test. When only the wording breaks a rule, rewrite the wording and keep the
+   content: `without the lock, two writers interleave their lines` → `two writers can interleave lines in the log`.
+   (R10-keep-content)
 4. **Set depth and sentence form** by **Depth** and **Sentence form**.
 
 
@@ -678,8 +689,8 @@ under **Scope of a change** in `nar:repo`.
      - `Raises`, for an entry of a `Raises:` section
      - a part of a module docstring that `NAR009` requires: `module summary` or `usage example`
 
-   Keep a fact only when you can't state the fact in code, and the fact passes one of the tests of the list for a
-   keep. A true fact can still go.
+   Keep a fact only when you can't state the fact in code, and the fact passes one of the tests of the list for a keep.
+   A true fact may still go.
 3. **Reword.** Rewrite each comment that stays from the facts that passed step 2, by **Writing a comment**. Don't add
    a fact or a qualifier when you fix the wording.
 4. **Measure.** Run `verify.py --cleanup`.
@@ -691,11 +702,11 @@ under **Scope of a change** in `nar:repo`.
 **In a cleanup, check each name in the files that you clean up against Naming of the language skill, such as
 `nar:python` or `nar:gtnh`, against the two term tests of Comments, and against `R15-guard-names`.** (R15-cleanup-names)
 For a language without a skill, such as C, check against the two term tests and `R15-guard-names`. In a cleanup that
-`nar:cleanup-lead` runs, the Hunts' renames replace the check of each name. In a generated
-codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that the program
-looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human codebase, keep
-the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report, and name the
-rule.
+`nar:cleanup-lead` runs, you may leave out the check of each name, because the Hunts' renames replace the check. In a
+generated codebase, rename each name that fails a rule, except the name of a saved value, a config key, or a name that
+the program looks up at run time (`R15-name-reader`). Make the renames in the step **Change the code**. In a human
+codebase, keep the name (R15-codebase-kind). In both kinds of codebase, list each name that fails a rule in the report,
+and name the rule.
 
 - `stamp` on `Invoice` for the time the invoice was sent → `sentAt`
 - `cachedConversionRates`, where `priceOrder()` loads fresh conversion rates for each order → `conversionRates`
@@ -721,7 +732,7 @@ change, such as a rename, a new type or a shared function, often changes several
 - a `RefundError` split from `BillingError` changes the module of the errors and each `except BillingError`
 
 Take step 1 with one agent, over each file in the scope, and run the tests. Then you may split steps 2 to 5 across
-subagents. A subagent with a list of files can't make a change outside the list.
+subagents. A subagent with a list of files must not make a change outside the list.
 
 **Clean up each file in the scope, even a file that the user reviewed or committed.** (R15-reviewed-files) A reviewer of
 a diff checks the changed lines, and the other lines of the file can still fail a rule.
@@ -743,10 +754,10 @@ route, a field, or a config key without a use in the repository. Code has a use 
 - the program looks up the name at run time
 - the code is an entry point
 
-A call from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside
-the repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
-repository can have a key that you cut, make the code that reads the config file accept the key. Dead code that an
-open issue or a plan in the repository names is a question for the user. A cut of other dead code isn't a question
+A call from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside the
+repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
+repository can have a key that you cut, make the code that reads the config file accept the key. Ask the user about dead
+code that an open issue or a plan in the repository names. Don't ask the user about a cut of other dead code
 (R15-clear-behaviour).
 - `refundLegacyInvoice()`, the `/refunds/legacy` route of the function, and `test_refund_legacy.py`, where a page or a
   script of the repository doesn't post to the route → cut the three
@@ -795,7 +806,8 @@ Take these steps for each sentence of the sentence list.
 2. For each noun phrase, name the variable, function, file, or value that the phrase refers to. If
    you can't name one, or you can name two, rewrite. Check each descriptive word of the phrase by
    **A descriptive word in a term is a claim**. For each pronoun, name the noun the pronoun stands
-   for. If that noun is in another sentence, repeat the noun. (R10-stand-in)
+   for. If that noun is in another sentence, repeat the noun. For `its` or `their`, take R16-pronoun-cut of
+   **Sentence form** first. (R10-stand-in)
 3. For a sentence of a comment or a docstring, list the code paths that reach the line, such as
    each branch, each caller, and each failure. Check the claim on each path. Cut a claim that is
    false on a path, and leave the paths to the code. For a sentence of a page, check the claim
@@ -838,7 +850,7 @@ a comment. The scope of the rules and the `verify.py` of a page depend on where 
   path of the page to the `verify.py` of `nar:page`.
 
 Write a page about current code and data, with no changelog wording such as `now`, `no longer`, or
-`was changed to`. Changelog wording belongs only in a changelog file that already exists in the
+`was changed to`. Put changelog wording only in a changelog file that already exists in the
 repository, such as `CHANGELOG.md`. Create a changelog file only when the user asks for one.
 (R11-page-changelog)
 
@@ -885,6 +897,25 @@ Write `the` once before a list of nouns.
 
 **State a fact in the positive form when a positive form exists.** (R14-positive-form)
 `Staff tickets don't need a seat number` → `Staff tickets are valid on any seat`.
+
+**Write a requirement with `must` or `should`, and keep a fact as written.** (R16-requirement-form) A requirement in
+the present tense has the form of a fact. To test a sentence of a page or of instructions for an agent, suppose one case
+that doesn't match the sentence, such as a driver who skips the tyre check for `Each driver checks the tyres before a
+shift`. When the right fix is a change of the sentence, the sentence is a fact. When the right fix is a change of what
+the person, the program, or the text does, the sentence is a requirement:
+- Write `must` when an exception isn't allowed: `Each driver checks the tyres before a shift` → `Each driver must
+  check the tyres before a shift`
+- Write `must not` for a ban: `A driver doesn't leave the depot with a warning light on` → `A driver must not leave the
+  depot with a warning light on`
+- Write `should` when a person may do otherwise for a good reason: `A timetable has one name for each stop` → `A
+  timetable should have one name for each stop`
+
+Write a permission with `may`: `A driver swaps a shift with another driver` → `A driver may swap a shift with another
+driver`. When a requirement is on the reader, you may write an imperative in place of `must` or `must not`, such as
+`Check the tyres before each shift` or `Don't leave the depot with a warning light on` in a handbook for drivers.
+
+`Route 12 has 14 stops` and `Drivers skip the tyre check when a bus is late` are facts. Keep a sentence with `must`,
+`should`, `may`, `has to`, or `needs to` as written.
 
 `verify.py` runs only the checks of `wording.py` and `agentverbs.py` on a page. `verify.py` writes
 the lists of **Prose review** for each named page too. When the run has `--since`, `verify.py`

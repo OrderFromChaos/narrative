@@ -1,0 +1,530 @@
+diff --git a/p1/t1/narrative.py b/p1/t1/narrative.py
+index 91ee906..6cc9928 100644
+--- a/p1/t1/narrative.py
++++ b/p1/t1/narrative.py
+@@ -1,21 +1,18 @@
+-        The open handle. The caller closes it.
++        The caller must close the handle.
+ 
+     Raises:
+-        LoadError: The file is missing, or the operating system refused to open it.
++        LoadError: The file is missing or unreadable.
+     """
+-    # newline='' is required by csv: the reader has to see the line endings inside quoted fields.
+-    # errors='replace' keeps one bad byte from aborting a whole load -- the row it lands in is
+-    # rejected on its own merits instead, and the other rows still arrive.
+     try:
++        # open() without newline='' would turn \r\n into \n, even inside a quoted CSV field.
++        # The default errors='strict' would raise UnicodeDecodeError at the first invalid UTF-8 byte and stop the load.
+         return csv_path.open(newline='', encoding='utf-8', errors='replace')
+     except OSError as exc:
+         raise rejectLoad(f'cannot read {csv_path}') from exc
+ 
+ 
+ def logLoadTally(csv_path: Path, loaded: int, rejections: Sequence[Rejection]) -> None:
+-    # The tally is what an operator can act on; an individual bad row only becomes useful once
+-    # they have decided to go looking, so those stay at DEBUG behind --verbose. A file with 10,000
+-    # bad rows emits one record at the default level, not 10,000.
++    # an operator can act on the tally, so logLoadTally() logs each skipped row at DEBUG
+     for rejection in rejections:
+         LOG.debug('row_skipped', extra={'fields': {'source_line': rejection.line, 'reason': rejection.reason}})
+ 
+diff --git a/p10/billing_reconciler/rules.py b/p10/billing_reconciler/rules.py
+index c2a9de8..13f39ab 100644
+--- a/p10/billing_reconciler/rules.py
++++ b/p10/billing_reconciler/rules.py
+@@ -1,4 +1,4 @@
+-# JSON object keys are always strings, so only the values need checking
++# json.loads() returns str keys, so the check skips the keys
+ region_aliases = document['region_aliases']
+ if not isinstance(region_aliases, dict) or not all(isinstance(alias, str) for alias in region_aliases.values()):
+     raise _rejectRules(rules_path, 'region_aliases is not an object of string to string')
+diff --git a/p11/billing_reconciler/logs.py b/p11/billing_reconciler/logs.py
+index 46b1dac..8c8dfc5 100644
+--- a/p11/billing_reconciler/logs.py
++++ b/p11/billing_reconciler/logs.py
+@@ -1,4 +1,4 @@
+-# a library caller that configures no logging sees nothing, not the last-resort stderr handler
++# when a program doesn't configure logging, logging.lastResort prints LOG's warnings to stderr unless LOG has a handler
+ LOG.addHandler(logging.NullHandler())
+ 
+ 
+diff --git a/p12/billing_reconciler/reconcile.py b/p12/billing_reconciler/reconcile.py
+index 159081e..9a1a4ad 100644
+--- a/p12/billing_reconciler/reconcile.py
++++ b/p12/billing_reconciler/reconcile.py
+@@ -1,4 +1,4 @@
+-# list before reading rules: a missing input_dir would otherwise report as a missing rules file
++# if readRules() ran first, a missing input_dir would raise the error for a missing rules file
+ inventory_paths = inventory.listInventoryPaths(input_dir, rules_path=resolved_rules_path)
+ reconcile_rules = rules.readRules(resolved_rules_path)
+ read_inventory = inventory.readInventory(inventory_paths)
+diff --git a/p13/v2_drift_checker/skill.py b/p13/v2_drift_checker/skill.py
+index e6499bd..0199941 100644
+--- a/p13/v2_drift_checker/skill.py
++++ b/p13/v2_drift_checker/skill.py
+@@ -1,3 +1,30 @@
++"""Check the calibration drift of each device in a SQLite database against the tolerance of the device.
++
++skill.py takes the mean signed error of the latest `window` readings of each device in calibration_readings, and appends
++each event to `LOG_PATH` as a JSON line.
++
++Usage:
++    $ python3 skill.py calibration.db
++    $ python3 skill.py calibration.db --config site_tolerances.json
++
++The config is `DEFAULT_CONFIG_PATH`, or the file after --config. A tolerance is in the unit of the readings:
++
++    {"window": 3, "tolerances": {"PUMP-01": 0.05, "PUMP-02": 0.05, "PUMP-03": 0.05, "PUMP-04": 0.05}}
++
++The report on stdout:
++
++    device            readings    mean error   tolerance  status
++    PUMP-03                  3       -0.1033      0.0500  FAIL
++    PUMP-04                  -             -           -  insufficient_readings
++    3 devices assessed: OK=1, WARN=1, FAIL=1; 2 skipped, 1 malformed rows
++
++Exit codes:
++    0  each row parsed, and each device is OK or WARN
++    1  a device is FAIL
++    2  the config or the database is unusable
++    3  a device was skipped or a row was malformed, and the other devices are OK or WARN
++"""
++
+ from __future__ import annotations
+ 
+ import json
+@@ -27,16 +54,6 @@ EXIT_RUN_INCOMPLETE = 3
+ 
+ 
+ def main() -> int:
+-    """Classify every device in the calibration database and print the summary on stdout.
+-
+-    Each stage that can stop the run is caught separately, so the log names the stage rather than a
+-    tuple of unrelated causes.
+-
+-    Returns:
+-        0 when every device was judged OK or WARN, 1 when at least one device is FAIL, 2 when the
+-        config or the database stopped the run before it could start, 3 when nothing failed but
+-        some device or some row could not be judged at all.
+-    """
+     parser = ArgumentParser(description='Classify calibration drift per device.')
+     parser.add_argument('db_path', type=Path)
+     parser.add_argument('--config', dest='config_path', type=Path, default=DEFAULT_CONFIG_PATH)
+@@ -59,28 +76,15 @@ def main() -> int:
+ 
+     if any(assessment.classification is Classification.FAIL for assessment in report.assessments):
+         return EXIT_DEVICE_FAILED
+-    # A device nobody could judge is not a pass: it leaves the fleet unchecked, so the run is
+-    # incomplete rather than clean, and the caller can tell the two apart by the code.
+     return EXIT_RUN_INCOMPLETE if (report.skipped or report.malformed_rows) else EXIT_SUCCESS
+ 
+ 
+ def loadConfig(config_path: Path) -> DriftConfig:
+-    """Read the drift config into a frozen value, once, at the process boundary.
+-
+-    The file is a JSON object with `window`, how many of the most recent readings the rolling mean
+-    covers, and `tolerances`, mapping a device id to the largest mean error that is still
+-    acceptable for it, in the unit the readings are recorded in.
+-
+-    Args:
+-        config_path: JSON file holding window and tolerances.
+-
+-    Returns:
+-        The parsed config. Nothing downstream re-checks it.
+-
++    """
+     Raises:
+-        ConfigError: The file is missing, unreadable, not JSON, not an object, has no usable window
+-            or tolerances, or gives a device a tolerance that is not a positive number.
++        ConfigError: The file is missing or unreadable, isn't a JSON object, or has an invalid window or tolerance.
+     """
++    # a rolling mean over one reading is a spot check and doesn't show a trend
+     SMALLEST_USABLE_WINDOW = 2
+ 
+     if not config_path.is_file():
+@@ -104,8 +108,6 @@ def loadConfig(config_path: Path) -> DriftConfig:
+         raise ConfigError(f'config root must be a JSON object: {config_path}')
+ 
+     window = raw.get('window')
+-    # A window of one is a single reading, which is a spot check and not a trend, so it is rejected
+-    # here rather than quietly producing an assessment nobody should act on.
+     if not isinstance(window, int) or window < SMALLEST_USABLE_WINDOW:
+         logEvent(LogLevel.ERROR, 'config_unusable', config_path=str(config_path), problem='bad_window')
+         raise ConfigError(f'window must be an integer of at least {SMALLEST_USABLE_WINDOW}, got {window!r}')
+@@ -135,18 +137,9 @@ def loadConfig(config_path: Path) -> DriftConfig:
+ 
+ 
+ def loadReadings(db_path: Path) -> ReadingBatch:
+-    """Read every calibration row and group it by device, oldest reading first.
+-
+-    Args:
+-        db_path: SQLite file holding the calibration_readings table.
+-
+-    Returns:
+-        The readings per device plus how many rows were unusable. A row that cannot be parsed is
+-        counted and dropped, because one bad row must not cost the whole fleet its check.
+-
++    """
+     Raises:
+-        DatabaseError: The file is not there, SQLite would not open it, or the query failed -- in
+-            which case no device has a trustworthy history and there is nothing to report.
++        DatabaseError: The file is missing, SQLite can't open the file, or the query fails.
+     """
+     SELECT_SQL = (
+         'SELECT device_id, taken_at, reference_value, measured_value'
+@@ -159,7 +152,7 @@ def loadReadings(db_path: Path) -> ReadingBatch:
+         raise DatabaseError(f'calibration database does not exist: {db_path}')
+ 
+     try:
+-        # Read-only: a checker that can write is a checker that can corrupt the evidence it reads.
++        # NEVER write to the calibration database
+         connection = sqlite3.connect(f'file:{db_path}?mode=ro', uri=True)
+     except sqlite3.Error as exc:
+         logEvent(LogLevel.ERROR, 'database_unusable', db_path=str(db_path), problem='unopenable')
+@@ -189,21 +182,10 @@ def loadReadings(db_path: Path) -> ReadingBatch:
+ 
+ 
+ def parseRow(row: tuple[object, ...]) -> RowResult:
+-    """Turn one row of the calibration table into a Reading or a MalformedRow.
+-
+-    Pure and total: every way a row can be unusable comes back as a value, so the loader needs no
+-    try around it. SQLite columns are typeless -- a text value in a REAL column is legal and arrives
+-    as a str -- so the types are checked here rather than assumed from the schema.
+-
+-    Args:
+-        row: device_id, taken_at, reference_value, measured_value, straight off the cursor.
+-
+-    Returns:
+-        A Reading whose timestamp is already a datetime, or a MalformedRow naming the column that
+-        was wrong and showing what was in it.
+-    """
++    """Parse one row of calibration_readings into a Reading, or into a MalformedRow without raising."""
+     device_id, taken_at, reference_value, measured_value = row
+ 
++    # SQLite stores text that isn't a number as TEXT, even in a REAL column
+     if not isinstance(device_id, str) or not device_id:
+         return MalformedRow(RowProblem.BAD_DEVICE_ID, repr(device_id))
+     if not isinstance(taken_at, str):
+@@ -212,8 +194,7 @@ def parseRow(row: tuple[object, ...]) -> RowResult:
+         return MalformedRow(RowProblem.BAD_VALUE, f'{reference_value!r}, {measured_value!r}')
+ 
+     try:
+-        # On 3.10 fromisoformat only reads what isoformat() writes -- no trailing 'Z', no
+-        # abbreviated forms. The pipeline writes isoformat, so anything else is not our row.
++        # the pipeline that fills calibration_readings writes taken_at with datetime.isoformat()
+         parsed_at = datetime.fromisoformat(taken_at)
+     except ValueError:
+         return MalformedRow(RowProblem.BAD_TIMESTAMP, taken_at)
+@@ -227,19 +208,12 @@ def parseRow(row: tuple[object, ...]) -> RowResult:
+ 
+ 
+ def assessDrift(batch: ReadingBatch, config: DriftConfig) -> DriftReport:
+-    """Classify each device against its own tolerance, keeping going past the ones it cannot judge.
+-
+-    A device with no tolerance in the config and a device with fewer readings than the window are
+-    both reported as skipped rather than guessed at: the first is a config gap someone has to
+-    close, the second makes the rolling mean a measure of noise rather than of drift.
+-
++    """
+     Args:
+-        batch: Readings grouped by device, oldest first within each device.
+-        config: Window length and per-device tolerance, already parsed.
++        batch: The readings of each device must be oldest first.
+ 
+     Returns:
+-        One assessment per judged device and one entry per skipped device, both ordered by device
+-        id, carrying the batch's malformed row count through to the summary.
++        Assessments and skipped devices in order of device id.
+     """
+     assessments: list[DeviceAssessment] = []
+     skipped: list[SkippedDevice] = []
+@@ -247,8 +221,6 @@ def assessDrift(batch: ReadingBatch, config: DriftConfig) -> DriftReport:
+     for device_id in sorted(batch.by_device):
+         readings = batch.by_device[device_id]
+         tolerance = config.tolerance_by_device.get(device_id)
+-        # One skip path, not one per reason: the two differ in a single token, and mypy still
+-        # narrows tolerance to float below because the `or` can only be false with both sides false.
+         if tolerance is None or len(readings) < config.window:
+             reason = SkipReason.NO_TOLERANCE_CONFIGURED if tolerance is None else SkipReason.INSUFFICIENT_READINGS
+             skipped.append(SkippedDevice(device_id, reason))
+@@ -291,29 +263,24 @@ def assessDrift(batch: ReadingBatch, config: DriftConfig) -> DriftReport:
+ 
+ 
+ def rollingMeanError(readings: Sequence[Reading], window: int) -> float:
+-    # Signed, not absolute: a bias drifting one way is what a calibration check is looking for, and
+-    # averaging the magnitudes would hide the sign while making pure noise look like drift.
+-    # fsum, not sum: the errors are small differences of large values, where naive addition loses
+-    # exactly the digits being measured. Callers pass a non-empty sequence.
+     recent = readings[-window:]
+ 
++    # a mean of abs(error) would hide the direction of a bias and would make noise look like drift
+     return math.fsum(reading.error for reading in recent) / len(recent)
+ 
+ 
+ def classify(mean_error: float, tolerance: float) -> Classification:
+-    # WARN is a leading indicator, not a smaller failure: the device is still inside tolerance but
+-    # close enough that the next service visit should recalibrate it before it goes out.
+     magnitude = abs(mean_error)
+ 
+     if magnitude > tolerance:
+         return Classification.FAIL
++    # a WARN device is inside tolerance, and a technician should recalibrate the device at the next service visit
+     if magnitude >= tolerance * WARN_FRACTION_OF_TOLERANCE:
+         return Classification.WARN
+     return Classification.OK
+ 
+ 
+ def printReport(report: DriftReport) -> None:
+-    # One format string for the heading and every row, so a column can only move in both at once.
+     ROW_FORMAT = '{:<16}{:>10}{:>14}{:>12}  {}'
+ 
+     print(ROW_FORMAT.format('device', 'readings', 'mean error', 'tolerance', 'status'))
+@@ -345,14 +312,12 @@ def logEvent(level: LogLevel, event: str, **fields: object) -> None:
+     record.update(fields)
+     LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
+ 
+-    # Reopened per record: a run killed mid-fleet still leaves a complete, parseable log behind.
++    # opening LOG_PATH once per run would lose buffered records when the run is killed
+     with LOG_PATH.open('a', encoding='utf-8') as handle:
+         handle.write(json.dumps(record) + '\n')
+ 
+ 
+ def severityFor(classification: Classification) -> LogLevel:
+-    # A WARN is still inside tolerance, so it is work to schedule; a FAIL is a device whose readings
+-    # cannot be trusted until someone touches it.
+     match classification:
+         case Classification.OK:
+             return LogLevel.INFO
+@@ -372,8 +337,6 @@ WINDOW_SIZES = st.integers(min_value=1, max_value=MAX_WINDOW)
+ 
+ 
+ def readingsWithErrors(errors: Sequence[float]) -> list[Reading]:
+-    # Only the difference matters to the rolling mean, so the reference is fixed and the measured
+-    # value carries the whole error.
+     REFERENCE_VALUE = 100.0
+     TAKEN_AT = datetime(2024, 1, 1, tzinfo=timezone.utc)
+ 
+@@ -382,8 +345,6 @@ def readingsWithErrors(errors: Sequence[float]) -> list[Reading]:
+ 
+ @given(errors=ERROR_SERIES, window=WINDOW_SIZES)
+ def testRollingMeanErrorStaysInsideTheObservedRange(errors: list[float], window: int) -> None:
+-    # A mean outside the range of its own inputs is the classic sign of the window being taken from
+-    # the wrong end or of a divisor that does not match the count summed.
+     EPSILON = 1e-6
+ 
+     readings = readingsWithErrors(errors)
+@@ -394,8 +355,6 @@ def testRollingMeanErrorStaysInsideTheObservedRange(errors: list[float], window:
+ 
+ @given(older=ERROR_SERIES, recent=FULL_ERROR_SERIES, window=WINDOW_SIZES)
+ def testRollingMeanErrorIgnoresReadingsBeforeTheWindow(older: list[float], recent: list[float], window: int) -> None:
+-    # The whole point of a rolling window is that history older than it cannot move the answer --
+-    # otherwise a device that drifted years ago never comes back to OK.
+     with_history = rollingMeanError(readingsWithErrors([*older, *recent]), window)
+ 
+     assert with_history == rollingMeanError(readingsWithErrors(recent), window)
+@@ -407,8 +366,6 @@ def testRollingMeanErrorIgnoresReadingsBeforeTheWindow(older: list[float], recen
+     tolerance=st.floats(min_value=1e-6, max_value=1e6, allow_nan=False, allow_infinity=False),
+ )
+ def testClassificationNeverImprovesAsTheErrorGrows(magnitude: float, growth: float, tolerance: float) -> None:
+-    # Monotonicity is the invariant that survives any retuning of WARN_FRACTION_OF_TOLERANCE, which
+-    # asserting the thresholds themselves would not.
+     SEVERITY = (Classification.OK, Classification.WARN, Classification.FAIL)
+ 
+     assert SEVERITY.index(classify(magnitude + growth, tolerance)) >= SEVERITY.index(classify(magnitude, tolerance))
+@@ -442,12 +399,10 @@ class RowProblem(Enum):
+     BAD_VALUE = 'bad_value'
+ 
+ 
+-class ConfigError(RuntimeError):
+-    """The drift config could not be turned into a usable set of tolerances."""
++class ConfigError(RuntimeError): ...
+ 
+ 
+-class DatabaseError(RuntimeError):
+-    """SQLite refused an operation the run cannot continue without."""
++class DatabaseError(RuntimeError): ...
+ 
+ 
+ @dataclass(frozen=True)
+@@ -459,7 +414,6 @@ class Reading:
+ 
+     @property
+     def error(self) -> float:
+-        # Signed: positive means the device reads high against the reference.
+         return self.measured_value - self.reference_value
+ 
+ 
+@@ -469,8 +423,6 @@ class MalformedRow:
+     detail: str
+ 
+ 
+-# Everything downstream of parseRow takes one of these two and nothing else; there is no third state
+-# where a row is half-checked, and no Reading can exist whose columns were the wrong type.
+ RowResult = Reading | MalformedRow
+ 
+ 
+diff --git a/p14/reconcile/__main__.py b/p14/reconcile/__main__.py
+index 5d8058c..20508e5 100644
+--- a/p14/reconcile/__main__.py
++++ b/p14/reconcile/__main__.py
+@@ -1,5 +1,4 @@
+-# a half-read rules file or a missing directory leaves nothing to reconcile, so neither the
+-# report nor the database is written
++# when the rules file or the input directory is unusable, the run stops before the report or the database is written
+ try:
+     reconciliation = reconcileDirectory(arguments.input_dir, rules_path=arguments.rules_path)
+ except (RulesError, InputDirectoryError) as exc:
+diff --git a/p14/reconcile/report.py b/p14/reconcile/report.py
+index 728a101..b9acd25 100644
+--- a/p14/reconcile/report.py
++++ b/p14/reconcile/report.py
+@@ -1,4 +1,4 @@
+-# a value the finding does not carry is null, never an empty string and never an absent key
++# each record has each key, and a value that the finding doesn't have is null
+ return {
+     'kind': finding.kind.value,
+     'resource_id': finding.resource_id,
+diff --git a/p2/skill/checks.py b/p2/skill/checks.py
+index 55ba5a1..253e244 100644
+--- a/p2/skill/checks.py
++++ b/p2/skill/checks.py
+@@ -3,21 +3,20 @@
+     return names
+ 
+ 
+-### Python already forces `global` in order to REBIND a module name -- omit it and you silently get
+-### a local instead. What Python does not force, and what no linter catches, is in-place MUTATION:
+-### CONFIG.clear(), CONFIG['k'] = v and CONFIG.field = v all change module state with no declaration
+-### and no error. That silent case is what this rule exists for. Read-only access is not flagged.
++# checks.py reports NAR001 for a function that changes module state in place without `global`. Ruff and pylint don't
++# report these changes:
++# - CONFIG.clear()
++# - CONFIG['k'] = v
++# - CONFIG.field = v
+ # fmt: off
+ MUTATING_METHODS = frozenset({
+     'append', 'extend', 'insert', 'remove', 'pop', 'clear', 'sort', 'reverse',
+     'update', 'setdefault', 'popitem', 'add', 'discard',
+     '__setitem__', '__delitem__', '__iadd__',
+ })
+-# Configuration calls mutate module state just as container methods do -- `LOG.addHandler(...)`
+-# changes what every later caller of LOG does. The marker tracks side effects, not containers.
+-# Deliberately excludes 'write' and 'load'. `LOG_PATH.write_text(...)` writes a file and mutates
+-# no module state, because a Path is a value. Including it made the flagship check fire on the
+-# documented pattern, with no way to silence it but a `global` that lied about a side effect.
++# A configuration call changes module state too. LOG.addHandler(...) changes where each later record of LOG goes. If
++# MUTATING_PREFIXES had 'write', checks.py would report NAR001 for LOG_PATH.write_text(...), and that call writes a
++# file without a change of module state.
+ MUTATING_PREFIXES = (
+     'set', 'add', 'remove', 'register', 'unregister', 'reset', 'delete', 'insert',
+     'enable', 'disable', 'configure', 'install', 'attach', 'detach',
+@@ -27,11 +26,6 @@ MUTATING_PREFIXES = (
+ 
+ 
+ def mutatesByName(method: str) -> bool:
+-    """Decide whether a method name reads as a mutation.
+-
+-
+-    Reads are not flagged (R2b-G1): `global` marks a side effect, not a dependency.
+-    """
+     module_vars = moduleLevelVariables(tree)
+     findings: list[Finding] = []
+ 
+@@ -44,16 +38,13 @@ def mutatesByName(method: str) -> bool:
+             if isinstance(node, (ast.Global, ast.Nonlocal)):
+                 declared.update(node.names)
+ 
+-        # A name assigned anywhere in the function is a local, so mutating it is not touching
+-        # module state -- that case is NAR006's, not this one's.
++        # a mutation of a local that shares a name with a module variable leaves module state unchanged
+         shadowed = locallyBoundNames(func) - declared
+         mutated = sorted(mutatedModuleNames(func, module_vars) - declared - shadowed)
+         if mutated:
+             detail = f'{func.name} mutates {", ".join(mutated)}'
+             findings.append(Finding(path, func.lineno, 'NAR001', detail))
+ 
+-        # A bare `NAME = x` with no `global` silently creates a local that shadows module state.
+-        # Python accepts it; the module value never changes. Almost always a bug.
+         rebound = {n.id for n in ast.walk(func) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Store)}
+         shadowing = sorted((rebound & module_vars) - declared)
+         if shadowing:
+diff --git a/p3/web/tasks_page.py b/p3/web/tasks_page.py
+index 14232ab..22806e3 100644
+--- a/p3/web/tasks_page.py
++++ b/p3/web/tasks_page.py
+@@ -1,7 +1,4 @@
+-"""Render the tasks page.
+-
+-A hand edit of tasks.json can make a task an ancestor of itself, and such a task renders as a cycle marker.
+-"""
++"""Render the tasks page."""
+ 
+ from __future__ import annotations
+ 
+diff --git a/p4/reconciler/join.py b/p4/reconciler/join.py
+index d1cb137..ec0ba6c 100644
+--- a/p4/reconciler/join.py
++++ b/p4/reconciler/join.py
+@@ -1,5 +1,5 @@
+-# An ignored team runs its own billing, so its billing lines leave the report too. A billing line
+-# names no team, so it takes the team of the scanned resource with the same resource_id.
++# An ignored team pays for its resources separately, so the billing lines of the team are dropped too. A billing
++# line doesn't have a team. The team of a billing line is the team of the scanned resource with the same resource_id.
+ ignored_team_resources = {
+     record.resource_id for record in scanned_records if record.team in reconcile_rules.ignored_teams
+ } - scanned.keys()
+diff --git a/p5/billing_reconciler/report.py b/p5/billing_reconciler/report.py
+index a39b47e..740437a 100644
+--- a/p5/billing_reconciler/report.py
++++ b/p5/billing_reconciler/report.py
+@@ -1,4 +1,4 @@
+-# input_dir_argument stays a str: a Path would normalise what the command line typed
++# a Path would turn the argument ./inputs/ into inputs
+ report = {
+     'generated_at': reconciliation.started_at.isoformat(timespec='seconds'),
+     'input_dir': input_dir_argument,
+diff --git a/p7/billrecon/__main__.py b/p7/billrecon/__main__.py
+index 265c64c..5e47772 100644
+--- a/p7/billrecon/__main__.py
++++ b/p7/billrecon/__main__.py
+@@ -1,4 +1,4 @@
+-# read-only: NEVER write inside the input directory
++# NEVER write inside the input directory
+ for output_path in (args.report, args.db):
+     if output_path.resolve().is_relative_to(input_dir.resolve()):
+         LOG.error('output.inside_input_dir', extra={'output': str(output_path), 'input_dir': args.input_dir})
+diff --git a/p8/billing_reconciler/logs.py b/p8/billing_reconciler/logs.py
+index 7346f24..a5e6d5d 100644
+--- a/p8/billing_reconciler/logs.py
++++ b/p8/billing_reconciler/logs.py
+@@ -1,4 +1,3 @@
+-# per-record rejections log at DEBUG, so --verbose shows each one
+ global LOG
+ handler = logging.StreamHandler()
+ handler.setFormatter(_FieldFormatter())
+diff --git a/p9/reconciler/inventory.py b/p9/reconciler/inventory.py
+index a93f1a0..eefccee 100644
+--- a/p9/reconciler/inventory.py
++++ b/p9/reconciler/inventory.py
+@@ -1,7 +1,7 @@
+ 
+ def _readInventoryText(inventory_path: Path) -> str:
+-    # bytes, then decode: read_text() translates \r\n, which the csv module must see untranslated
+     try:
++        # read_text() would turn \r\n and \r into \n, even inside a quoted CSV field
+         return inventory_path.read_bytes().decode('utf-8')
+     except OSError as exc:
+         raise _rejectUnreadableFile(inventory_path, f'unreadable: {exc.strerror}') from exc
+diff --git a/p9/reconciler/rules.py b/p9/reconciler/rules.py
+index c41be85..f970cea 100644
+--- a/p9/reconciler/rules.py
++++ b/p9/reconciler/rules.py
+@@ -1,6 +1,6 @@
+     raise _rejectRules(rules_path, 'region_aliases is not an object of string to string')
+ grace_cents = document['grace_cents']
+-# JSON true is a Python int
++# json.loads() returns True for JSON true, and bool is a subclass of int
+ if isinstance(grace_cents, bool) or not isinstance(grace_cents, int) or grace_cents < 0:
+     raise _rejectRules(rules_path, 'grace_cents is not a non-negative integer')
+ 

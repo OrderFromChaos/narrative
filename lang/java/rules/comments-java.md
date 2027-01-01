@@ -6,11 +6,11 @@ the mod here.
 
 ### Identifiers
 
-An identifier in javadoc is a link: `{@link #getMachineModes}` or `{@link ExtendedBlockStorage}`.
-In an IDE, the reader can jump from the link to the target. When someone renames the target in the
-IDE, the link changes with the name. The target of `{@link}` can be a class, a field, a method, or a package. Put a
-parameter, a local variable, or a value such as `null` in `{@code}`. In a `//` comment, put the name in backticks.
-Link to an identifier even when its name is unclear. (R11-pointer-wording, J1-F10)
+Write an identifier in javadoc as a link: `{@link #getMachineModes}` or `{@link ExtendedBlockStorage}`. In an IDE, the
+reader can jump from the link to the target. When someone renames the target in the IDE, the link changes with the name.
+The target of `{@link}` can be a class, a field, a method, or a package. Put a parameter, a local variable, or a value
+such as `null` in `{@code}`. In a `//` comment, put the name in backticks. Link to an identifier even when its name is
+unclear. (R11-pointer-wording, J1-F10)
 
 ### Library facts
 

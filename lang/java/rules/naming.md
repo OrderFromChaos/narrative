@@ -11,9 +11,10 @@
 
 - Spell names out. No `cfg`, `idx`, `tmp`. (Q11)
 
-- **A method name starts with a verb. For a method that returns a value other than a boolean, the object of the
-  verb names the returned value:** `parsePlan`, `readManifest`, `computeDeletionCutoff`. `planFrom` and `cutoffFor`
-  break the rule. Record accessors and `@Override` methods of the platform are exempt. (R9-03)
+- **Start a method name with a verb. For a method that returns a value other than a boolean, make
+  the object of the verb name the returned value:** `parsePlan`, `readManifest`,
+  `computeDeletionCutoff`. `planFrom` and `cutoffFor` break the rule. Record accessors and
+  `@Override` methods of the platform are exempt. (R9-03)
 
 - **Write in the name of a static method what the method does, without help from the class name:**
   `Plans.parse` → `parsePlan`. Overload a method only for one operation over different argument types. Interface
@@ -36,9 +37,8 @@
   shape of a value, name the thing in the parameter name:** `Path path` → `Path policyJsonPath`, and
   `String text` → `String manifestText`.
 
-- **Raw and parsed forms get different names.** Prefix the raw form with `raw`: `String rawAt` from
-  the file, `Instant at` once parsed. Don't name the raw value `at` beside the parsed value `parsed.at()`.
-  (R10-raw-names)
+- **Give raw and parsed forms different names.** Prefix the raw form with `raw`: `String rawAt` from the file, `Instant
+  at` once parsed. Don't name the raw value `at` beside the parsed value `parsed.at()`. (R10-raw-names)
 
 - **No fully-qualified name in code.** Import the type. Call a static method through its class
   when the class name is part of the meaning: `Math.max`, `Objects.requireNonNull`.

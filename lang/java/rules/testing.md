@@ -1,8 +1,8 @@
 ## Testing
 
-- **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. A test double is a last resort
-  for something you cannot run. In the report or the PR body, list each test double and the dependency that the test
-  double stands in for. Write the code under test against plain Java types, so the tests run headless without
+- **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. Use a test double only as a last
+  resort for something you cannot run. In the report or the PR body, list each test double and the dependency that the
+  test double stands in for. Write the code under test against plain Java types, so the tests run headless without
   Minecraft. (R2-02, Q16)
 
 - **Write a property-based test for each invariant of the code under change**, such as a round-trip, an ordering, a

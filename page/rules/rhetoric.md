@@ -11,16 +11,16 @@ sentence, with the reason X is wrong.
   an oven is free.`
 
 **Leave out a setup question before an answer.** (R13-question-setup) `The result?`, `Why does this
-matter?`, and `The catch?` are such questions. Write the answer. A question belongs on a page only
-as a question without an answer yet.
+matter?`, and `The catch?` are such questions. Write the answer. Put a question on a page only as a
+question without an answer yet.
 
 **Write a sentence in place of a label and a colon in running prose.** (R13-label-colon) A colon or
 a dash splits the sentence into a label without a verb and the rest, with the short part on either
 side. A short tail is a reveal, such as `The fix: one line.` or `Here's the catch: …`. A short head
 is a label on an explanation, such as `AUC 0.9: a cut on rainfall separates …`, `Evidence: …` or
 `The user's point: …`. People don't speak this way. Write one ordinary sentence with a subject and a
-verb: `The north depot's delay is the only delay on each day of the week.` A label with a colon is
-fine in a bullet, a table cell, a caption, a glossary entry, and before a list.
+verb: `The north depot's delay is the only delay on each day of the week.` You may write a label
+with a colon in a bullet, a table cell, a caption, a glossary entry, and before a list.
 
 **Leave out a kicker at the end of a section.** (R13-kicker) A kicker is a closing line with a
 summary of the section, such as:

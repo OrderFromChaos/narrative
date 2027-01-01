@@ -94,10 +94,10 @@ class ConfigError(RuntimeError): ...
 class ScanHeader: ...
 ```
 
-- `main()` returns an exit code. Call it as `sys.exit(main())`. All executable code is in
+- Return an exit code from `main()`. Call it as `sys.exit(main())`. Put all executable code in
   `main()`. (Q10)
 
-- **Write a new file and a rewrite of a file in first-call order.** A caller goes above the callees. A rewrite is a
+- **Write a new file and a rewrite of a file in first-call order.** Put a caller above the callees. A rewrite is a
   refactor that changes most of the functions of a file. In another change, put a new function below a function that
   calls the new function, and don't move a function only to change the order. (R2-10, R15-order-scope)
 
@@ -107,9 +107,9 @@ class ScanHeader: ...
 - **Define a constant whose value is an Enum member or a class right after the Enum or the class in
   `### vocabulary`**, and nowhere else at module level. (R4-03)
 
-- Order constants by concern. Constants a dev would look for at the same moment go together. All
+- Order constants by concern. Put constants a dev would look for at the same moment together. All
   `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
-  correlates, and concern decides. No blank lines inside the block. (R3a-16, R3a-15)
+  correlates, and concern must decide. No blank lines inside the block. (R3a-16, R3a-15)
 
 - Keep each line within 120 columns. Use absolute imports only. Use single quotes, and double quotes for docstrings and
   multiline strings.
@@ -122,8 +122,8 @@ class ScanHeader: ...
   Place a blank line by these five rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
   - **don't put a blank line in a body of 8 lines or under**
-  - apply these rules inside each nested body too, so a loop body can have four blank lines
-  - **a multi-line statement and the statement that uses the result go in one group of
+  - apply these rules inside each nested body too, so a loop body may have four blank lines
+  - **put a multi-line statement and the statement that uses the result in one group of
     statements**, so `executemany` then `commit`, and a constructor then the `return` of the
     constructor's result, stay adjacent
   - put a blank line before a `return` when the statements above the `return` don't build the
@@ -154,8 +154,8 @@ handler, such as the handler of one client connection, in a separate task outsid
 because the group cancels the other tasks of the group when one task of the group raises.
 (R7-E07-floor, R10-taskgroup-scope)
 
-- **`except TimeoutError` is correct** around `asyncio.wait_for`. At 3.11 `asyncio.TimeoutError`
-  *is* the builtin, so the two are one class. (R3a-06)
+- **Write `except TimeoutError`** around `asyncio.wait_for`. At 3.11 `asyncio.TimeoutError` *is* the
+  builtin, so the two are one class. (R3a-06)
 
 - Use only features of 3.11 and earlier. The `type` statement and PEP 695 generics are features of
   3.12.
@@ -174,16 +174,15 @@ because the group cancels the other tasks of the group when one task of the grou
 - Comprehensions may have any number of `if` clauses at a single level. Write a comprehension with
   a second `for` clause, or a comprehension inside another, as an explicit loop. (Q07)
 
-- **Extract a block when you can foresee reusing or testing it separately.** A name for the block
-  isn't a reason to extract the block. `computeChecksum` extracts because many places could call it. The two halves of
-  `openDatabase` do not extract, even though each is nameable. A one-line helper called once is
-  residue. (R2-09, R2b-E1, R2b-E2)
+- **Extract a block when you can foresee reusing or testing it separately.** Don't take a name for the block as a reason
+  to extract the block. `computeChecksum` extracts because many places could call it. The two halves of `openDatabase`
+  do not extract, even though each is nameable. Inline a one-line helper called once. (R2-09, R2b-E1, R2b-E2)
 
 - When an extracted function would have 5 or more parameters, the values lack an owner. Find the owner of the values,
-  and don't leave the code inline. The owner is a **class** when the program can have two sets of the values at once,
-  and a **module** otherwise. A frozen record fits only a group of values without methods. When you can't find a general
-  name for all the values, the values aren't a real group. Keep the values as separate parameters. (R7-C05-resolved,
-  R7-C05-naming)
+  and don't leave the code inline. Make the owner a **class** when the program can have two sets of the values at once,
+  and a **module** otherwise. Use a frozen record only for a group of values without methods. When you can't find a
+  general name for all the values, the values aren't a real group. Keep the values as separate parameters.
+  (R7-C05-resolved, R7-C05-naming)
 
 - Always collapse duplicated-but-drifting code, even when the shared version takes an extra
   parameter. To localise the difference is the whole point. (R2b-E4)
@@ -210,10 +209,10 @@ because the group cancels the other tasks of the group when one task of the grou
   the exception (see the predicate bullet). Rename a name built from a preposition: `policyIn(manifest)` →
   `parsePolicy(manifest)`. (R9-03)
 
-- **A name is clear without its module**, and the module qualifier does not count toward the name.
+- **Write a name that is clear without its module**, and do not count the module qualifier toward the name.
   `requirements_lock.packagesIn` is clear at the call site and unclear at the definition, and neither ruff nor mypy
-  flags a second `packagesIn` in a second module. **Use each function name once among the module-level functions of
-  a package.** (R9-03, R7-B06)
+  flags a second `packagesIn` in a second module. **Use each function name once among the module-level functions of a
+  package.** (R9-03, R7-B06)
 
   Write the clear name, also when the clear name is the longer one.
 
@@ -227,7 +226,7 @@ because the group cancels the other tasks of the group when one task of the grou
   the parameter name.** `path: Path` → `policy_json_path: Path`, and `text: str` → `manifest_text: str`. Keep a
   prefix with the name of the value. Q11 cuts only a prefix with the name of the type.
 
-- **Raw and parsed forms get different names.** Prefix the raw form with `raw_`: `raw_at: str` from
+- **Give raw and parsed forms different names.** Prefix the raw form with `raw_`: `raw_at: str` from
   the file, `at: DateTime` once parsed. (R10-raw-names)
 
 - **Restate the type where the bare name would shadow an import.** After `import store`, `store: Store` →
@@ -242,10 +241,10 @@ Name every magic number. (Q09) Then place it by this test:
 > Could someone change this value safely knowing only what the program **does**, or would they need
 > to understand how the function **works**?
 
-The latter is an implementation detail and belongs **inside** the function, still `ALL_CAPS`. Put
+The latter is an implementation detail and must go **inside** the function, still `ALL_CAPS`. Put
 `MAGIC`, `HEADER_FORMAT`, a padding byte, a derived size, a checksum mask, and the SQL of a single
-function inside. A log path, an archive directory, a glob, exit codes, and operator-tunable timeouts
-stay at module level. (R3a-12)
+function inside. Keep a log path, an archive directory, a glob, exit codes, and operator-tunable
+timeouts at module level. (R3a-12)
 
 *`verify.py` doesn't check constant placement, so check the place of each constant by hand.*
 ## Types
@@ -258,17 +257,16 @@ stay at module level. (R3a-12)
 
 - `NewType` for domain primitives (`ScanId`, `SampleRef`), so a bare `int` is a type error. (Q15)
 
-- **A file path is a `Path`** from the boundary inward. A `str` path only where an outside API
-  requires one, or for an argument echoed exactly as typed, named `raw_…`: `raw_input_dir`.
-  (R3a-10, R10-path-type)
+- **Make a file path a `Path`** from the boundary inward. A `str` path only where an outside API
+  requires one, or for an argument echoed exactly as typed, named `raw_…`: `raw_input_dir`. (R3a-10,
+  R10-path-type)
 
-- **Money is exact.** Parse an amount from the string with `Decimal(raw)`. `Decimal(0.1)` keeps the
-  float's error. Round once, with the mode explicit:
-  `cents = int((Decimal(raw) * 100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit,
-  `Decimal` rounds half to even. A computation that yields fractions of a cent, such as
-  rate × minutes × multiplier, stays in `Decimal`, integers, or `Fraction` until that one rounding.
-  Store and serialise integer cents, named `…_cents`. `json` and `sqlite3` reject a `Decimal`.
-  (R10-money-cents, R10-money-decimal)
+- **Keep money exact.** Parse an amount from the string with `Decimal(raw)`. `Decimal(0.1)` keeps
+  the float's error. Round once, with the mode explicit: `cents = int((Decimal(raw) *
+  100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit, `Decimal` rounds half to even.
+  Keep a computation that yields fractions of a cent, such as rate × minutes × multiplier, in
+  `Decimal`, integers, or `Fraction` until that one rounding. Store and serialise integer cents,
+  named `…_cents`. `json` and `sqlite3` reject a `Decimal`. (R10-money-cents, R10-money-decimal)
 
 - **Use `pendulum` for dates and times.** Keep `datetime` in a repository where more than half of
   the modules import `datetime`. In any other repository, replace each `datetime` use with
@@ -284,13 +282,13 @@ stay at module level. (R3a-12)
 - Use a `Protocol` for a seam with more than one real implementation, and not an `ABC`, because an
   `ABC` is inheritance. (R2-01)
 
-- **An annotation you cannot say out loud needs a name.** The test is conversational. Could you
-  refer to this type in a normal discussion with another programmer? `park(car: Car)` reads and
-  discusses. `park(car: dict[str, list[tuple[float, float]]])` does neither. (NAR005, R8-D27-resolved)
+- **Give a name to an annotation you cannot say out loud.** The test is conversational. Could you refer to this type in
+  a normal discussion with another programmer? `park(car: Car)` reads and discusses. `park(car: dict[str,
+  list[tuple[float, float]]])` does neither. (NAR005, R8-D27-resolved)
 
   **The measure is how many names it contains, below the outermost.** `Car` doesn't contain a name.
   `dict[str, list[tuple[float, float]]]` contains five, and above four, give the annotation a name.
-  A callable becomes a `Protocol`. Anything else becomes a dataclass. (`NAR005`, `R8-D27`)
+  Make a callable a `Protocol`. Make anything else a dataclass. (`NAR005`, `R8-D27`)
 
   **The DB-API is the standing exception.** `sqlite3.executemany` takes a sequence per row and
   raises `ProgrammingError: parameters are of unsupported type` on a dataclass. Instead, use a
@@ -344,10 +342,10 @@ missing member.
   Pydantic validates a model each time code builds one, and a validating ORM validates on each read and write.
   (Q02, Q14, Q17)
 
-- **A parsed record contains only what its input contained.** Where one input format has a field and
-  another does not, the field is optional on the shared record, and the check that reads the field
-  skips an absent value. Leave an absent field as `None`, so that the output has only the facts of the input.
-  (R9-01)
+- **Put in a parsed record only what its input contained.** Where one input format has a field and
+  another does not, make the field optional on the shared record, and skip an absent value in the
+  check that reads the field. Leave an absent field as `None`, so that the output has only the facts
+  of the input. (R9-01)
 
   A lockfile of `name==version` lines doesn't have a source. Give the record `source: SourceName |
   None` and let the source check pass on `None`. Don't set `source` to `'pypi'` for a package without a source. When
@@ -385,24 +383,24 @@ missing member.
   - `frozen=True` plus a mapping field is **not hashable**. `set(entries)` raises `TypeError` at
     run time with no linter warning. The code works until someone dedupes.
 
-- **An ORM is fine where it makes database work easier, as long as the ORM doesn't add run-time
-  validation that the database already does.** Run-time validation costs time on each row and each request, and the
-  most on a hot path, such as an endpoint that returns database values. SQLAlchemy, peewee, Piccolo, and Django
-  models don't validate on write or on read. `TID251` bans these ORMs, which validate on write and read:
+- **You may use an ORM where it makes database work easier, as long as the ORM doesn't add run-time validation that the
+  database already does.** Run-time validation costs time on each row and each request, and the most on a hot path, such
+  as an endpoint that returns database values. SQLAlchemy, peewee, Piccolo, and Django models don't validate on write or
+  on read. `TID251` bans these ORMs, which validate on write and read:
   - SQLModel
   - ormar
   - Tortoise
   - Pony
   - SQLObject
 
-  A migration, a healing script, or a one-off backfill can still use
-  one: declare `# ruff: noqa: TID251` in that module. Don't add a `per-file-ignores` list. A suppression belongs to
-  the module. A glob in `per-file-ignores` goes stale when a module is moved or renamed. Leave a
-  `# ruff: noqa: TID251` of a migration, a healing script, or a backfill without a comment.
-  (Q17, R6-03, R6-07, R7-D04, R7-D04-generalised, R10-orm-validation)
+  A migration, a healing script, or a one-off backfill may still use one: declare `# ruff: noqa:
+  TID251` in that module. Don't add a `per-file-ignores` list. Put a suppression in the module. A
+  glob in `per-file-ignores` goes stale when a module is moved or renamed. Leave a `# ruff: noqa:
+  TID251` of a migration, a healing script, or a backfill without a comment. (Q17, R6-03, R6-07,
+  R7-D04, R7-D04-generalised, R10-orm-validation)
 ## Errors
 
-- Custom exception types subclass `RuntimeError`. Don't subclass `Exception` directly. (Q20)
+- For custom exception types, subclass `RuntimeError`. Don't subclass `Exception` directly. (Q20)
 - End the name of an exception class in `Error`, such as `RejectedSourceError` for
   `SourceRejected`. Ruff reports a name without the suffix as `N818`.
 
@@ -420,15 +418,15 @@ missing member.
   '2028-11-05' (expected "2028-11-05T08:00:00Z")`. Or give an example of the expected form in the
   docstring of the function that parses the input. (R10-expected-form)
 
-- **Log the generic fact once at the raise site, however you factor that.** A parser with six
-  raise sites does not get six log statements. Route them through a helper that logs and returns
-  the exception, then `raise rejectLine(...) from exc`. The helper emits the same records as six
-  inline log calls and costs fewer lines. (Q23, R4-02)
+- **Log the generic fact once at the raise site, however you factor that.** Don't give a parser with
+  six raise sites six log statements. Route them through a helper that logs and returns the
+  exception, then `raise rejectLine(...) from exc`. The helper emits the same records as six inline
+  log calls and costs fewer lines. (Q23, R4-02)
 
 - **Where a failure is handled, log what the failure meant there. In a loop that continues past a
   bad item (Q24), log a tally.** Log each item at DEBUG and a tally per file at WARNING. (R4-02)
 
-- **Level follows from what an operator can act on.** An operator cannot act on line 4,812 of one
+- **Set the level from what an operator can act on.** An operator cannot act on line 4,812 of one
   file. An operator can act on "4,812 of 10,000 lines rejected". (R4-02)
 
 - Check a condition before the call (LBYL) in place of catching an exception after the call (EAFP),
@@ -475,13 +473,13 @@ When the package logger doesn't have a NullHandler, the last-resort handler prin
 stderr in a program that doesn't configure logging.
 In a program, configure logging once, in `main()`, and don't add a NullHandler. (R10-nullhandler)
 
-**JSONL output is for machine reading. For terminal output, don't use JSONL.** (R5-03,
+**Use JSONL output only for machine reading. For terminal output, don't use JSONL.** (R5-03,
 R8-D23-resolved)
 
-- **A service, or any program whose logs are collected, logs JSONL.** Always import JSONL logging from a
-  shared module. Don't vendor JSONL logging.
+- **In a service, or any program whose logs are collected, log JSONL.** Always import JSONL logging
+  from a shared module. Don't vendor JSONL logging.
 
-- **A single-file tool run by hand uses the short field formatter below.**
+- **In a single-file tool run by hand, use the short field formatter below.**
 
 **Use a formatter that prints the fields of `extra`, such as `FieldFormatter`.** `logging.Formatter`
 drops the fields of `extra`. When logging is set up with `basicConfig(format='%(levelname)s
@@ -518,13 +516,12 @@ Take a setting from the first source of this list that fits the setting:
 4. **`ALL_CAPS` constants** for a tuning setting that is the same in each deployment.
 ## Concurrency
 
-asyncio is the default for I/O-bound work. (R2-04)
+Use asyncio as the default for I/O-bound work. (R2-04)
 ## Testing
 
 - **Real dependencies.** Use a real socket on loopback, a real temp SQLite file, and a real temp
-  directory.
-  A test double is a last resort for something you cannot run. Flag each one as a known
-  gap. When the transport is fake, tests pass while production fails. (R2-02, Q16)
+  directory. Use a test double only as a last resort for something you cannot run. Flag each one as
+  a known gap. When the transport is fake, tests pass while production fails. (R2-02, Q16)
 
 - **Write a hypothesis property test for each invariant**, such as:
   - a round trip
@@ -552,10 +549,9 @@ asyncio is the default for I/O-bound work. (R2-04)
   (R12-no-changelog-tests)
 ## Module docstring
 
-**Every module opens with a docstring. Anything runnable has a usage example.** A reader meets the
-docstring first, before `main()`, so the docstring is about what the program is *for*. How the program works
-is in the code.
-(R5-02, NAR009)
+**Open every module with a docstring. Give anything runnable a usage example.** A reader meets the
+docstring first, before `main()`, so write the docstring about what the program is *for*. How the
+program works is in the code. (R5-02, NAR009)
 
 Use the term of the field, such as `API`, `idempotent`, or `tuple`, in place of a longer description of the term.
 Write one idea in each sentence. **Use one word for each thing. When the code has an identifier for the thing, use
@@ -684,8 +680,8 @@ def readRateTable(self) -> RateTable:
 - **State an ordering as its sort key.** In prose, a multi-level sort is ambiguous between one composite key and two
   separate sorts. `Lines sort by (-late, -delay, line). Trains inside a line sort by (-delay, train)` settles that,
   and the tie-break on `line` is visibly ascending while the numbers run descending.
-- **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
-  record stays a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` →
+- **List a ranking of three or more groups as bullets.** Put the bullets in rank order. Keep a sort by the fields of a
+  record as a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` →
   ```
   Rank the invoices in this order:
   - open invoices
@@ -739,11 +735,10 @@ def readRateTable(self) -> RateTable:
 
 - Write only facts that are true of the code, and cut a sentence that follows from an earlier sentence. (Q05)
 
-- **A docstring is about its file alone.** Do not assert what another module does, do not claim to
-  be the only place something happens, and do not count callers. `only this module imports
-  sqlite3` and `this is the one place that builds it` are claims that the tools don't check,
-  and that the next commit can make false. Name another module only where a reader of *this* file needs
-  the name to use this file. (R9-02)
+- **Write a docstring about its file alone.** Do not assert what another module does, do not claim to be the only place
+  something happens, and do not count callers. `only this module imports sqlite3` and `this is the one place that builds
+  it` are claims that the tools don't check, and that the next commit can make false. Name another module only where a
+  reader of *this* file needs the name to use this file. (R9-02)
 ## Comments in Python
 
 These rules add to **Comments** in `nar:core`. Each heading below is the name that `nar:core` uses
@@ -805,7 +800,7 @@ while len(page := fetchPage(cursor)) == PAGE_SIZE:
 
 ### Placement
 
-A comment on an argument goes above the call that passes the argument, such as above
+Put a comment on an argument above the call that passes the argument, such as above
 `pendulum.parse(raw_at, tz=None)`. (R10-argument-placement)
 
 ### FIXME

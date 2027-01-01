@@ -10,8 +10,9 @@
 - **When a stream lambda would have another stream inside the lambda, write a loop.** Write a loop in place of a
   stream in a per-frame or draw method too. `NAR103` flags a stream inside a stream lambda. (J1-P06, Q07)
 
-- **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** A name for
-  the block isn't a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1, R2b-E2)
+- **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** Don't take a
+  name for the block as a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1,
+  R2b-E2)
 
 - When an extracted method would have 5 or more parameters, the values lack an owner. Move the values to an owner, and
   don't leave the code inline. Use a **class** when the program can have two sets of the values at once, and a final

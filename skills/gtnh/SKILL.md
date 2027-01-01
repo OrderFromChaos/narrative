@@ -156,8 +156,8 @@ public final class PlanFiles {
   With `verify.py --no-fix`, `NAR125` flags each paragraph that `javachecks.py --rewrap` would change.
   `javachecks.py --rewrap FILE` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
 
-- Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group stay
-  grouped. (R3a-01)
+- Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group must
+  stay grouped. (R3a-01)
 
   No check of `verify.py` tests blank lines. Place a blank line by these rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
@@ -171,8 +171,8 @@ public final class PlanFiles {
 - When a guard logs before it throws, move the log call into a `reject*()` helper that logs and returns the exception.
   Each guard is then two lines: `throw rejectLine(rawLine, "no machine count");` (R4-05)
 
-- **More than 3 parameters is a question for review.** `verify.py` lists each method and constructor with more than 3
-  parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
+- **Treat more than 3 parameters as a question for review.** `verify.py` lists each method and constructor with more
+  than 3 parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
   always pass together, or whether all of them are the real inputs of the method. Make such a group a parameter record,
   or a builder where Lombok is present (`@Builder(toBuilder = true)`). Keep real inputs as parameters, and don't move
   them into a factory that returns a lambda. `NAR102` flags a call with two or more `null` arguments. Replace a `null`
@@ -192,8 +192,9 @@ public final class PlanFiles {
 - **When a stream lambda would have another stream inside the lambda, write a loop.** Write a loop in place of a
   stream in a per-frame or draw method too. `NAR103` flags a stream inside a stream lambda. (J1-P06, Q07)
 
-- **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** A name for
-  the block isn't a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1, R2b-E2)
+- **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** Don't take a
+  name for the block as a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1,
+  R2b-E2)
 
 - When an extracted method would have 5 or more parameters, the values lack an owner. Move the values to an owner, and
   don't leave the code inline. Use a **class** when the program can have two sets of the values at once, and a final
@@ -219,9 +220,10 @@ public final class PlanFiles {
 
 - Spell names out. No `cfg`, `idx`, `tmp`. (Q11)
 
-- **A method name starts with a verb. For a method that returns a value other than a boolean, the object of the
-  verb names the returned value:** `parsePlan`, `readManifest`, `computeDeletionCutoff`. `planFrom` and `cutoffFor`
-  break the rule. Record accessors and `@Override` methods of the platform are exempt. (R9-03)
+- **Start a method name with a verb. For a method that returns a value other than a boolean, make
+  the object of the verb name the returned value:** `parsePlan`, `readManifest`,
+  `computeDeletionCutoff`. `planFrom` and `cutoffFor` break the rule. Record accessors and
+  `@Override` methods of the platform are exempt. (R9-03)
 
 - **Write in the name of a static method what the method does, without help from the class name:**
   `Plans.parse` → `parsePlan`. Overload a method only for one operation over different argument types. Interface
@@ -244,9 +246,8 @@ public final class PlanFiles {
   shape of a value, name the thing in the parameter name:** `Path path` → `Path policyJsonPath`, and
   `String text` → `String manifestText`.
 
-- **Raw and parsed forms get different names.** Prefix the raw form with `raw`: `String rawAt` from
-  the file, `Instant at` once parsed. Don't name the raw value `at` beside the parsed value `parsed.at()`.
-  (R10-raw-names)
+- **Give raw and parsed forms different names.** Prefix the raw form with `raw`: `String rawAt` from the file, `Instant
+  at` once parsed. Don't name the raw value `at` beside the parsed value `parsed.at()`. (R10-raw-names)
 
 - **No fully-qualified name in code.** Import the type. Call a static method through its class
   when the class name is part of the meaning: `Math.max`, `Objects.requireNonNull`.
@@ -261,13 +262,13 @@ Name every magic number. (Q09) Then place it by this test:
 > Could someone change this value safely knowing only what the program **does**, or would they need
 > to understand how the method **works**?
 
-- **An implementation detail is inside the method.** A primitive or `String` constant is a local
-  `final`, in UPPER_SNAKE. It is a compile-time constant, so javac inlines the value at each use. An object
-  constant, such as a `Pattern`, is `private static final`, directly above the constant's only
-  method. (J1-P09, R3a-12)
-- **A value that players or pack makers tune is a field of the Config class** (under
+- **Put an implementation detail inside the method.** Make a primitive or `String` constant a local
+  `final`, in UPPER_SNAKE. It is a compile-time constant, so javac inlines the value at each use.
+  Make an object constant, such as a `Pattern`, `private static final`, directly above the
+  constant's only method. (J1-P09, R3a-12)
+- **Make a value that players or pack makers tune a field of the Config class** (under
   **Configuration**). (J1-P09)
-- Constants that a developer changes, and that are not implementation details, stay at the top of
+- Keep constants that a developer changes, and that are not implementation details, at the top of
   the class.
 
 *The place of a constant is a review judgement, with no check in `verify.py`.*
@@ -283,31 +284,30 @@ Name every magic number. (Q09) Then place it by this test:
   - `List`
   - `Map`
 
-  Never `ArrayList` or `HashMap` in a signature. `SortedMap`
-  where the order matters (under **GTNH**). `NAR140` flags a concrete collection type in a signature,
-  a field, or a local. `EnumMap` and `EnumSet` keep their types: `new EnumMap<>(map)` and
-  `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
+  Never `ArrayList` or `HashMap` in a signature. `SortedMap` where the order matters (under **GTNH**). `NAR140` flags a
+  concrete collection type in a signature, a field, or a local. You may keep the types `EnumMap` and `EnumSet`: `new
+  EnumMap<>(map)` and `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
 
 - **Domain primitives.** A one-component record, `record ScanId(int value)`, at boundaries and in
   code that runs rarely, so a bare `int` is a type error. In per-frame code each wrapper is an
-  allocation, so there the name of the primitive is the type: `int scanId`. (J1-P12, Q15)
+  allocation, so there use the name of the primitive as the type: `int scanId`. (J1-P12, Q15)
 
 - **Mark a nullable value with `@Nullable`** from the annotation package of the project, such as `javax.annotation`
   (JSR-305), with `@ParametersAreNonnullByDefault` in each `package-info.java`. `Optional` only as a return type.
   (J1-P13, R9-01)
 
-- **A path is a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge returns
-  `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so call
-  `toPath()` on the `File` as soon as Forge returns the `File`. Use `Files` methods for file
-  operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on
-  failure, and `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
+- **Make a path a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge
+  returns `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so
+  call `toPath()` on the `File` as soon as Forge returns the `File`. Use `Files` methods for file
+  operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on failure, and
+  `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
   `Files.createDirectories()` throw an `IOException` with the cause. `NAR115` flags a `File`
   operation. (J1-P14, R3a-10)
 
-- **Amounts are exact.** `long` for item, fluid, and EU counts. `Math.addExact` and `Math.multiplyExact` where
-  overflow is reachable. A rate may be a `double`. (J1-P15)
+- **Keep amounts exact.** `long` for item, fluid, and EU counts. `Math.addExact` and
+  `Math.multiplyExact` where overflow is reachable. A rate may be a `double`. (J1-P15)
 
-- **Use `java.time` for time.** Game time is a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
+- **Use `java.time` for time.** Make game time a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
 
 - **`enum` for closed sets.** Never write `ordinal()` to NBT, a packet, or JSON. After a reorder of the constants, a
   saved world or a client of another version reads the wrong constant. Serialise `name()`, or an explicit code
@@ -365,15 +365,14 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   - a Gson load
   - a config load
 
-- **A parsed record contains only what its input contains.** Where one input format has a field and another
-  doesn't, make the component `@Nullable` on the shared record, and skip a null value in the code that uses the
-  component. **Leave an absent field null, and don't fill in a default.** When code fills in a default, the output
-  has a fact that the input doesn't have. (R9-01)
+- **Give a parsed record only what its input contains.** Where one input format has a field and another doesn't, make
+  the component `@Nullable` on the shared record, and skip a null value in the code that uses the component. **Leave an
+  absent field null, and don't fill in a default.** When code fills in a default, the output has a fact that the input
+  doesn't have. (R9-01)
 
-- **A record is the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
+- **Use a record as the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
   record in the form of the build, under **Rules by level** in **Scope** (J1-P21-levels). In other classes, make each
-  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21,
-  R8-D11-resolved)
+  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21, R8-D11-resolved)
 
 - **A record is shallowly immutable.** Copy each collection component in the compact constructor with `List.copyOf`
   or Guava `ImmutableList.copyOf`. In a jabel or Java 8 build, use Guava `ImmutableList.copyOf`. **Don't give a record
@@ -386,9 +385,10 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   the output object. (R4-04)
 ## Errors
 
-- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** The
-  exception class for a parse error of a file, a packet, or NBT extends `Exception`, so a call site without a `try` or a
-  `throws` clause doesn't compile. The exception class for a broken invariant extends `RuntimeException`. (J1-F2, Q20)
+- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** Make
+  the exception class for a parse error of a file, a packet, or NBT extend `Exception`, so a call site without a `try`
+  or a `throws` clause doesn't compile. Make the exception class for a broken invariant extend `RuntimeException`.
+  (J1-F2, Q20)
 
   A checked exception cannot leave a lambda for a JDK functional interface, or an override of a
   Minecraft or Forge method. Catch it there:
@@ -421,7 +421,7 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   - `Throwable`
   - `Error`
 
-  `NAR142` flags each of these catches. Two broad catches are allowed:
+  `NAR142` flags each of these catches. You may write two broad catches:
   - `catch (NoClassDefFoundError)` at the boundary to an optional mod, described in `architecture.md`
   - `catch (RuntimeException)` in a loop that checks each item, records a failure, and goes on to the next item, over
     code from another mod whose exceptions you can't list
@@ -495,19 +495,19 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   the mod, and Minecraft prints the logger name on each `latest.log` line. (J1-P29)
 ## Configuration
 
-- **A value that players or pack makers tune is a field of the mod's Config class**, from Forge
-  `Configuration` or GTNHLib `@Config`. Don't write the value as a literal, or as a field of another class. (J1-P30)
-- **When several implementations of a feature trade time for quality, make all of them read one setting.** For
-  example, multiply each solver's budget by one `solverEffort` setting. The setting has the levels High, Medium,
-  and Low. (J1-P30)
-- Third-party log noise is off globally, with a debug setting to turn the noise on. Don't save and
+- **Make a value that players or pack makers tune a field of the mod's Config class**, from Forge `Configuration` or
+  GTNHLib `@Config`. Don't write the value as a literal, or as a field of another class. (J1-P30)
+- **When several implementations of a feature trade time for quality, make all of them read one setting.** For example,
+  multiply each solver's budget by one `solverEffort` setting. Give the setting the levels High, Medium, and Low.
+  (J1-P30)
+- Turn third-party log noise off globally, with a debug setting to turn the noise on. Don't save and
   restore the log level around each call. (J1-P30)
 - Don't read an environment variable or a system property for behaviour. (J1-P30, R3a-02)
 ## Concurrency
 
 **Run file I/O, a solve, or other work that takes a noticeable time on a worker thread, and pass the
-result back to the client thread. The client thread never waits for that work.** World and GUI state
-change only on the thread that uses them. (J1-P31b)
+result back to the client thread. The client thread must not wait for that work.** Change world and
+GUI state only on the thread that uses them. (J1-P31b)
 
 ```java
 CompletableFuture.supplyAsync(() -> loadSchematic(path))
@@ -517,9 +517,9 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
 `func_152344_a` is the SRG name of the 1.7.10 method that queues a task for the client thread.
 ## Testing
 
-- **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. A test double is a last resort
-  for something you cannot run. In the report or the PR body, list each test double and the dependency that the test
-  double stands in for. Write the code under test against plain Java types, so the tests run headless without
+- **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. Use a test double only as a last
+  resort for something you cannot run. In the report or the PR body, list each test double and the dependency that the
+  test double stands in for. Write the code under test against plain Java types, so the tests run headless without
   Minecraft. (R2-02, Q16)
 
 - **Write a property-based test for each invariant of the code under change**, such as a round-trip, an ordering, a
@@ -564,7 +564,7 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   - `drawString`
   - `add` of a tooltip line in `addInformation`
 
-  Each of these calls puts its string argument on the screen as written, without a lookup in the lang file.
+  Each of these calls puts the string argument on the screen as written, without a lookup in the lang file.
   (J1-S15, J1-P04-keys)
 
 - **Don't join user-facing text with `+`.** Put `%s` placeholders in the lang entry, `%s%s` where two values are
@@ -594,8 +594,8 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   a `+` in the key argument of a localization call when the key starts with a literal that ends in a dot, and a
   literal of the key doesn't have a space. `NAR112-gtnh` flags `translate(name + ".enable")`. (J1-P04-keys)
 
-- **Deterministic order is a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where
-  the map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
+- **Make deterministic order a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where the
+  map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
   `String` as an insertion-ordered `LinkedTreeMap`. A `TreeMap` may take a comparator that defines a canonical key.
   (J1-S01)
 
@@ -685,14 +685,14 @@ Write a conversion as a table of cases:
 ```
 ### Javadoc rules
 
-**Most members don't get a javadoc.** Write a javadoc for a top-level type (`NAR118`), and for a method when a reader
-can't learn from the method name and the comments in the method body what the method does. Keep a one-sentence
-summary on a top-level type even when the facts of the summary are in the declaration. Any other field, constant, or
-method gets a javadoc only for a fact that the name, type, value, and signature do not show. A javadoc whose facts
-are already in the declaration only costs the reader time. Cut such a javadoc whole. (J1-F07)
+**Don't give most members a javadoc.** Write a javadoc for a top-level type (`NAR118`), and for a method when a reader
+can't learn from the method name and the comments in the method body what the method does. Keep a one-sentence summary
+on a top-level type even when the facts of the summary are in the declaration. Give any other field, constant, or method
+a javadoc only for a fact that the name, type, value, and signature do not show. A javadoc whose facts are already in
+the declaration only costs the reader time. Cut such a javadoc whole. (J1-F07)
 
 **Review each entry of the `NAR116` review list of `verify.py`.** Write a javadoc on a listed method that fails the
-method test of **Most members don't get a javadoc**. Cut a listed javadoc or comment, on a type, a field, an enum
+method test of **Don't give most members a javadoc**. Cut a listed javadoc or comment, on a type, a field, an enum
 constant, or a method, when each fact of the javadoc or the comment is in the name or the code already. (J1-P34, Q05,
 R8-D18-resolved, R12-nar116-review)
 
@@ -716,7 +716,7 @@ public static final int MAX_ZOOM = 18;
 public static Tile tileAt(int zoom, int x, int y) {
 ```
 
-Start each javadoc that you keep with a summary sentence. Most javadocs that you keep have only the summary
+Start each javadoc that you keep with a summary sentence. Most javadocs that you keep should have only the summary
 sentence. (R9-09)
 
 **Cut a sentence when any of these is true:**
@@ -759,9 +759,9 @@ Write only facts that are true of the code, and leave out a consequence that an 
 - **`@throws` for every exception absent from the `throws` clause**, in the javadoc of a method. A checked exception
   is in the signature already. `NAR117` flags a `throw new X` with no `@throws X` line. (J1-P34, R8-D28-resolved)
 
-- **A javadoc is about its class alone.** Do not assert what another class does, do not claim to be
-  the only place something happens, and do not count callers. Name another class only where a reader
-  of *this* file needs the name to use this file. (R9-02)
+- **Write a javadoc about its class alone.** Do not assert what another class does, do not claim to
+  be the only place something happens, and do not count callers. Name another class only where a
+  reader of *this* file needs the name to use this file. (R9-02)
 ## Comments in Java
 
 These rules add to **Comments** in `nar:core`. Each heading below is the name that `nar:core` uses
@@ -770,11 +770,11 @@ the mod here.
 
 ### Identifiers
 
-An identifier in javadoc is a link: `{@link #getMachineModes}` or `{@link ExtendedBlockStorage}`.
-In an IDE, the reader can jump from the link to the target. When someone renames the target in the
-IDE, the link changes with the name. The target of `{@link}` can be a class, a field, a method, or a package. Put a
-parameter, a local variable, or a value such as `null` in `{@code}`. In a `//` comment, put the name in backticks.
-Link to an identifier even when its name is unclear. (R11-pointer-wording, J1-F10)
+Write an identifier in javadoc as a link: `{@link #getMachineModes}` or `{@link ExtendedBlockStorage}`. In an IDE, the
+reader can jump from the link to the target. When someone renames the target in the IDE, the link changes with the name.
+The target of `{@link}` can be a class, a field, a method, or a package. Put a parameter, a local variable, or a value
+such as `null` in `{@code}`. In a `//` comment, put the name in backticks. Link to an identifier even when its name is
+unclear. (R11-pointer-wording, J1-F10)
 
 ### Library facts
 
@@ -892,14 +892,14 @@ python3 "${CLAUDE_SKILL_DIR}/verify.py" src/main/java README.md
 
 ## Procedures
 
-Take these in order. **Setup** happens once per machine. **Writing a comment** applies to each
-comment as you write the comment. **Verify** and **Prose review** follow once the code is written.
-**Published prose** applies to each page you write, such as a README. (R10-procedures) **Writing a comment**, **Prose review** and **Published prose** are in
-`nar:core`.
+Take these in order. Do **Setup** once per machine. Apply **Writing a comment** to each comment as
+you write the comment. Take **Verify** and **Prose review** once the code is written. Apply
+**Published prose** to each page you write, such as a README. (R10-procedures) **Writing a
+comment**, **Prose review** and **Published prose** are in `nar:core`.
 ### Setup
 
-The Java skill uses the lint venv and the prose checks of the Python skill. Each machine has one lint venv.
-(R10-setup)
+The Java skill uses the lint venv and the prose checks of the Python skill. Make one lint venv for
+each machine. (R10-setup)
 
 Linux and macOS:
 
@@ -934,10 +934,10 @@ paths, and do not filter the output. In a stacked PR, pass `--since` with the br
 from, such as the branch of PR 2 for PR 3. (R11-since-any)
 
 **In a PR to another project, pass `--since` with the base branch.** Upstream code breaks some rules of this skill.
-`verify.py` then reports findings only on lines that the diff against `merge-base(HEAD, base)` adds or changes, and
-on each line of an untracked file, and the author of the PR fixes only those findings. For each finding, read the
-line of the base branch in `git diff`. List each finding whose line on the base branch breaks the rule too under
-`upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
+`verify.py` then reports findings only on lines that the diff against `merge-base(HEAD, base)` adds or changes, and on
+each line of an untracked file, and the author of the PR must fix only those findings. For each finding, read the line
+of the base branch in `git diff`. List each finding whose line on the base branch breaks the rule too under `upstream
+findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
 
 **Ask the user before you name an identifier in an upstream convention, when `verify.py` flags the name as
 `NAR130`.** For example, GT5's `MultiblockTooltipBuilder` has about 40 `TT_*` fields, such as `TT_machineType`. A new

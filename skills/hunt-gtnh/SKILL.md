@@ -30,7 +30,7 @@ fit.** (R10-restatement-gate)
    pointer, such as `QuotaLedger` or `readManifest()`. Name an identifier in backticks even when its
    name is unclear. The reader can search for the name and read the code.
 
-A term that passes neither test gets a plainer word or a definition at the term's first use.
+Give a term that passes neither test a plainer word or a definition at the term's first use.
 (R11-rewrite-from-code, R11-pointer-wording)
 
 **Name a guard for the step that runs or is skipped on the value of the guard, or for the defect that the code would
@@ -65,12 +65,12 @@ For the last noun of a name, write the row of the value of the name:
 - in a collection, one element
 - in a class, one instance
 
-For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row has
-one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts on:
-the parameter with the word, or else the value that the function reads or changes, or else the return value. For a word
-for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
-`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null`
-for `taken` in `isSeatTaken()`.
+For a noun before the last noun, write the row of the thing that the noun names. For `seat` in `seatPrice`, the row must
+have one seat, and not a price. For a noun in the name of a function, write the row of the value that the function acts
+on: the parameter with the word, or else the value that the function reads or changes, or else the return value. For a
+word for an act, write the row of the value that the act makes or changes, such as the new `Refund` for `refund` in
+`startRefund()`. For an adjective, write the row of the test that the adjective names, such as `seat.holder != null` for
+`taken` in `isSeatTaken()`.
 
 1. **Describe the value.** Write the row of the new name in `.narrative_cache/words.md`. When the brief names a file
    of proposed rows, such as `.narrative_cache/proposed-a.md`, write the row in that file, and pass the file with
@@ -89,11 +89,11 @@ for `taken` in `isSeatTaken()`.
    again.
 5. **Rename a name that exists.** When a word of names that exist has multiple definitions, rename by `R15-one-word`.
 
-A row has the type of the value, the quantity, and one example value or the code that computes the value. The
-quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin,
-or the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value
-that isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one
-word, and the rows of a plural under the singular:
+A row must have the type of the value, the quantity, and one example value or the code that computes the value. The
+quantity of a number is a measure, such as a duration, a point in time, a length, or a position from a named origin, or
+the class of the constants that the value is one of, such as `SeatStatus`. Leave the quantity empty for a value that
+isn't a number. Write the example from the code at the name. Put the rows of two spellings of a word under one word, and
+the rows of a plural under the singular:
 
 ```markdown
 | Word | Name | Type | Quantity | Example |
@@ -124,14 +124,13 @@ the name. When an agent gives you a task, such as a hunt, use the rows that the 
 `verify.py --words --files FILES` with the files that you clean up. `verify.py` compares the words of the files with
 each other. Each run prints the next 40 words without a verdict in `.narrative_cache/judged-words.md`, and a row of the
 ledger for each word. For each word of the batch, take the steps **Write the rows** and **Rename a name that exists**,
-judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or
-`multiple`. Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict
-counts only for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a
-batch. (R15-batch-judge) Write `skip` for a word
-whose names in the scope are all outside the code of the task, with a reason that starts with `outside`. `verify.py`
-takes `one` or `multiple` only for a word with a row in `words.md` for each name of the word. Run the command again
-until the last line is `judged M of M words`. Keep each name with the mark `override`, because the name comes from the
-supertype, and give a new name a word that isn't in the name of an override.
+judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or `multiple`.
+Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict counts only
+for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch.
+(R15-batch-judge) Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
+that starts with `outside`. `verify.py` takes `one` or `multiple` only for a word with a row in `words.md` for each name
+of the word. Run the command again until the last line is `judged M of M words`. Keep each name with the mark
+`override`, because the name comes from the supertype, and give a new name a word that isn't in the name of an override.
 
 **A descriptive word in a term is a claim.** (R11-modifier-claim)
 
@@ -183,10 +182,11 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
   and leave out the mechanism. (R10-Q42,
   R10-Q46)
   - above a regex, write a string that the regex matches. When the match boundary is unclear, add a string that the
-    regex rejects. Put each literal in backticks, one per line, so the match boundary is visible and a
-    developer can paste the literal into regex101. A description such as `any single character`
-    stays plain. (R10-regex-sample, R10-regex-literals)
-- A **Marker** is exempt from the tests. (R10-candor, R10-Q03, R10-Q05, R10-Q36, R10-Q38, R6-12, R8-block-comments)
+    regex rejects. Put each literal in backticks, one per line, so the match boundary is visible and a developer can
+    paste the literal into regex101. A description such as `any single character` must stay plain. (R10-regex-sample,
+    R10-regex-literals)
+- A **Marker** doesn't have to pass the tests. (R10-candor, R10-Q03, R10-Q05, R10-Q36, R10-Q38, R6-12,
+  R8-block-comments)
   - `FIXME:` incorrect behaviour, or behaviour that breaks soon after deploy.
   - `TODO:` tech debt, future improvement
   - a stated assumption: `vendor doesn't document an encoding, UTF-8 assumed`
@@ -232,9 +232,9 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
   cheap, check the guarantee in the code: `store() rejects an oversized item, so the cache is never empty` →
   test for an empty cache in the loop condition (R10-Q24, R10-Q11, R10-other-modules,
   R10-check-invariant)
-- how one function uses a type, written on the type: `member order is the order plan.json lists a
-  snapshot's rules` belongs with the function that writes plan.json, or nowhere if the order is
-  already plain in that function (R10-usage-placement)
+- how one function uses a type, written on the type: `member order is the order plan.json lists a snapshot's rules` must
+  go with the function that writes plan.json, or nowhere if the order is already plain in that function
+  (R10-usage-placement)
 - a fact of another comment in the file. Keep the fact only in the comment at the code that the fact is about: the
   rounding rule in a comment above the call of `roundTotal()` in `exportInvoice()` and in the docstring of
   `roundTotal()` → the docstring of `roundTotal()` only. You may repeat a guarantee to the callers of a method in the
@@ -254,14 +254,13 @@ Take these steps in order before writing or rewording a comment.
    - `distance: float  # in meters` → `distance: Meters`
    - `total  # in cents` → `totalCents`
    - `delay  # seconds between retries` → `retryDelaySeconds`
-2. **Guarantee the precondition in code.** Establish a cheap precondition, such as sorted input,
-   upstream in the call flow. Don't establish the precondition in the function that depends on the
-   precondition. Don't write a comment. For example, sort the input of a binary search before the
-   call. If a code change removes a trap, such as a call in the wrong order, make the change, and
-   don't write a comment. When explaining how a step of the code works takes more than one plain
-   clause, extract the step into a function with a name, or use the standard construct of the
-   language, and don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word
-   becomes `Counter(words)`. (R10-Q19, R10-footgun, R10-hard-comment)
+2. **Guarantee the precondition in code.** Establish a cheap precondition, such as sorted input, upstream in the call
+   flow. Don't establish the precondition in the function that depends on the precondition. Don't write a comment. For
+   example, sort the input of a binary search before the call. If a code change removes a trap, such as a call in the
+   wrong order, make the change, and don't write a comment. When explaining how a step of the code works takes more than
+   one plain clause, extract the step into a function with a name, or use the standard construct of the language, and
+   don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word becomes `Counter(words)`.
+   (R10-Q19, R10-footgun, R10-hard-comment)
 
 ### Clients and dead code
 
@@ -280,10 +279,10 @@ route, a field, or a config key without a use in the repository. Code has a use 
 - the program looks up the name at run time
 - the code is an entry point
 
-A call from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside
-the repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
-repository can have a key that you cut, make the code that reads the config file accept the key. Dead code that an
-open issue or a plan in the repository names is a question for the user. A cut of other dead code isn't a question
+A call from a test isn't a use. Cut the test with the dead code. Keep dead code that a client or stored data outside the
+repository uses only when you can name the client or the data (R15-name-reader). When a config file outside the
+repository can have a key that you cut, make the code that reads the config file accept the key. Ask the user about dead
+code that an open issue or a plan in the repository names. Don't ask the user about a cut of other dead code
 (R15-clear-behaviour).
 - `refundLegacyInvoice()`, the `/refunds/legacy` route of the function, and `test_refund_legacy.py`, where a page or a
   script of the repository doesn't post to the route → cut the three
@@ -427,8 +426,8 @@ public final class PlanFiles {
   With `verify.py --no-fix`, `NAR125` flags each paragraph that `javachecks.py --rewrap` would change.
   `javachecks.py --rewrap FILE` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
 
-- Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group stay
-  grouped. (R3a-01)
+- Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group must
+  stay grouped. (R3a-01)
 
   No check of `verify.py` tests blank lines. Place a blank line by these rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
@@ -442,8 +441,8 @@ public final class PlanFiles {
 - When a guard logs before it throws, move the log call into a `reject*()` helper that logs and returns the exception.
   Each guard is then two lines: `throw rejectLine(rawLine, "no machine count");` (R4-05)
 
-- **More than 3 parameters is a question for review.** `verify.py` lists each method and constructor with more than 3
-  parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
+- **Treat more than 3 parameters as a question for review.** `verify.py` lists each method and constructor with more
+  than 3 parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
   always pass together, or whether all of them are the real inputs of the method. Make such a group a parameter record,
   or a builder where Lombok is present (`@Builder(toBuilder = true)`). Keep real inputs as parameters, and don't move
   them into a factory that returns a lambda. `NAR102` flags a call with two or more `null` arguments. Replace a `null`
@@ -463,8 +462,9 @@ public final class PlanFiles {
 - **When a stream lambda would have another stream inside the lambda, write a loop.** Write a loop in place of a
   stream in a per-frame or draw method too. `NAR103` flags a stream inside a stream lambda. (J1-P06, Q07)
 
-- **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** A name for
-  the block isn't a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1, R2b-E2)
+- **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** Don't take a
+  name for the block as a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1,
+  R2b-E2)
 
 - When an extracted method would have 5 or more parameters, the values lack an owner. Move the values to an owner, and
   don't leave the code inline. Use a **class** when the program can have two sets of the values at once, and a final
@@ -490,9 +490,10 @@ public final class PlanFiles {
 
 - Spell names out. No `cfg`, `idx`, `tmp`. (Q11)
 
-- **A method name starts with a verb. For a method that returns a value other than a boolean, the object of the
-  verb names the returned value:** `parsePlan`, `readManifest`, `computeDeletionCutoff`. `planFrom` and `cutoffFor`
-  break the rule. Record accessors and `@Override` methods of the platform are exempt. (R9-03)
+- **Start a method name with a verb. For a method that returns a value other than a boolean, make
+  the object of the verb name the returned value:** `parsePlan`, `readManifest`,
+  `computeDeletionCutoff`. `planFrom` and `cutoffFor` break the rule. Record accessors and
+  `@Override` methods of the platform are exempt. (R9-03)
 
 - **Write in the name of a static method what the method does, without help from the class name:**
   `Plans.parse` → `parsePlan`. Overload a method only for one operation over different argument types. Interface
@@ -515,9 +516,8 @@ public final class PlanFiles {
   shape of a value, name the thing in the parameter name:** `Path path` → `Path policyJsonPath`, and
   `String text` → `String manifestText`.
 
-- **Raw and parsed forms get different names.** Prefix the raw form with `raw`: `String rawAt` from
-  the file, `Instant at` once parsed. Don't name the raw value `at` beside the parsed value `parsed.at()`.
-  (R10-raw-names)
+- **Give raw and parsed forms different names.** Prefix the raw form with `raw`: `String rawAt` from the file, `Instant
+  at` once parsed. Don't name the raw value `at` beside the parsed value `parsed.at()`. (R10-raw-names)
 
 - **No fully-qualified name in code.** Import the type. Call a static method through its class
   when the class name is part of the meaning: `Math.max`, `Objects.requireNonNull`.
@@ -532,13 +532,13 @@ Name every magic number. (Q09) Then place it by this test:
 > Could someone change this value safely knowing only what the program **does**, or would they need
 > to understand how the method **works**?
 
-- **An implementation detail is inside the method.** A primitive or `String` constant is a local
-  `final`, in UPPER_SNAKE. It is a compile-time constant, so javac inlines the value at each use. An object
-  constant, such as a `Pattern`, is `private static final`, directly above the constant's only
-  method. (J1-P09, R3a-12)
-- **A value that players or pack makers tune is a field of the Config class** (under
+- **Put an implementation detail inside the method.** Make a primitive or `String` constant a local
+  `final`, in UPPER_SNAKE. It is a compile-time constant, so javac inlines the value at each use.
+  Make an object constant, such as a `Pattern`, `private static final`, directly above the
+  constant's only method. (J1-P09, R3a-12)
+- **Make a value that players or pack makers tune a field of the Config class** (under
   **Configuration**). (J1-P09)
-- Constants that a developer changes, and that are not implementation details, stay at the top of
+- Keep constants that a developer changes, and that are not implementation details, at the top of
   the class.
 
 *The place of a constant is a review judgement, with no check in `verify.py`.*
@@ -554,31 +554,30 @@ Name every magic number. (Q09) Then place it by this test:
   - `List`
   - `Map`
 
-  Never `ArrayList` or `HashMap` in a signature. `SortedMap`
-  where the order matters (under **GTNH**). `NAR140` flags a concrete collection type in a signature,
-  a field, or a local. `EnumMap` and `EnumSet` keep their types: `new EnumMap<>(map)` and
-  `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
+  Never `ArrayList` or `HashMap` in a signature. `SortedMap` where the order matters (under **GTNH**). `NAR140` flags a
+  concrete collection type in a signature, a field, or a local. You may keep the types `EnumMap` and `EnumSet`: `new
+  EnumMap<>(map)` and `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
 
 - **Domain primitives.** A one-component record, `record ScanId(int value)`, at boundaries and in
   code that runs rarely, so a bare `int` is a type error. In per-frame code each wrapper is an
-  allocation, so there the name of the primitive is the type: `int scanId`. (J1-P12, Q15)
+  allocation, so there use the name of the primitive as the type: `int scanId`. (J1-P12, Q15)
 
 - **Mark a nullable value with `@Nullable`** from the annotation package of the project, such as `javax.annotation`
   (JSR-305), with `@ParametersAreNonnullByDefault` in each `package-info.java`. `Optional` only as a return type.
   (J1-P13, R9-01)
 
-- **A path is a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge returns
-  `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so call
-  `toPath()` on the `File` as soon as Forge returns the `File`. Use `Files` methods for file
-  operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on
-  failure, and `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
+- **Make a path a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge
+  returns `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so
+  call `toPath()` on the `File` as soon as Forge returns the `File`. Use `Files` methods for file
+  operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on failure, and
+  `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
   `Files.createDirectories()` throw an `IOException` with the cause. `NAR115` flags a `File`
   operation. (J1-P14, R3a-10)
 
-- **Amounts are exact.** `long` for item, fluid, and EU counts. `Math.addExact` and `Math.multiplyExact` where
-  overflow is reachable. A rate may be a `double`. (J1-P15)
+- **Keep amounts exact.** `long` for item, fluid, and EU counts. `Math.addExact` and
+  `Math.multiplyExact` where overflow is reachable. A rate may be a `double`. (J1-P15)
 
-- **Use `java.time` for time.** Game time is a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
+- **Use `java.time` for time.** Make game time a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
 
 - **`enum` for closed sets.** Never write `ordinal()` to NBT, a packet, or JSON. After a reorder of the constants, a
   saved world or a client of another version reads the wrong constant. Serialise `name()`, or an explicit code
@@ -636,15 +635,14 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   - a Gson load
   - a config load
 
-- **A parsed record contains only what its input contains.** Where one input format has a field and another
-  doesn't, make the component `@Nullable` on the shared record, and skip a null value in the code that uses the
-  component. **Leave an absent field null, and don't fill in a default.** When code fills in a default, the output
-  has a fact that the input doesn't have. (R9-01)
+- **Give a parsed record only what its input contains.** Where one input format has a field and another doesn't, make
+  the component `@Nullable` on the shared record, and skip a null value in the code that uses the component. **Leave an
+  absent field null, and don't fill in a default.** When code fills in a default, the output has a fact that the input
+  doesn't have. (R9-01)
 
-- **A record is the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
+- **Use a record as the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
   record in the form of the build, under **Rules by level** in **Scope** (J1-P21-levels). In other classes, make each
-  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21,
-  R8-D11-resolved)
+  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21, R8-D11-resolved)
 
 - **A record is shallowly immutable.** Copy each collection component in the compact constructor with `List.copyOf`
   or Guava `ImmutableList.copyOf`. In a jabel or Java 8 build, use Guava `ImmutableList.copyOf`. **Don't give a record
@@ -657,9 +655,10 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   the output object. (R4-04)
 ## Errors
 
-- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** The
-  exception class for a parse error of a file, a packet, or NBT extends `Exception`, so a call site without a `try` or a
-  `throws` clause doesn't compile. The exception class for a broken invariant extends `RuntimeException`. (J1-F2, Q20)
+- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** Make
+  the exception class for a parse error of a file, a packet, or NBT extend `Exception`, so a call site without a `try`
+  or a `throws` clause doesn't compile. Make the exception class for a broken invariant extend `RuntimeException`.
+  (J1-F2, Q20)
 
   A checked exception cannot leave a lambda for a JDK functional interface, or an override of a
   Minecraft or Forge method. Catch it there:
@@ -692,7 +691,7 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   - `Throwable`
   - `Error`
 
-  `NAR142` flags each of these catches. Two broad catches are allowed:
+  `NAR142` flags each of these catches. You may write two broad catches:
   - `catch (NoClassDefFoundError)` at the boundary to an optional mod, described in `architecture.md`
   - `catch (RuntimeException)` in a loop that checks each item, records a failure, and goes on to the next item, over
     code from another mod whose exceptions you can't list
@@ -766,19 +765,19 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   the mod, and Minecraft prints the logger name on each `latest.log` line. (J1-P29)
 ## Configuration
 
-- **A value that players or pack makers tune is a field of the mod's Config class**, from Forge
-  `Configuration` or GTNHLib `@Config`. Don't write the value as a literal, or as a field of another class. (J1-P30)
-- **When several implementations of a feature trade time for quality, make all of them read one setting.** For
-  example, multiply each solver's budget by one `solverEffort` setting. The setting has the levels High, Medium,
-  and Low. (J1-P30)
-- Third-party log noise is off globally, with a debug setting to turn the noise on. Don't save and
+- **Make a value that players or pack makers tune a field of the mod's Config class**, from Forge `Configuration` or
+  GTNHLib `@Config`. Don't write the value as a literal, or as a field of another class. (J1-P30)
+- **When several implementations of a feature trade time for quality, make all of them read one setting.** For example,
+  multiply each solver's budget by one `solverEffort` setting. Give the setting the levels High, Medium, and Low.
+  (J1-P30)
+- Turn third-party log noise off globally, with a debug setting to turn the noise on. Don't save and
   restore the log level around each call. (J1-P30)
 - Don't read an environment variable or a system property for behaviour. (J1-P30, R3a-02)
 ## Concurrency
 
 **Run file I/O, a solve, or other work that takes a noticeable time on a worker thread, and pass the
-result back to the client thread. The client thread never waits for that work.** World and GUI state
-change only on the thread that uses them. (J1-P31b)
+result back to the client thread. The client thread must not wait for that work.** Change world and
+GUI state only on the thread that uses them. (J1-P31b)
 
 ```java
 CompletableFuture.supplyAsync(() -> loadSchematic(path))
@@ -788,9 +787,9 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
 `func_152344_a` is the SRG name of the 1.7.10 method that queues a task for the client thread.
 ## Testing
 
-- **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. A test double is a last resort
-  for something you cannot run. In the report or the PR body, list each test double and the dependency that the test
-  double stands in for. Write the code under test against plain Java types, so the tests run headless without
+- **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. Use a test double only as a last
+  resort for something you cannot run. In the report or the PR body, list each test double and the dependency that the
+  test double stands in for. Write the code under test against plain Java types, so the tests run headless without
   Minecraft. (R2-02, Q16)
 
 - **Write a property-based test for each invariant of the code under change**, such as a round-trip, an ordering, a
@@ -835,7 +834,7 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   - `drawString`
   - `add` of a tooltip line in `addInformation`
 
-  Each of these calls puts its string argument on the screen as written, without a lookup in the lang file.
+  Each of these calls puts the string argument on the screen as written, without a lookup in the lang file.
   (J1-S15, J1-P04-keys)
 
 - **Don't join user-facing text with `+`.** Put `%s` placeholders in the lang entry, `%s%s` where two values are
@@ -865,8 +864,8 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   a `+` in the key argument of a localization call when the key starts with a literal that ends in a dot, and a
   literal of the key doesn't have a space. `NAR112-gtnh` flags `translate(name + ".enable")`. (J1-P04-keys)
 
-- **Deterministic order is a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where
-  the map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
+- **Make deterministic order a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where the
+  map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
   `String` as an insertion-ordered `LinkedTreeMap`. A `TreeMap` may take a comparator that defines a canonical key.
   (J1-S01)
 

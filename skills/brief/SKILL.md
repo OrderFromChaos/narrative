@@ -23,7 +23,7 @@ claim one of the statuses `confirmed`, `strong evidence`, or `hypothesis`. Befor
 status, check the data already collected, such as exports, logs, and photos.
 
 **Describe data sources before the data.** (R13-brief-sources) Put each source on a separate line,
-and give the source a status (R13-brief-status). A timetable from another city's bus operator has
+and give the source a status (R13-brief-status). Give a timetable from another city's bus operator
 the status `hypothesis`.
 
 **Open with the title and an executive summary**, as under **Structure** in `nar:page`.

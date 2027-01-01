@@ -37,7 +37,7 @@ Give the reason in place of the label.
 
 **Leave out intensifiers and importance labels.** (R13-importance) critical, key, crucial,
 significant, extremely, truly, highly. Give the reason in place of the label: `a critical check` →
-`a check that stops the order`. A word in the domain's sense stays, such as an API key, a critical
+`a check that stops the order`. Keep a word in the domain's sense, such as an API key, a critical
 section, or a statistically significant result.
 
 **Leave out tagline headings.** (R13-tagline) `Built for speed`, `Why it matters`.

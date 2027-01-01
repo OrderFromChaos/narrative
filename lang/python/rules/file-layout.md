@@ -38,10 +38,10 @@ class ConfigError(RuntimeError): ...
 class ScanHeader: ...
 ```
 
-- `main()` returns an exit code. Call it as `sys.exit(main())`. All executable code is in
+- Return an exit code from `main()`. Call it as `sys.exit(main())`. Put all executable code in
   `main()`. (Q10)
 
-- **Write a new file and a rewrite of a file in first-call order.** A caller goes above the callees. A rewrite is a
+- **Write a new file and a rewrite of a file in first-call order.** Put a caller above the callees. A rewrite is a
   refactor that changes most of the functions of a file. In another change, put a new function below a function that
   calls the new function, and don't move a function only to change the order. (R2-10, R15-order-scope)
 
@@ -51,9 +51,9 @@ class ScanHeader: ...
 - **Define a constant whose value is an Enum member or a class right after the Enum or the class in
   `### vocabulary`**, and nowhere else at module level. (R4-03)
 
-- Order constants by concern. Constants a dev would look for at the same moment go together. All
+- Order constants by concern. Put constants a dev would look for at the same moment together. All
   `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
-  correlates, and concern decides. No blank lines inside the block. (R3a-16, R3a-15)
+  correlates, and concern must decide. No blank lines inside the block. (R3a-16, R3a-15)
 
 - Keep each line within 120 columns. Use absolute imports only. Use single quotes, and double quotes for docstrings and
   multiline strings.
@@ -66,8 +66,8 @@ class ScanHeader: ...
   Place a blank line by these five rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
   - **don't put a blank line in a body of 8 lines or under**
-  - apply these rules inside each nested body too, so a loop body can have four blank lines
-  - **a multi-line statement and the statement that uses the result go in one group of
+  - apply these rules inside each nested body too, so a loop body may have four blank lines
+  - **put a multi-line statement and the statement that uses the result in one group of
     statements**, so `executemany` then `commit`, and a constructor then the `return` of the
     constructor's result, stay adjacent
   - put a blank line before a `return` when the statements above the `return` don't build the

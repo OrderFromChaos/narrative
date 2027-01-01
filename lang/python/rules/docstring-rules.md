@@ -33,8 +33,8 @@ def readRateTable(self) -> RateTable:
 - **State an ordering as its sort key.** In prose, a multi-level sort is ambiguous between one composite key and two
   separate sorts. `Lines sort by (-late, -delay, line). Trains inside a line sort by (-delay, train)` settles that,
   and the tie-break on `line` is visibly ascending while the numbers run descending.
-- **List a ranking of three or more groups as bullets.** The bullets are in rank order. A sort by the fields of a
-  record stays a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` →
+- **List a ranking of three or more groups as bullets.** Put the bullets in rank order. Keep a sort by the fields of a
+  record as a sort key. `Rank the open invoices, then the disputed invoices, then the paid invoices` →
   ```
   Rank the invoices in this order:
   - open invoices
@@ -88,8 +88,7 @@ def readRateTable(self) -> RateTable:
 
 - Write only facts that are true of the code, and cut a sentence that follows from an earlier sentence. (Q05)
 
-- **A docstring is about its file alone.** Do not assert what another module does, do not claim to
-  be the only place something happens, and do not count callers. `only this module imports
-  sqlite3` and `this is the one place that builds it` are claims that the tools don't check,
-  and that the next commit can make false. Name another module only where a reader of *this* file needs
-  the name to use this file. (R9-02)
+- **Write a docstring about its file alone.** Do not assert what another module does, do not claim to be the only place
+  something happens, and do not count callers. `only this module imports sqlite3` and `this is the one place that builds
+  it` are claims that the tools don't check, and that the next commit can make false. Name another module only where a
+  reader of *this* file needs the name to use this file. (R9-02)

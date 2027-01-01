@@ -1,6 +1,6 @@
 ---
 name: cleanup-lead
-description: The lead of a Narrative cleanup. Only the command /nar:cleanup starts this agent.
+description: The lead of a Narrative cleanup. Only the command /nar:cleanup may start this agent.
 experimental:
   cacheTtl: 1h
 ---

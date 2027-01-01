@@ -1,0 +1,277 @@
+diff --git a/notes/notes_1.java b/notes/notes_1.java
+index 80841ef..cc81f5f 100644
+--- a/notes/notes_1.java
++++ b/notes/notes_1.java
+@@ -1,2 +1,2 @@
+-// Balancer runs the chain of a BalanceMode on a chart, and returns the balanced point or the reason
+-// that the chart can't be balanced.
++// `Balancer` runs the chain of a `BalanceMode` on a chart, and returns the balanced point or the reason that the chart
++// can't be balanced.
+diff --git a/p2/moboverlay/MobOverlayCull.java b/p2/moboverlay/MobOverlayCull.java
+index 80376ac..27adb64 100644
+--- a/p2/moboverlay/MobOverlayCull.java
++++ b/p2/moboverlay/MobOverlayCull.java
+@@ -5,9 +5,9 @@ import org.lwjgl.opengl.GL11;
+ import com.github.bsideup.jabel.Desugar;
+ 
+ /**
+- * {@code MobOverlayCull} is a vertical cylinder with a half-height equal to the radius. The mob overlay renders a mark
+- * only inside the cylinder. Angelica doesn't render terrain past {@link #readCullDistance}, and where terrain isn't
+- * rendered, a mark behind the terrain passes the depth test.
++ * A mark behind terrain that Angelica doesn't render passes the depth test. Angelica doesn't render terrain past
++ * {@link #readCullDistance}, so the mob overlay renders a mark only inside the cull. {@code MobOverlayCull} is a
++ * vertical cylinder with a half-height equal to the radius.
+  */
+ @Desugar
+ public record MobOverlayCull(double centreX, double centreY, double centreZ, double radius) {
+@@ -15,10 +15,11 @@ public record MobOverlayCull(double centreX, double centreY, double centreZ, dou
+     /**
+      * Angelica renders a terrain section when the horizontal distance and the vertical distance from the camera to the
+      * nearest point of the section are less than both the render distance and the fog end. When a shader pack is
+-     * active, Angelica doesn't test the fog end, and the overlay leaves out marks on rendered terrain past the fog end.
++     * active, Angelica doesn't test the fog end, and the mob overlay leaves out marks on rendered terrain past the fog
++     * end.
+      */
+     public static double readCullDistance() {
+-        // Celeritas renders terrain up to `glGetInteger(GL_FOG_END) + 0.5` blocks away. `glGetInteger()` rounds the fog
++        // Angelica renders terrain up to `glGetInteger(GL_FOG_END) + 0.5` blocks away. `glGetInteger()` rounds the fog
+         // end to the nearest integer, and `Math.floor()` of the fog end is at most the rounded fog end.
+         final double fogDistance = Math.floor(GL11.glGetFloat(GL11.GL_FOG_END)) + 0.5;
+         return Math.min(
+diff --git a/p2/moboverlay/MobOverlayStyle.java b/p2/moboverlay/MobOverlayStyle.java
+index 4093aba..1efcd8b 100644
+--- a/p2/moboverlay/MobOverlayStyle.java
++++ b/p2/moboverlay/MobOverlayStyle.java
+@@ -11,7 +11,7 @@ import org.lwjgl.opengl.GL11;
+ 
+ /**
+  * {@link #formatName()} is the saved value of {@code world.overlays.mobOverlayStyle} and the last part of the lang key
+- * of a style. {@link #parseStyle} returns {@link #DEFAULT} for a saved name that isn't the name of a constant, such as
++ * of a style. {@link #parseStyle} returns {@link #DEFAULT} for a saved value that isn't the name of a constant, such as
+  * the name of a renamed constant.
+  */
+ public enum MobOverlayStyle {
+diff --git a/p3/brush/BrushStroke.java b/p3/brush/BrushStroke.java
+index 3d62ac0..f34935a 100644
+--- a/p3/brush/BrushStroke.java
++++ b/p3/brush/BrushStroke.java
+@@ -11,10 +11,9 @@
+      * ground in at least one column.
+      *
+      * <p>
+-     * A shape on a slope hangs over the ground on the downhill side, and the smoothing pass is a height map with no
+-     * data under the shape. A shape that touches the ground nowhere, such as a cylinder in the sky, stays as drawn. A
+-     * shape on a hillside fills down as far as the hillside falls away. A distance limit of twice the radius left a
+-     * large brush floating on a slope where a small brush settled.
++     * A shape on a slope hangs over the ground on the downhill side, and the height map of the smoothing pass doesn't
++     * have data under the shape. A fill with a depth limit of twice the radius would leave a large shape floating on a
++     * slope where a small shape settles.
+      * </p>
+      */
+     public void settleOntoGround(ColumnGrid groundBefore) throws MaxChangedBlocksException {
+diff --git a/p3/preview/PreviewWorld.java b/p3/preview/PreviewWorld.java
+index e1aeb63..9c71ce8 100644
+--- a/p3/preview/PreviewWorld.java
++++ b/p3/preview/PreviewWorld.java
+@@ -1,28 +1,27 @@
+  * <p>
+- * A position with a change reads the change, and any other position reads the world. {@code RenderBlocks} reads the
+- * neighbours of a block to cull faces, so the ghost is culled against the terrain as the committed result is.
++ * {@code PreviewWorld} returns the change at a position with a change, and reads any other position from
++ * {@code delegate}. {@code RenderBlocks} reads the neighbours of a block to cull faces, so the ghost has the faces that
++ * the committed result will have.
+  * </p>
+  */
+ public class PreviewWorld implements IBlockAccess {
+ 
+-    // the grid spans the bounding box of the changes, so two distant columns would reserve the space between them. A
+-    // sphere of the maximum client radius of 20 needs about 69,000 cells
++    // The grid has a cell for each block of the bounding box of the changes, so the grid for two distant changed
++    // columns has a cell for each block between the two columns. A sphere of the maximum client radius of 20 needs
++    // about 69,000 cells.
+     private static final int MAX_GRID_CELLS = 2_000_000;
+ 
+     private final IBlockAccess delegate;
+     private final Map<BlockVector, BaseBlock> pending;
+ 
+-    // the changes unpacked into their bounding box, or null above MAX_GRID_CELLS. RenderBlocks makes 13 to 20 queries
+-    // per block. A map lookup allocates a BlockVector, and BlockVector.equals() makes three virtual calls, so a bake of
+-    // a large sphere made over half a million allocations. An array index allocates nothing
++    // `RenderBlocks` makes 13 to 20 queries per block. A lookup in `pending` for each query would allocate a
++    // `BlockVector` and make three virtual calls in `BlockVector.equals()`, so the bake of a large sphere would make
++    // over half a million allocations. `grid` is null when the bounding box of the changes has more than
++    // `MAX_GRID_CELLS` cells.
+     private final BaseBlock[] grid;
+     private final int minX, minY, minZ;
+     private final int sizeX, sizeY, sizeZ;
+ 
+-    /**
+-     * Build the view, and unpack the changes into an array over their bounding box when the box has at most
+-     * {@link #MAX_GRID_CELLS} cells.
+-     */
+     public PreviewWorld(IBlockAccess delegate, Map<BlockVector, BaseBlock> pending) {
+         this.delegate = delegate;
+         this.pending = pending;
+diff --git a/p4/logic/ProcessingSpec.java b/p4/logic/ProcessingSpec.java
+index f53a93b..22e873d 100644
+--- a/p4/logic/ProcessingSpec.java
++++ b/p4/logic/ProcessingSpec.java
+@@ -13,19 +13,22 @@
+         }
+ 
+         /**
+-         * Where {@code when} is true, energy limits neither parallels nor overclocks. The recipe's voltage check still
+-         * reads the voltage.
++         * When {@code when} returns true, energy doesn't limit parallels or overclocks. The recipe's voltage check
++         * still reads the voltage.
+          */
+         public Builder unlimitedEnergy(@Nonnull Predicate<ProcessingInputs> when) {
+             this.unlimitedEnergy = when;
+             return this;
+         }
+ 
+-        /** A requirement to start from idle, such as enough power to ignite. Part of {@link Quantity#POWER}. */
++        /**
++         * Add a requirement to start from idle, such as enough power to ignite. The requirement is part of
++         * {@link Quantity#POWER}.
++         */
+         public Builder requiresToStart(@Nonnull BiPredicate<ProcessingInputs, GTRecipe> met,
+             @Nonnull BiFunction<ProcessingInputs, GTRecipe, CheckRecipeResult> failure) {
+             this.startRequirements.add(new Requirement.Custom(met, failure));
+             return this;
+         }
+ 
+-        /** EU taken once when the machine starts from idle. */
++        /** Set the EU that the machine takes once when the machine starts from idle. */
+diff --git a/p6/brush/BrushBehaviourTest.java b/p6/brush/BrushBehaviourTest.java
+index febb2b5..d567bba 100644
+--- a/p6/brush/BrushBehaviourTest.java
++++ b/p6/brush/BrushBehaviourTest.java
+@@ -12,10 +12,6 @@
+         }
+     }
+ 
+-    /**
+-     * Raise lifts each column under the brush, also ground 30 blocks below the centre. With a surface search in a fixed
+-     * window, a column far below the centre had no surface, and raise skipped the column.
+-     */
+     @Test
+     public void raiseLiftsGroundFarBelowTheBrushCentre() throws Exception {
+         final int radius = 10;
+@@ -23,7 +19,7 @@
+ 
+         SculptorBrush.RAISE.apply(ctx, new Vector(0, HIGH_Y, 0), createParams(radius, 1.0D));
+ 
+-        // half a radius out on the low side, smoothstep(0.5) = 0.5, so the lift of 10 at the centre is 5 here
++        // `smoothstep(0.5)` = 0.5, so the lift half a radius out on the low side is half the lift at the centre
+         final int expectedTop = LOW_Y + 5;
+         for (int dz = -1; dz <= 1; dz++) {
+             assertTrue(
+diff --git a/p6/brush/OverhangModeTest.java b/p6/brush/OverhangModeTest.java
+index f7aa708..a963caf 100644
+--- a/p6/brush/OverhangModeTest.java
++++ b/p6/brush/OverhangModeTest.java
+@@ -1,7 +1,7 @@
+         }
+         assertTrue("no shape was placed, so this proves nothing", placedColumns > 100);
+ 
+-        // a pass that does nothing also leaves the shape alone, so the ground around the shape must change
++        // a pass that doesn't change a block also leaves the shape alone, so the ground around the shape must change
+         final int reach = RADIUS + Math.max(3, RADIUS / 2);
+         int groundColumnsMoved = 0;
+         for (int dx = -reach; dx <= reach; dx++) {
+@@ -13,9 +13,8 @@
+     }
+ 
+     /**
+-     * Over a drop of 45 blocks, the underside curves down by at most the height of the cylinder. A curve down to the
+-     * ground makes a wall: 80 blocks, measured, for a cylinder of 10 off a tower. {@link OverhangMode#SETTLE} is the
+-     * mode for a fill to the ground.
++     * The underside of the cantilever over a deep drop curves down by at most the height of the cylinder. A curve down
++     * to the ground would make a wall. {@link OverhangMode#SETTLE} is the mode for a fill to the ground.
+      */
+     @Test
+     public void overADeepDropTheCantileverMakesASoffitNotAWall() throws Exception {
+@@ -30,8 +29,7 @@
+                 deepest = Math.max(deepest, CENTRE_Y - bottom);
+             }
+ 
+-     * A sphere is round below, so the underside of a sphere drops less than a cylinder of the same thickness. Against a
+-     * vertical wall no ground stops the drop, and only the depth limit does.
++     * When a shape is against a tower, only the depth limit stops the drop of the underside.
+      */
+     @Test
+     public void sphereDroopsLessThanACylinderOfTheSameThickness() throws Exception {
+@@ -45,10 +43,8 @@
+     }
+ 
+     /**
+-     * The cantilever cuts no ground below the shape by more than the leash of the smoothing pass. A column joined to
+-     * the hillside has no underside: the solid run of the column goes down to bedrock, and a read of that run as the
+-     * base once cut 120 blocks of hillside. The smoothing pass may cut the leash into the ground at the seam, so the
+-     * bound is the leash and not 0.
++     * The cantilever doesn't cut the ground below the shape deeper than the leash of the smoothing pass. The smoothing
++     * pass may cut up to the leash into the ground at the seam.
+      */
+     @Test
+     public void cantileverNeverDigsOutTheGroundBelowIt() throws Exception {
+diff --git a/p6/brush/RealTerrainTest.java b/p6/brush/RealTerrainTest.java
+index f552f4b..7c44373 100644
+--- a/p6/brush/RealTerrainTest.java
++++ b/p6/brush/RealTerrainTest.java
+@@ -13,18 +13,14 @@ import com.sk89q.worldedit.blocks.BaseBlock;
+ import com.sk89q.worldedit.blocks.BlockID;
+ 
+ /**
+- * The cylinder brush on {@link RecordedTerrain} from a saved world. Players reported both cases, and neither showed on
+- * hand-built terrain.
++ * {@code RealTerrainTest} runs the cylinder brush on {@link RecordedTerrain} from a saved world. The faults of these
++ * tests don't occur on hand-built terrain.
+  */
+ public class RealTerrainTest {
+ 
+     private static final int RADIUS = 6;
+     private static final int HEIGHT = 8;
+ 
+-    /**
+-     * The cantilever removes no block of the terrain. On a rough cliff face, the blend cut each bump within reach by a
+-     * block or two: over a hundred blocks for one stroke, away from the shape, with nothing placed under the cylinder.
+-     */
+     @Test
+     public void cantileverNeverDeletesTerrainThatWasAlreadyThere() throws Exception {
+         final String[] places = { "noBottomSmoothing", "strayRemovals" };
+diff --git a/p6/brush/SettleOntoGroundTest.java b/p6/brush/SettleOntoGroundTest.java
+index e3026a7..e2da1ed 100644
+--- a/p6/brush/SettleOntoGroundTest.java
++++ b/p6/brush/SettleOntoGroundTest.java
+@@ -1,11 +1,6 @@
+ /**
+- * When a placed shape fills down to the terrain under the shape, with {@link OverhangMode#SETTLE}.
+- *
+- * <p>
+- * A shape that rests on the terrain in one column fills down. A shape built above the terrain does not. The distance to
+- * the ground is not the test: a limit of twice the radius left a large brush floating on a cliff where a small brush
+- * settled, at drops of 24, 32 and 40 blocks.
+- * </p>
++ * In {@link OverhangMode#SETTLE}, the brush fills a placed shape down to the ground when the shape rests on the ground
++ * in at least one column. The fill doesn't depend on the distance to the ground.
+  */
+ public class SettleOntoGroundTest {
+ 
+@@ -13,8 +8,7 @@ public class SettleOntoGroundTest {
+     private static final int HEIGHT = 10;
+ 
+     /**
+-     * Each radius from 8 to 20 over each drop from 10 to 60 blocks. A limit of twice the radius failed at drops of 24,
+-     * 32 and 40.
++     * A fill with a depth limit of twice the radius would leave columns hanging at the drops of 24, 32 and 40 blocks.
+      */
+     @Test
+     public void shapeOnACliffEdgeFollowsTheDropHoweverDeepItIs() throws Exception {
+@@ -26,6 +20,5 @@ public class SettleOntoGroundTest {
+         }
+     }
+ 
+-    /** No column of the footprint touches the terrain, so the shape stays as drawn. */
+     @Test
+     public void shapeBuiltInOpenSkyIsNotDraggedDownToTheGround() throws Exception {

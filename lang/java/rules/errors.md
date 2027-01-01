@@ -1,8 +1,9 @@
 ## Errors
 
-- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** The
-  exception class for a parse error of a file, a packet, or NBT extends `Exception`, so a call site without a `try` or a
-  `throws` clause doesn't compile. The exception class for a broken invariant extends `RuntimeException`. (J1-F2, Q20)
+- **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** Make
+  the exception class for a parse error of a file, a packet, or NBT extend `Exception`, so a call site without a `try`
+  or a `throws` clause doesn't compile. Make the exception class for a broken invariant extend `RuntimeException`.
+  (J1-F2, Q20)
 
   A checked exception cannot leave a lambda for a JDK functional interface, or an override of a
   Minecraft or Forge method. Catch it there:
@@ -35,7 +36,7 @@
   - `Throwable`
   - `Error`
 
-  `NAR142` flags each of these catches. Two broad catches are allowed:
+  `NAR142` flags each of these catches. You may write two broad catches:
   - `catch (NoClassDefFoundError)` at the boundary to an optional mod, described in `architecture.md`
   - `catch (RuntimeException)` in a loop that checks each item, records a failure, and goes on to the next item, over
     code from another mod whose exceptions you can't list

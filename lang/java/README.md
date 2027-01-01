@@ -20,11 +20,10 @@ for only the lines your PR adds or changes.
 - **No build change.** PMD and Checkstyle run through a Gradle init script, so `git status` stays
   clean and your PR doesn't change `dependencies.gradle`.
 
-⚠️ For GTNHGradle projects at three Java levels: `enableModernJavaSyntax = jvmDowngrader` or
-`modern` (Java 25), `jabel` (Java 17 syntax, Java 8 library), and `false` (Java 8). A few rules
-differ by level. For example, under jabel a record has `@Desugar`. The style also puts a
-caller above its callees in a class, which may differ from the rest of an existing codebase. **It will not
-migrate the rest of your codebase unless you ask.**
+⚠️ For GTNHGradle projects at three Java levels: `enableModernJavaSyntax = jvmDowngrader` or `modern` (Java 25), `jabel`
+(Java 17 syntax, Java 8 library), and `false` (Java 8). A few rules differ by level. For example, under jabel a record
+must have `@Desugar`. The style also puts a caller above its callees in a class, which may differ from the rest of an
+existing codebase. **It will not migrate the rest of your codebase unless you ask.**
 
 ## Example
 

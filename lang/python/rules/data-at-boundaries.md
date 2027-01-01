@@ -4,10 +4,10 @@
   Pydantic validates a model each time code builds one, and a validating ORM validates on each read and write.
   (Q02, Q14, Q17)
 
-- **A parsed record contains only what its input contained.** Where one input format has a field and
-  another does not, the field is optional on the shared record, and the check that reads the field
-  skips an absent value. Leave an absent field as `None`, so that the output has only the facts of the input.
-  (R9-01)
+- **Put in a parsed record only what its input contained.** Where one input format has a field and
+  another does not, make the field optional on the shared record, and skip an absent value in the
+  check that reads the field. Leave an absent field as `None`, so that the output has only the facts
+  of the input. (R9-01)
 
   A lockfile of `name==version` lines doesn't have a source. Give the record `source: SourceName |
   None` and let the source check pass on `None`. Don't set `source` to `'pypi'` for a package without a source. When
@@ -45,18 +45,18 @@
   - `frozen=True` plus a mapping field is **not hashable**. `set(entries)` raises `TypeError` at
     run time with no linter warning. The code works until someone dedupes.
 
-- **An ORM is fine where it makes database work easier, as long as the ORM doesn't add run-time
-  validation that the database already does.** Run-time validation costs time on each row and each request, and the
-  most on a hot path, such as an endpoint that returns database values. SQLAlchemy, peewee, Piccolo, and Django
-  models don't validate on write or on read. `TID251` bans these ORMs, which validate on write and read:
+- **You may use an ORM where it makes database work easier, as long as the ORM doesn't add run-time validation that the
+  database already does.** Run-time validation costs time on each row and each request, and the most on a hot path, such
+  as an endpoint that returns database values. SQLAlchemy, peewee, Piccolo, and Django models don't validate on write or
+  on read. `TID251` bans these ORMs, which validate on write and read:
   - SQLModel
   - ormar
   - Tortoise
   - Pony
   - SQLObject
 
-  A migration, a healing script, or a one-off backfill can still use
-  one: declare `# ruff: noqa: TID251` in that module. Don't add a `per-file-ignores` list. A suppression belongs to
-  the module. A glob in `per-file-ignores` goes stale when a module is moved or renamed. Leave a
-  `# ruff: noqa: TID251` of a migration, a healing script, or a backfill without a comment.
-  (Q17, R6-03, R6-07, R7-D04, R7-D04-generalised, R10-orm-validation)
+  A migration, a healing script, or a one-off backfill may still use one: declare `# ruff: noqa:
+  TID251` in that module. Don't add a `per-file-ignores` list. Put a suppression in the module. A
+  glob in `per-file-ignores` goes stale when a module is moved or renamed. Leave a `# ruff: noqa:
+  TID251` of a migration, a healing script, or a backfill without a comment. (Q17, R6-03, R6-07,
+  R7-D04, R7-D04-generalised, R10-orm-validation)

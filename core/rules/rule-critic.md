@@ -32,10 +32,11 @@ another repository, use the `verify.py` in the base directory of the loaded `nar
 python3 skills/page/verify.py PROPOSAL.md RULE_FILE.md --no-fix --cache-dir S/lint
 ```
 
-Handle each finding of the run by the steps under **A finding is information** in `nar:core`, and each review list by
-**Prose review** of `nar:core`. Then run the command again. In a rule module of Narrative, the id in parentheses after a
-rule is the provenance of the rule, so leave each `NAR012` finding, a decision id in the text, on such an id. Take this
-step before each critic pass, so that the findings of the critic are about faults outside the checks of `verify.py`.
+Handle each finding of the run by the steps under **Treat a finding as information** in `nar:core`, and each review list
+by **Prose review** of `nar:core`. Then run the command again. In a rule module of Narrative, the id in parentheses
+after a rule is the provenance of the rule, so leave each `NAR012` finding, a decision id in the text, on such an id.
+Take this step before each critic pass, so that the findings of the critic are about faults outside the checks of
+`verify.py`.
 
 ## 2. Critic
 

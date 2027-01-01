@@ -19,7 +19,7 @@ These rules cover a page that people read, such as:
 A category skill, such as `nar:proposal`, `nar:brief`, or `nar:runbook`, has the rules for one kind
 of page, on top of the rules of this skill.
 
-In these rules, the reader is the target audience of the page, which you name before you write
+In these rules, the reader is the target audience of the page, which you must name before you write
 (R13-name-reader).
 
 **Before you plan the page, load `nar:core`, and load the category skill of the page when one

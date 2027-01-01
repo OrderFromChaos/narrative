@@ -7,8 +7,8 @@ label, write:
 - `cut`: the reason for the cut
 
 An action is a step that the reader takes, such as a change of the rota. Put the labels and the share of the page that
-you cut or moved in the reply to the user. A table of driver shifts on the depot manager's page about late buses is a
-`move` to the rota planner's page.
+you cut or moved in the reply to the user. Label a table of driver shifts on the depot manager's page about late buses
+as a `move` to the rota planner's page.
 
 **Name the reader's use of each section.** (R13-section-use) Do the same for each paragraph, table,
 chart and table row in the section, and delete what the reader can't use, even when the data is
@@ -27,10 +27,10 @@ R13-footnotes) A note on method or provenance is one of:
 - the time zone
 - the method, sampling, or source of a reading
 
-**Put numbers in a table or a chart, and keep ranges out of paragraphs.** (R13-tables) A new result
-on a question already on the page goes into the table for that question. Write one conclusion for
-the table. Rainfall against late arrivals goes into the AUC table, and stays out of the prose under
-the table.
+**Put numbers in a table or a chart, and keep ranges out of paragraphs.** (R13-tables) Put a new
+result on a question already on the page into the table for that question. Write one conclusion for
+the table. Rainfall against late arrivals must go into the AUC table, and must stay out of the prose
+under the table.
 
 **Show data on one question once.** (R13-one-view) When data on one question is in two charts,
 tables, paragraphs or code blocks, merge the two into one. When a table duplicates the data of a
@@ -61,7 +61,7 @@ Write each of the three as one short line or bullet. Leave out:
 - the list of findings
 - each number other than the number behind the conclusion
 
-After the summary alone, a reader knows the next action. Keep evidence in the sections. Cut five
+After the summary alone, a reader must know the next action. Keep evidence in the sections. Cut five
 paragraphs of `In short` on a three-page brief to the conclusion, the status of the conclusion, and
 the next step.
 

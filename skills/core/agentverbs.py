@@ -27,8 +27,9 @@ parenthesis and a divider. To fix a NAR029 finding, write a sentence with a subj
 NAR022 is `it` or `its` after two or more singular nouns in one sentence:
 `PumpController extends MachineBase, and it ticks every second`. A reader can take the pronoun for either noun, even
 when only one of the nouns makes sense. A noun for a person, such as `reader`, is not counted, because `it` never stands
-for a person. A span in backticks counts as a noun. To fix a NAR022 finding, repeat the noun that the pronoun stands
-for, or split the sentence.
+for a person. A span in backticks counts as a noun. To fix a NAR022 finding, cut `its` when the sentence means the same
+without `its`. Otherwise repeat the noun that the pronoun stands for, as a possessive such as `the worker's` for `its`,
+or split the sentence.
 
 `a period ranks by its newest snapshot` makes a period rank, and `the report names it` makes a report speak. A subject
 acts when it is a person, an animal, a role such as `caller`, or a pronoun for one. A noun made from a verb with no
@@ -64,7 +65,7 @@ Usage, with the shared lint venv of SKILL.md (Scripts\python.exe in place of bin
     src/join.py:73: NAR017 'period ranks': agent verb on a subject that cannot act
     src/store.py:12: NAR020 'Named': clause with no subject before ", so"
     src/tiers.py:30: NAR021 'as in': clause joined by "as" or ", where". Cut the clause, or make its fact a new sentence
-    src/pump.py:8: NAR022 'it runs': pronoun after two or more singular nouns. Repeat the noun, or split the sentence
+    src/pump.py:8: NAR022 'it runs': pronoun after two or more singular nouns. Cut `its` when the sentence means...
     src/export.py:14: NAR025 'writes nothing': no, nothing or none on a subject or an object. Put the negation on...
     src/export.py:20: NAR026 'With a full disk': a condition as a phrase before a comma. Write a clause after when or if
     README.md:40: NAR017 'table shows': agent verb on a subject that cannot act
@@ -145,7 +146,10 @@ FRAGMENT_MESSAGE = 'clause with no subject before ", so"'
 CONNECTIVE_CODE = 'NAR021'
 CONNECTIVE_MESSAGE = 'clause joined by "as" or ", where". Cut the clause, or make its fact a new sentence'
 PRONOUN_CODE = 'NAR022'
-PRONOUN_MESSAGE = 'pronoun after two or more singular nouns. Repeat the noun, or split the sentence'
+PRONOUN_MESSAGE = (
+    'pronoun after two or more singular nouns. Cut `its` when the sentence means the same without `its`. '
+    "Otherwise repeat the noun, as a possessive such as `the worker's` for `its`, or split the sentence"
+)
 NEGATION_CODE = 'NAR025'
 NEGATION_MESSAGE = 'no, nothing or none on a subject or an object. Put the negation on the verb'
 OPENER_CODE = 'NAR026'

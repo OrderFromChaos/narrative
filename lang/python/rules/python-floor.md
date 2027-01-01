@@ -9,8 +9,8 @@ handler, such as the handler of one client connection, in a separate task outsid
 because the group cancels the other tasks of the group when one task of the group raises.
 (R7-E07-floor, R10-taskgroup-scope)
 
-- **`except TimeoutError` is correct** around `asyncio.wait_for`. At 3.11 `asyncio.TimeoutError`
-  *is* the builtin, so the two are one class. (R3a-06)
+- **Write `except TimeoutError`** around `asyncio.wait_for`. At 3.11 `asyncio.TimeoutError` *is* the
+  builtin, so the two are one class. (R3a-06)
 
 - Use only features of 3.11 and earlier. The `type` statement and PEP 695 generics are features of
   3.12.

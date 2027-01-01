@@ -49,8 +49,8 @@ public final class PlanFiles {
   With `verify.py --no-fix`, `NAR125` flags each paragraph that `javachecks.py --rewrap` would change.
   `javachecks.py --rewrap FILE` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
 
-- Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group stay
-  grouped. (R3a-01)
+- Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group must
+  stay grouped. (R3a-01)
 
   No check of `verify.py` tests blank lines. Place a blank line by these rules: (`R8-NAR008`, `R8-NAR008-rule`)
 
@@ -64,8 +64,8 @@ public final class PlanFiles {
 - When a guard logs before it throws, move the log call into a `reject*()` helper that logs and returns the exception.
   Each guard is then two lines: `throw rejectLine(rawLine, "no machine count");` (R4-05)
 
-- **More than 3 parameters is a question for review.** `verify.py` lists each method and constructor with more than 3
-  parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
+- **Treat more than 3 parameters as a question for review.** `verify.py` lists each method and constructor with more
+  than 3 parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
   always pass together, or whether all of them are the real inputs of the method. Make such a group a parameter record,
   or a builder where Lombok is present (`@Builder(toBuilder = true)`). Keep real inputs as parameters, and don't move
   them into a factory that returns a lambda. `NAR102` flags a call with two or more `null` arguments. Replace a `null`

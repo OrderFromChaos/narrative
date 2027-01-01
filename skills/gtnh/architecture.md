@@ -42,19 +42,20 @@ the window belongs with the data.
 - **Do not make a caller pass what the callee can compute from its arguments and imports.**
   (`R7-A01-revised`) **This outranks dependency direction.**
 
-- **An exception type belongs in the shared vocabulary, even when one class throws the
-  exception.** (`R7-A04-revised`) Any class can catch the exception, so the exception type doesn't
-  belong to one class.
+- **An exception type must be in the shared vocabulary, even when one class throws the exception.**
+  (`R7-A04-revised`) Any class can catch the exception, so the exception type doesn't belong to one
+  class.
 
-- **A type centralises once it appears in a signature.** (`R7-B07`, `R7-B07-bound`) A shape built
-  and consumed inside one method is a step, and doesn't get a type. **Every type in a signature that other
-  packages use goes in the shared vocabulary package**, with no exception for a type that only one
-  other package reads. (`R8-D19-resolved`)
+- **Centralise a type once the type appears in a signature.** (`R7-B07`, `R7-B07-bound`) A shape
+  built and consumed inside one method is a step, and must not get a type. **Every type in a
+  signature that other packages use must go in the shared vocabulary package**, with no exception
+  for a type that only one other package reads. (`R8-D19-resolved`)
 
-- **A log field set belongs to whatever emits the record.** Keep the set out of a shared list. (`R7-E02-fields`)
+- **A log field set must belong to whatever emits the record.** Keep the set out of a shared list.
+  (`R7-E02-fields`)
 
-- **A one-line body earns its name when the expression encodes a domain decision.** It does not
-  when the expression is a plain language or library operation. (`R9-12`)
+- **Give a one-line body a name when the expression encodes a domain decision.** Don't give the body
+  a name when the expression is a plain language or library operation. (`R9-12`)
 
   ```java
   // No. A map lookup with a default is not a concept.
@@ -70,9 +71,10 @@ the window belongs with the data.
 
   This is judgement, and the tools don't check it.
 
-**Two participants that must agree on a byte layout share one class.** (`R7-A05`) A packet is
-encoded and decoded in one `IMessage` class, `toBytes()` beside `fromBytes()`. A copy on each side is
-the worst option, because drift between the copies is a bug that a type checker doesn't report.
+**Two participants that must agree on a byte layout must share one class.** (`R7-A05`) A packet must
+be encoded and decoded in one `IMessage` class, `toBytes()` beside `fromBytes()`. A copy on each
+side is the worst option, because drift between the copies is a bug that a type checker doesn't
+report.
 
 ## Which package uses which
 
@@ -89,7 +91,7 @@ vocabulary package. Classes inside one package may reference each other in both 
 
 ## Where the cuts go
 
-**A coherent concern earns a class. Line count is not the criterion**, in either direction.
+**Give a coherent concern a class. Line count is not the criterion**, in either direction.
 (`R7-B01-B03-criterion`)
 
 **The test is whether you can name it without saying "and".** (`R8-D12-resolved`) `PlanFiles` is plan
@@ -106,36 +108,37 @@ on the axis the expected changes land in more cleanly.
 **Naming a concept and crossing a boundary are two tests, and they can disagree.** (`R7-B04`,
 `R8-D39`) When they disagree, treat the disagreement as a question for review.
 
-**Shared code inside one subsystem starts in one package of that subsystem.** (`R7-A05-growth`)
+**Shared code inside one subsystem must start in one package of that subsystem.** (`R7-A05-growth`)
 Never a project-wide `Utils` class.
 
 ## Package surface
 
-**The `@Mod` class is the entry point.** (`J1-A03`) The lifecycle handlers of the
-`@Mod` class call the registration method of each subsystem and don't contain other logic. For a new
+**The `@Mod` class is the entry point.** (`J1-A03`) The lifecycle handlers of the `@Mod` class must
+call the registration method of each subsystem and must not contain other logic. For a new
 subsystem, the change is one new class and one new line in the handler.
 
-**`main()`-first generalises to a library class.** (`R7-E05`) The public entry takes the first position, the other
-methods follow by **Class layout**, and the nested types are last.
+**`main()`-first generalises to a library class.** (`R7-E05`) The public entry must take the first
+position, the other methods must follow by **Class layout**, and the nested types must be last.
 
 ## Classes, interfaces, and records
 
-**Values that could differ between instances earn a class.** (`R7-C01-C02-revised`) Two plan files
+**Give values that could differ between instances a class.** (`R7-C01-C02-revised`) Two plan files
 can be open at once, so a plan reader is a class. A packet format is the same everywhere, so the
 format's codec is a final class with static methods.
 
-An `interface` is earned once a seam has more than one real implementation (`J1-P18`). A class is
-earned once two of it can exist at once. One object, one implementation, and a class is the right
-answer.
+Give a seam an `interface` once the seam has more than one real implementation (`J1-P18`). Give a
+thing a class once two of that thing can exist at once. One object, one implementation, and a class
+is the right answer.
 
-**One coordinator calls the stages in turn.** (`R7-C03`) When code doesn't use a stage alone, the
-stage doesn't call the next stage. One method calls them in turn, with the intermediates in the method's local variables.
+**One coordinator must call the stages in turn.** (`R7-C03`) When code doesn't use a stage alone,
+the stage must not call the next stage. One method must call them in turn, with the intermediates in
+the method's local variables.
 
 **A pure core earns its place by the number of decisions in the core.** (`R7-C06`, `R7-C07`)
 Compute a plan, then apply the plan. In a mod, a pure core has one more benefit. When the core doesn't have a Minecraft type, the
 core's tests run headless.
 
-**Every case of a closed set is in one class, in an exhaustive `switch`.** (`R7-A06`, `J1-A07`)
+**Every case of a closed set must be in one class, in an exhaustive `switch`.** (`R7-A06`, `J1-A07`)
 Adding a constant must be a compile error at the switch. Forge registries are framework registration
 and exempt.
 
@@ -144,23 +147,25 @@ it.** (`R7-B07-preemption`)
 
 ## Resources, state, and config
 
-**A resource is opened at the scope whose lifetime the resource matches**, in try-with-resources,
-and the reader finds the open at the top of that scope. (`R7-A03`)
+**A resource must be opened at the scope whose lifetime the resource matches**, in
+try-with-resources, and the open must be at the top of that scope, where the reader finds the open.
+(`R7-A03`)
 
 **Idle time is not the variable. What the handle costs on the far side is.** (`R7-A03-idle`)
 
-**A static singleton is fine for anything never closed.** (`R7-E01`) A logger is a static field. A
-connection is not.
+**You may use a static singleton for anything never closed.** (`R7-E01`) A logger may be a static
+field. A connection must not be.
 
-**One mod-wide Config class reaches every package.** (`R7-E03`) Its fields are static, and
-`NAR110` exempts them. A default belongs in the Config class. A literal in another class is the wrong place for the default.
+**One mod-wide Config class must reach every package.** (`R7-E03`) Its fields must be static, and
+`NAR110` exempts them. A default must be in the Config class. A literal in another class is the
+wrong place for the default.
 
-**Leaf classes read the constants they need.** (`R7-A07`) *The tools don't check this.*
+**Leaf classes should read the constants they need.** (`R7-A07`) *The tools don't check this.*
 
 **Pass a flag no further down than the method that branches on the flag.** (`R7-C04`)
 
-**The clock goes inside the method that reads the clock.** (`R7-E04`) Test through the real clock
-and assert on ordering and bounds. Don't assert on an instant.
+**Put the clock inside the method that reads the clock.** (`R7-E04`) Test through the real clock and
+assert on ordering and bounds. Don't assert on an instant.
 
 ## Third-party code and other mods
 
@@ -171,16 +176,16 @@ pack: read them in the sources jars under `~/.gradle/caches/modules-2`.
 
 **Contain an optional mod.** (`R7-D03`, `R7-D01`, `J1-A04`)
 
-- Every reference to the optional mod is in one class, and the mod is `compileOnly`.
-- That class is called only behind a guard such as `Loader.isModLoaded("gregtech")`. The JVM loads a
-  class at first use, so with the mod absent, the class is never loaded.
-- `NoClassDefFoundError` is caught at that boundary only. Everywhere else it is a bug.
-- Common code never references a client-only class (`@SideOnly(Side.CLIENT)`, the client proxy).
+- Every reference to the optional mod must be in one class, and the mod must be `compileOnly`.
+- That class must be called only behind a guard such as `Loader.isModLoaded("gregtech")`. The JVM
+  loads a class at first use, so with the mod absent, the class is never loaded.
+- `NoClassDefFoundError` must be caught at that boundary only. Everywhere else it is a bug.
+- Common code must never reference a client-only class (`@SideOnly(Side.CLIENT)`, the client proxy).
   A dedicated server crashes on it.
 - A mixin only where the target doesn't have an API, and accessor mixins first.
 
-**Contain handles, and let values cross.** (`R7-D01-D03-containment`, `R7-D01-D03-handle`) An `ItemStack` or a
-`FluidStack` crosses freely. A network channel or an open file does not.
+**Contain handles, and let values cross.** (`R7-D01-D03-containment`, `R7-D01-D03-handle`) An
+`ItemStack` or a `FluidStack` may cross freely. A network channel or an open file must not.
 
 **Depend rather than vendor or reimplement**, weighted by adoption. (`R7-D05`, `R7-D05-trust`)
 
@@ -188,22 +193,22 @@ pack: read them in the sources jars under `~/.gradle/caches/modules-2`.
 
 ## Where degrade-and-report splits
 
-**The class doing the work collects per-item failures, and the class above logs the aggregate.**
-(`Q24`, `R7-A08`)
+**The class doing the work must collect per-item failures, and the class above must log the
+aggregate.** (`Q24`, `R7-A08`)
 
 ## Comments
 
 The comment rules are in `SKILL.md`, **Comments**, including the ban on decision citations
-(`NAR012`). The name of a rule that the program **implements** is allowed, such as the NAR code of a
-check, in the check. A name from the same program is not a citation.
+(`NAR012`). A program may contain the name of a rule that the program **implements**, such as the
+NAR code of a check, in the check. A name from the same program is not a citation.
 
 ## Other lessons
 
 **Name the value of the last return.** (`R7-return-naming`) At the end of a long method, the name of
 the returned value is enough, and the reader does not scroll to the signature.
 
-**Order constants by who changes the value.** (`R7-A05-ordering`) Pack-tunable values are in the
-Config class. Developer-only bindings are last in the block.
+**Order constants by who changes the value.** (`R7-A05-ordering`) Pack-tunable values must be in the
+Config class. Developer-only bindings must be last in the block.
 
 ## Rules without a check
 

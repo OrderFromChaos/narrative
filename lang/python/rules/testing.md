@@ -1,9 +1,8 @@
 ## Testing
 
 - **Real dependencies.** Use a real socket on loopback, a real temp SQLite file, and a real temp
-  directory.
-  A test double is a last resort for something you cannot run. Flag each one as a known
-  gap. When the transport is fake, tests pass while production fails. (R2-02, Q16)
+  directory. Use a test double only as a last resort for something you cannot run. Flag each one as
+  a known gap. When the transport is fake, tests pass while production fails. (R2-02, Q16)
 
 - **Write a hypothesis property test for each invariant**, such as:
   - a round trip

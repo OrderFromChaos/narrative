@@ -1,0 +1,248 @@
+diff --git a/notes/notes_2.md b/notes/notes_2.md
+index e2feaff..249b704 100644
+--- a/notes/notes_2.md
++++ b/notes/notes_2.md
+@@ -1,5 +1,5 @@
+ - *`Any other variable naming "plainness" changes you suggest?`*
+ 
+-Track it in git (my recommendation). Move it out of .narrative_cache/ to a tracked path, such as
+-docs/vocabulary.md. A worktree then gets the file from its base commit, the file merges with the
+-code, and the copy step goes away.
++I recommend tracking the vocabulary file in git. Move the vocabulary file out of `.narrative_cache/` to a tracked path,
++such as `docs/vocabulary.md`. A worktree then gets the file from the base commit of the worktree, the file merges with
++the code, and the agent doesn't have to copy the file from another checkout.
+diff --git a/notes/notes_3.md b/notes/notes_3.md
+index 9d7f8f5..dcbe649 100644
+--- a/notes/notes_3.md
++++ b/notes/notes_3.md
+@@ -1,14 +1,14 @@
+-The chain of EoH has TTMultiblockBase, MTEExtendedPowerMultiBlockBase, MTEEnhancedMultiBlockBase,
+-and MTETooltipMultiBlockBase.
++The superclass chain of EoH has `TTMultiblockBase`, `MTEExtendedPowerMultiBlockBase`, `MTEEnhancedMultiBlockBase`,
++and `MTETooltipMultiBlockBase`.
+ 
+-Each base class between the machine and MTEMultiBlockBase passes the argument up, with one more
+-constructor for the prototype and one more for each copy.
++Each base class between the machine and `MTEMultiBlockBase` passes the argument up. Each of these base classes has one
++more constructor for the prototype and one more for each copy.
+ 
+-processRecipe() of the B branch still reads the input bus, takes the EU from the wireless network,
+-and empties the fluid storage, in 103 lines that aren't on this page.
++`processRecipe()` of the B branch reads the input bus, takes the EU from the wireless network, and empties the fluid
++storage. The 103 lines of `processRecipe()` aren't on this page.
+ 
+-checkStartRequirements() runs the four .requires(...) checks of the B code below in the same order.
++`checkStartRequirements()` runs the four `.requires(...)` checks of the B code below in the same order.
+ 
+-The builder has methods for EoH alone
++The builder has methods that only EoH uses.
+ 
+-A standard machine runs the recipe check in ProcessingLogic.
++A standard machine runs the recipe check in `ProcessingLogic`.
+diff --git a/p1/plans/for-long-lived-sessions-shimmering-graham-of-16f9d5c6-f21f-4db6-a5ad-3e72a45e91f2.md b/p1/plans/for-long-lived-sessions-shimmering-graham-of-16f9d5c6-f21f-4db6-a5ad-3e72a45e91f2.md
+index a19a2fe..4432134 100644
+--- a/p1/plans/for-long-lived-sessions-shimmering-graham-of-16f9d5c6-f21f-4db6-a5ad-3e72a45e91f2.md
++++ b/p1/plans/for-long-lived-sessions-shimmering-graham-of-16f9d5c6-f21f-4db6-a5ad-3e72a45e91f2.md
+@@ -13,8 +13,8 @@ The README gets one paragraph on the command before the paragraph on `NARRATIVE_
+ - **Compared with an off switch that Claude can run.** Claude can't end a cleanup that grew. A user who wants Claude to end the cleanup has to type the command.
+ - **Compared with a cleanup that ends by itself**, such as after some turns without `--cleanup`. The user has to know about the command from the README. I recommend keeping the name of the command out of the growth refusal, because Claude could then ask the user for the command in place of a simpler change of the code.
+ - **A mention of the command.** The hook matches the command as a word in any place of the prompt, so `fix the test, then /nar:cleanup-off` ends the cleanup. A question about the command, or a pasted text with the command, ends the cleanup too. In each case, the note of step 2 of **Use** has an instruction to Claude to say in the reply that the cleanup checks are off.
+-- **The new snapshot runs in the prompt hook.** A large repository can take longer than the limit of 8 seconds of the snapshot. Then the next `--cleanup` run measures against `HEAD` and prints the cause. `verify.py` measures against `HEAD` after a timeout of the first snapshot too.
+-- **A new kind of table in `skills.toml`.** `build_skills.py` writes each file of `skills/`. When a file of `skills/` doesn't come from the build, `build_skills.py --check` exits 1. So `skills.toml` gets a third kind of table. `build_skills.py` copies the SKILL.md of such a table as written, and one skill has the new kind. The two kinds of table at commit 4fce69b are a skill of rule modules and a skill that combines other skills. A command in the `commands/` folder of a plugin works without a change of the generator. In the Claude Code docs[^plugins], `commands/` still loads, and `skills/` is the recommended folder for a new plugin.
++- **The new snapshot runs in the prompt hook.** The snapshot of a large repository can run past the 8-second limit of the snapshot. Then the next `--cleanup` run measures against `HEAD` and prints the cause. `verify.py` measures against `HEAD` after a timeout of the first snapshot too.
++- **A new kind of table in `skills.toml`.** `build_skills.py` writes each file of `skills/`. When `skills/` has a file that the build doesn't write, `build_skills.py --check` exits 1. So `skills.toml` gets a third kind of table. `build_skills.py` copies the SKILL.md of such a table as written, and one skill has the new kind. The two kinds of table at commit 4fce69b are a skill of rule modules and a skill that combines other skills. A command in the `commands/` folder of a plugin works without a change of the generator. In the Claude Code docs[^plugins], `commands/` still loads, and `skills/` is the recommended folder for a new plugin.
+ 
+ ---
+ 
+diff --git a/p2/round10/proposals_claudish_rules_2_9.md b/p2/round10/proposals_claudish_rules_2_9.md
+index c3eb42c..c890768 100644
+--- a/p2/round10/proposals_claudish_rules_2_9.md
++++ b/p2/round10/proposals_claudish_rules_2_9.md
+@@ -11,10 +11,10 @@ Placement: a new step of `core/rules/writing-a-comment.md`, between **Guarantee
+ later steps are renumbered.
+ 
+ ```
+-3. **Read the comments nearby.** Before you write a comment or a docstring, read the docstring
+-   of the class or the module, and the comments of the fields and functions next to the new text.
+-   Don't write a fact a second time. When the docstring of `OrderQueue` has `push() and pop() are
+-   thread-safe`, the docstring of `push()` doesn't repeat the sentence. (R12-one-place)
++3. **Check the comments nearby.** Before you write a comment or a docstring, search the docstring
++   of the class or the module, and the comments of the fields and functions next to the new text,
++   for the fact. Don't write a fact a second time. When the docstring of `OrderQueue` has `push()
++   and pop() are thread-safe`, the docstring of `push()` must not repeat the sentence. (R12-one-place)
+ ```
+ 
+ Placement of a second part: a new sentence of the **Never** item on guarantees in `core/rules/comments.md`.
+@@ -24,7 +24,7 @@ A sentence about a later part of the same function is a guarantee too: `the tota
+ closed account` → a comment above the line that skips the account, or no comment.
+ ```
+ 
+-## Rule 5: in a Fence, name the technique and a defect you saw
++## Rule 5: technique and seen defect in a Fence
+ 
+ Placement: the **Fence** kind of **Comment kinds** in `core/rules/comments.md`, after `Name the step the code takes
+ because of the fact.`
+diff --git a/p2/round15/proposal-vocabulary.md b/p2/round15/proposal-vocabulary.md
+index 0d51b2a..54beb0d 100644
+--- a/p2/round15/proposal-vocabulary.md
++++ b/p2/round15/proposal-vocabulary.md
+@@ -1,28 +1,29 @@
++The hunt is step 1 of `R15-codebase-cleanup`. In the hunt, two subagents with a fresh context search the scope for
++refactors and renames.
+ 
+ | Option | Where the file is | When the agent writes a line | What checks the file |
+ |---|---|---|---|
+-| A. A file that grows with the renames | `.narrative_cache/vocabulary.tsv` | before the agent gives a name a jargon word | the agent |
+-| A1. A, and a first pass | the same file | also for each jargon word of the names that the hunt reports, at the first cleanup | the agent |
+-| B. A and a check | the same file | the same as A | `verify.py --vocabulary` |
+-| C. A file in the repository | a module and a test in the repository | the same as A | the test of the project |
+-| D. A question of the hunt | none | none | the agent that runs the cleanup |
++| Growing file | `.narrative_cache/vocabulary.tsv` | before the agent gives a name a jargon word | the agent |
++| Growing file and first pass | `.narrative_cache/vocabulary.tsv` | before the agent gives a name a jargon word, and at the first cleanup for each jargon word of the names that the hunt reports | the agent |
++| Growing file and check | `.narrative_cache/vocabulary.tsv` | before the agent gives a name a jargon word | `verify.py --vocabulary` |
++| File in the repository | a module and a test in the repository | before the agent gives a name a jargon word | the test of the project |
++| Question of the hunt | none | none | the agent that runs the cleanup |
+ 
+-`verify.py` can't tell a jargon word from `Minecraft`, so option B checks only the words of the file. When you choose
+-option C, the file is in git, and each worktree has the file. The hunt is step 1 of `R15-codebase-cleanup`: two
+-subagents with a fresh context search the scope for refactors and renames.
++`verify.py` can't tell a jargon word from a word of the domain, such as `Minecraft`, so `verify.py --vocabulary` checks
++only the words of the file. A file in the repository is in git, and each worktree has the file.
+ 
+ ## The file
+ 
+ `.narrative_cache/vocabulary.tsv` is a UTF-8 file of tab-separated lines. The first line is the header
+-`word	source	definition	names`. Each other line is one sense of one word, and the lines are in alphabetical order of
+-the word:
++`word	source	definition	names`. Each other line is one sense of one word, and these lines are in alphabetical order
++of the word:
+ 
+ | Column | Content | Example |
+ |---|---|---|
+ | `word` | the word in lowercase, as the word is in the names | `lock` |
+ | `source` | `codebase`, or the name of the outside source of the sense | `codebase`, `IATA` |
+ | `definition` | one thing, without a leading article | `claim of a booking on a seat for 15 minutes before payment` |
+-| `names` | the names with the word, separated by `, `, as a search of the code finds each name | `SeatMap.lock, releaseLock()` |
++| `names` | the names with the word in the spelling of the code. The separator is `, ` | `SeatMap.lock, releaseLock()` |
+ 
+ A file of a booking codebase:
+ 
+diff --git a/p3/rules/comments.md b/p3/rules/comments.md
+index be9971b..8bf74e0 100644
+--- a/p3/rules/comments.md
++++ b/p3/rules/comments.md
+@@ -28,8 +28,9 @@ booking codebase:
+ ```markdown
+ # Vocabulary
+ 
+-## intent
++## slot
+ 
++The index of a seat on a flight.
+ 
+ - Source: codebase
+ - Names: `SeatMap.slot`, `findSlot()`
+@@ -62,8 +63,6 @@ In a cleanup, before the step **Change the code** of **Cleaning up comments**:
+    - after: the section `slot` of the file above, and the rename `SeatMap.slots` → `SeatMap.seatStatuses`
+ 4. Update the Names bullets, and delete each section without names.
+ 
+-```
+-
+ Two rows have two definitions when the rows differ in type or in quantity, or when the examples are two kinds of thing,
+ such as the index of a seat and the count of seats. Two rows have one definition when the rows differ only in one of
+ these:
+@@ -79,10 +78,9 @@ words`.
+ 
+ When the user asks for a change, delete `words.md` before you write the first row. A subagent keeps the rows of
+ `words.md`. In a cleanup, run `verify.py --words` without `NAME`, and take the steps **Write the rows**, **Judge each
+-and take the steps **Write the rows**, **Judge each word**, and **Rename a name that exists** for each noun in the names
+-of the files that you clean up. In a cleanup of two or more files, take the steps before the step **Hunt** of
+-R15-codebase-cleanup. In a cleanup of one file, take the steps before the step **Change the code** of **Cleaning up
+-comments**.
++word**, and **Rename a name that exists** for each noun in the names of the files that you clean up. In a cleanup of two
++or more files, take the steps before the step **Hunt** of R15-codebase-cleanup. In a cleanup of one file, take the steps
++before the step **Change the code** of **Cleaning up comments**.
+ 
+ **A descriptive word in a term is a claim.** (R11-modifier-claim)
+ 
+diff --git a/p4/rule1/draft.md b/p4/rule1/draft.md
+index 010acf6..7e86365 100644
+--- a/p4/rule1/draft.md
++++ b/p4/rule1/draft.md
+@@ -1,10 +1,10 @@
+-# Rule 1 draft, version 2
++# Rule 1 draft
+ 
+-Placement: `core/rules/comments.md`, a new item of **Sentence form**, after the item on
+-contractions and the imperative.
++Placement of version 2: `core/rules/comments.md`, a new item of **Sentence form**, after the item on contractions and
++the imperative.
+ 
+ ```
+-- a negation is on the verb: `doesn't`, `isn't`, `can't`, `never`. Don't put `no`, `nothing` or
++- put a negation on the verb, such as `doesn't`, `isn't`, `can't`, or `never`. Don't put `no`, `nothing` or
+   `none` on the subject or the object of a verb, or after `is`:
+   - `exportMonth() writes nothing for an empty month` → `exportMonth() doesn't write a file for an
+     empty month`
+@@ -14,8 +14,8 @@ contractions and the imperative.
+   (R12-negate-verb)
+ ```
+ 
+-Version 1 left out `no` on the subject. The user flagged `the rules that no check implements` on
+-2026-11-19, and ruled that `no` on the subject is in the rule too.
++`no` on the subject is in the rule. The user ruled so on 2026-11-19, after flagging `the rules that no check
++implements`.
+ 
+-Open: `no` in a phrase, such as `a time with no offset` (gold keep 2a9f881a). No flag has that
+-form, so the unit stays a probe for false positives.
++An open question is whether the rule covers `no` in a phrase, such as `a time with no offset` (gold keep 2a9f881a). The
++user hasn't flagged a phrase of that form, so the unit stays a probe for false positives.
+diff --git a/p5/categories/pr.md b/p5/categories/pr.md
+index a5bc9ac..2f73111 100644
+--- a/p5/categories/pr.md
++++ b/p5/categories/pr.md
+@@ -20,7 +20,7 @@ the author of each project that must change.
+ 
+ **Give the evidence for the kind of change.** (R13-pr-evidence)
+ - a visual change: one screenshot of each changed screen, or a before and an after
+-- a performance change: numbers before and after, at a stated load
++- a performance change: numbers before and after the change under one stated load
+ - a balance change: old and new values in one table
+ - a bug: the steps to reproduce, or a before and an after
+ 
+diff --git a/p6/rule-audit/meaning-check.md b/p6/rule-audit/meaning-check.md
+index d0db752..6cad6b5 100644
+--- a/p6/rule-audit/meaning-check.md
++++ b/p6/rule-audit/meaning-check.md
+@@ -7,7 +7,7 @@
+ 
+ #### Expected impact
+ 
+-When the net word count stays above zero because of a sample, the agent names the sample as the reason in the report. Master's core rule has the agent give a reason for a positive net word count too, so the change is one line in some reports.
++Master's core rule has the agent give a reason for a positive net word count too, so the change is one line in some reports.
+ 
+ #### Diff
+ 
+@@ -35,11 +35,11 @@ An agent with five or more values for an extracted function moves the values to
+ 
+ ### 17. Line 72
+ 
+-**Changes master: the agent names the bug in the report to the user, where master had the agent report the bug to the other mod.**
++**Changes master: the agent names the bug in the report to the user. Master has the agent report the bug to the other mod.**
+ 
+ #### Expected impact
+ 
+-An agent doesn't file an issue on the tracker of another mod. The bug goes in the report to you, and you decide whether to report the bug to that mod. When an agent followed master's `Report the bug to that mod`, the agent could post on a third-party issue tracker.
++An agent doesn't file an issue on the tracker of another mod. The bug goes in the report to you, and you decide whether to report the bug to that mod. An agent that follows master's `Report the bug to that mod` can post on a third-party issue tracker.
+ 
+ #### Diff
+ 
+@@ -53,7 +53,7 @@ An agent doesn't file an issue on the tracker of another mod. The bug goes in th
+ 
+ #### Expected impact
+ 
+-In a GUI on a library other than MUI2, an agent uses the colour API of that library. Master named MUI2 `Color` as the API, so an agent could add MUI2 to a GUI without MUI2.
++In a GUI on a library other than MUI2, an agent uses the colour API of that library. Master names MUI2 `Color` as the API, so an agent can add MUI2 to a GUI on another library.
+ 
+ #### Diff
+ 

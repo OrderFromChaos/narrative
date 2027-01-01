@@ -22,7 +22,7 @@ review lists cover only the lines you changed. For a language without a Narrativ
 **Take the kind of codebase from the first of these signals that the task has:** (R15-codebase-kind)
 1. the user's words, such as `the code is AI-generated`
 2. `codebase = "generated"` or `codebase = "human"` under `[tool.narrative]` in the `pyproject.toml` of a Python project
-3. a PR to another project, whose codebase you take as human
+3. a PR to another project, whose codebase you must take as human
 4. one question to the user
 
 In a generated codebase, make each code change that a reviewer would ask for, such as a change that
@@ -30,7 +30,7 @@ makes a comment unneeded or a cut of dead code (R15-dead-code), inside the scope
 request. In a human codebase, keep to the intent of the change, and list in the report each code
 change that you left out.
 
-When you rewrite part of a page, the rules of this skill and of `nar:core` cover the section you
+When you rewrite part of a page, apply the rules of this skill and of `nar:core` to the section you
 changed. (R10-published-prose, R13-repo-scope) When the other sections are clearly written by an
 LLM, suggest a cleanup of those sections in the report, and leave them unchanged. Check the other
 sections of a page that a person wrote only when the user asks.

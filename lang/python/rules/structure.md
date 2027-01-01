@@ -10,16 +10,15 @@
 - Comprehensions may have any number of `if` clauses at a single level. Write a comprehension with
   a second `for` clause, or a comprehension inside another, as an explicit loop. (Q07)
 
-- **Extract a block when you can foresee reusing or testing it separately.** A name for the block
-  isn't a reason to extract the block. `computeChecksum` extracts because many places could call it. The two halves of
-  `openDatabase` do not extract, even though each is nameable. A one-line helper called once is
-  residue. (R2-09, R2b-E1, R2b-E2)
+- **Extract a block when you can foresee reusing or testing it separately.** Don't take a name for the block as a reason
+  to extract the block. `computeChecksum` extracts because many places could call it. The two halves of `openDatabase`
+  do not extract, even though each is nameable. Inline a one-line helper called once. (R2-09, R2b-E1, R2b-E2)
 
 - When an extracted function would have 5 or more parameters, the values lack an owner. Find the owner of the values,
-  and don't leave the code inline. The owner is a **class** when the program can have two sets of the values at once,
-  and a **module** otherwise. A frozen record fits only a group of values without methods. When you can't find a general
-  name for all the values, the values aren't a real group. Keep the values as separate parameters. (R7-C05-resolved,
-  R7-C05-naming)
+  and don't leave the code inline. Make the owner a **class** when the program can have two sets of the values at once,
+  and a **module** otherwise. Use a frozen record only for a group of values without methods. When you can't find a
+  general name for all the values, the values aren't a real group. Keep the values as separate parameters.
+  (R7-C05-resolved, R7-C05-naming)
 
 - Always collapse duplicated-but-drifting code, even when the shared version takes an extra
   parameter. To localise the difference is the whole point. (R2b-E4)

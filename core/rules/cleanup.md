@@ -1,9 +1,9 @@
 ## Lead steps
 
 **To clean up the comments of code, hunt for refactors and renames, and build a behaviour check before you change a
-comment.** (R15-codebase-cleanup, R15-thin-lead) Take the steps in this order. Start a subagent with a fresh context
-for steps 2, 3 and 5, and fill in the subagent's brief from the template. Wait for the report of a subagent before the
-next step, except for the two Hunts. Each subagent ends with a final message that has the step's report. Each later
+comment.** (R15-codebase-cleanup, R15-thin-lead) Take the steps in this order. Start a subagent with a fresh context for
+steps 2, 3 and 5, and fill in the subagent's brief from the template. Wait for the report of a subagent before the next
+step, except for the two Hunts. Each subagent must end with a final message that has the step's report. Each later
 template has a placeholder for each report part to copy into the brief.
 
 1. **Scope.** Find the request's files in the repository, and open each file in full. Search the rest of the repository
@@ -17,9 +17,9 @@ template has a placeholder for each report part to copy into the brief.
    - Refactor candidates: each entry of the run's refactor candidate list, as the run wrote the entry
    - Test command
    - Codebase kind: `generated` or `human` when the request or the `pyproject.toml` says so, or else `unknown`
-2. **Word judge.** The judge takes the steps of R15-referents with `nar:words`. (R15-words-skill)
-3. **Hunt.** Start two Hunts at once. The two briefs differ only in the Hunt letter and the file of proposed rows.
-   (R15-hunt-skill)
+2. **Word judge.** The judge must take the steps of R15-referents with `nar:words`. (R15-words-skill)
+3. **Hunt.** Start two Hunts at once. The two briefs must differ only in the Hunt letter and the
+   file of proposed rows. (R15-hunt-skill)
 4. **Code.** Take the steps of the section **Code work** of this skill. (R15-code-subagent, R15-refactor-before-split)
 5. **Second judge.** When you made a new name in step 4, start a new judge with the brief of step 2, and add the
    paragraph of the second judge.
@@ -53,16 +53,16 @@ of a subagent.
    result for the report.
 2. Merge the two Hunts' lists. Check each refactor and each rename against the code.
 3. Make each refactor and each rename of the merged list in one tree, by step 1 of **Cleaning up comments** in nar:core.
-   Leave out a refactor only when you find a reason against the refactor during the work. A change of an output, such
-   as an error message, isn't a reason. Make the refactor, and list the behaviour change. (R15-clear-behaviour) Cut dead
-   code by R15-dead-code. For each new name without a row in `.narrative_cache/proposed-a.md` or
-   `.narrative_cache/proposed-b.md`, take the steps of R15-referents from **Describe the value** to **Pick another
-   word** with `--proposed .narrative_cache/proposed-lead.md`. Don't edit `.narrative_cache/words.md` or the ledger.
-   The second judge writes the rows.
+   Leave out a refactor only when you find a reason against the refactor during the work. Don't count a change of an
+   output, such as an error message, as a reason. Make the refactor, and list the behaviour change.
+   (R15-clear-behaviour) Cut dead code by R15-dead-code. For each new name without a row in
+   `.narrative_cache/proposed-a.md` or `.narrative_cache/proposed-b.md`, take the steps of R15-referents from **Describe
+   the value** to **Pick another word** with `--proposed .narrative_cache/proposed-lead.md`. Don't edit
+   `.narrative_cache/words.md` or the ledger. The second judge must write the rows.
 4. Run the behaviour check of step 1 again, and compare the outputs with the base.
-5. Take steps 2 to 5 of **Cleaning up comments** in nar:core for each comment and docstring of the files. The triage
-   file is `.narrative_cache/triage.tsv`. Measure with `VERIFY --cleanup --triage .narrative_cache/triage.tsv` on the
-   files.
+5. Take steps 2 to 5 of **Cleaning up comments** in nar:core for each comment and docstring of the
+   files. Write the triage file to `.narrative_cache/triage.tsv`. Measure with `VERIFY --cleanup
+   --triage .narrative_cache/triage.tsv` on the files.
 6. Fix each finding, and judge each entry of each review list of the last run by **Prose review** in nar:core.
 
 ## Review
@@ -77,10 +77,10 @@ of a subagent.
 3. Run the test command and the behaviour check, then `VERIFY --words --files FILES`, then `VERIFY --cleanup --triage
    .narrative_cache/triage.tsv` on the files. Fix each finding, and judge each entry of the run's review lists.
 
-The cleanup report has the lines of the last `--cleanup` run, the merged list with each refactor and each rename made or
-left out with the reason, each code change and each behaviour change, each cut of dead code, the test result, each
-finding that you left with the reason, the count of entries that you judged in each review list, the last line of the
-last `--words` run, and each open item.
+The cleanup report must have the lines of the last `--cleanup` run, the merged list with each refactor and each rename
+made or left out with the reason, each code change and each behaviour change, each cut of dead code, the test result,
+each finding that you left with the reason, the count of entries that you judged in each review list, the last line of
+the last `--words` run, and each open item.
 
 ## Word judge
 
@@ -111,7 +111,7 @@ The new names of the code step: NEW NAMES. Before you judge, move the row of eac
 
 ```text
 You are Hunt X of a cleanup. The cleanup's lead wrote this brief. Take only this brief's step. Don't edit a source
-file. You propose changes, and the cleanup's lead makes the changes.
+file. Propose changes, and the cleanup's lead makes the changes.
 
 The user's limits: LIMITS
 VERIFY: VERIFY

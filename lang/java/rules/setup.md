@@ -1,7 +1,7 @@
 ### Setup
 
-The Java skill uses the lint venv and the prose checks of the Python skill. Each machine has one lint venv.
-(R10-setup)
+The Java skill uses the lint venv and the prose checks of the Python skill. Make one lint venv for
+each machine. (R10-setup)
 
 Linux and macOS:
 

@@ -7,8 +7,8 @@ body is a page under `nar:page`, and **Exceptions to nar:page** has the exceptio
 
 ## Exceptions to nar:page
 
-**Write the title as an imperative clause of the change that a reader sees.** (R13-pr-title) Any
-length is fine. Leave class names and code out of the title. This rule replaces
+**Write the title as an imperative clause of the change that a reader sees.** (R13-pr-title) The
+title may have any length. Leave class names and code out of the title. This rule replaces
 `R13-title-name` and `R13-heading-noun` for the title.
 - `Refactor HarvesterItem` → `Stop harvester from losing durability in creative mode`
 - `Cover changes` → `Keep machine covers when the machine is picked up`
@@ -27,14 +27,14 @@ topic in the section of the topic, such as old and new baking times in one table
 by **Titles and headings** of `nar:page`. Keep each section to a few short paragraphs, a table, or a
 list. Split a paragraph with more than one topic.
 
-**Changelog wording is allowed in a PR body.** (R13-pr-changelog) The content of a PR is a change,
-so `R11-page-changelog` of `nar:core` doesn't cover a PR body, and `verify.py --pr-body` doesn't run
-`NAR015`. `Raise the fuel value of seed oil from 120 to 160 per bucket` is fine. Write the state
-before the PR in the past tense. Write the state after the PR in the present tense in the `After`
-column of the summary table, and in a paragraph from `After this PR,` to the end of the paragraph.
-In a section with both states, open the first sentence about each state with `Before this PR,` or
-`After this PR,`. The summary table has `Seed oil gave 120 per bucket` in the `Before` column, and
-`Seed oil gives 160 per bucket` in the `After` column.
+**A PR body may have changelog wording.** (R13-pr-changelog) The content of a PR is a change, so
+`R11-page-changelog` of `nar:core` doesn't cover a PR body, and `verify.py --pr-body` doesn't run
+`NAR015`. You may write `Raise the fuel value of seed oil from 120 to 160 per bucket`. Write the
+state before the PR in the past tense. Write the state after the PR in the present tense in the
+`After` column of the summary table, and in a paragraph from `After this PR,` to the end of the
+paragraph. In a section with both states, open the first sentence about each state with `Before this
+PR,` or `After this PR,`. The summary table has `Seed oil gave 120 per bucket` in the `Before`
+column, and `Seed oil gives 160 per bucket` in the `After` column.
 
 **Link the issue that the PR closes and each PR to merge first. Give in the body the fact that the
 reader needs from each link.** (R13-pr-links) This rule replaces `R13-standalone` for the links of a
@@ -53,7 +53,7 @@ tense, in place of a noun phrase of `R13-heading-noun`.
 project, such as ticket prices or the departure board in power-saver mode. A case is a setting or a
 condition, such as a group of 5 at a ticket machine. Put the main topic in the first row. Give the
 number of a case, such as a distance or a count, when the case has one. Give each case of a topic a
-bullet in both cells, and keep the order of the cases in both cells. A cell with two cases is
+bullet in both cells, and keep the order of the cases in both cells. Write a cell with two cases as
 `- case<br>- case`.
 
 Child fares and group fares are both ticket prices, so give them one row and a bullet each:
@@ -67,8 +67,8 @@ Child fares and group fares are both ticket prices, so give them one row and a b
 
 **Give each new dependency of the PR a row of the summary, and give the reason for the dependency in
 the row.** (R13-pr-dependency) A maintainer weighs each new dependency, and the diff has the
-dependency without the reason. The reason is the fault that the PR would have without the
-dependency. A compile-only dependency gets a row too.
+dependency without the reason. Give as the reason the fault that the PR would have without the
+dependency. Give a compile-only dependency a row too.
 
 ```
 | Before | After |
@@ -140,11 +140,11 @@ Acclimatiser and Drone Domestication Station)`, then `Mega Apiary`.
 `the config "oven" section` → `new config "oven" section`.
 
 **Leave out a tour of the diff, because the reviewer has the diff.** (R13-pr-diff) This is
-`R13-reader-knows` for a PR. Leave out a list of changed classes and a list of commits. A new dependency stays in the summary
-by R13-pr-dependency. Leave out a
-fact that each player of the modpack knows, such as a restart of the server after an update of a
-mod. When code of another project must change, give that code before and after the PR:
-`registry.add(new HarvesterItem())` → `registry.add(HarvesterItem.of(config))`.
+`R13-reader-knows` for a PR. Leave out a list of changed classes and a list of commits. Keep a new
+dependency in the summary by R13-pr-dependency. Leave out a fact that each player of the modpack
+knows, such as a restart of the server after an update of a mod. When code of another project must
+change, give that code before and after the PR: `registry.add(new HarvesterItem())` →
+`registry.add(HarvesterItem.of(config))`.
 
 **Tick a checklist item of a template only for a step you took in this session, or for a statement
 about the PR that is true.** (R13-pr-checklist) The author must tick each statement about the
@@ -160,8 +160,8 @@ has for the kind. A PR can have two kinds of change, such as a bug fix and a new
   - one screenshot
   - each mod or library to install for the feature
 - New option or changed default
-  - default, and reason for the default. For a list option, the default is the in-game names of the
-    entries
+  - default, and reason for the default. For a list option, give the default as the in-game names of
+    the entries
   - range of a number option
 - UI rework
   - before and after for each screen
@@ -198,7 +198,7 @@ has for the kind. A PR can have two kinds of change, such as a bug fix and a new
 **Make or find each piece of evidence of the list below yourself, and ask the user only for
 evidence that you can't make or find.** (R13-pr-ask-facts)
 - a screenshot: start the game or program from the build, and take a screenshot of the change. A
-  screenshot in the issue can be the image before the PR.
+  screenshot in the issue may be the image before the PR.
 - a measurement: run the benchmark or profiler on the build before and after the PR.
 - the first version with a bug: run `git tag --contains` on the commit that added the bug.
 
@@ -211,10 +211,10 @@ out.
 the image shows the state of the cell, such as `![Oven light at 220 °C](oven-light-after.png)` in
 the `After` cell of the oven light. The caption of the image line may have the states side by side
 in the image in a few words, such as `![Oven light at 220 °C, before and after this
-PR](oven-light.png)`. The settings of the scene, such as the time of day, go in the caption only
-when the setting differs between the two sides of the image. `gh` can't upload an image, so the
-image line has the path of the screenshot. Before you open the PR, give the author the path of each
-screenshot, and the author drags the file into the GitHub editor.
+PR](oven-light.png)`. Put the settings of the scene, such as the time of day, in the caption only
+when the setting differs between the two sides of the image. `gh` can't upload an image, so put the
+path of the screenshot in the image line. Before you open the PR, give the author the path of each
+screenshot, and ask the author to drag the file into the GitHub editor.
 
 ## Steps for a PR
 

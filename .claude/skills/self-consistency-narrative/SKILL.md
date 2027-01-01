@@ -52,9 +52,9 @@ All checks must pass. Read the comment and docstring list `verify.py` prints, an
 .lintenv/bin/python verify_docs.py
 ```
 
-The gold score must not drop. Held-out gold sets come from private artifacts and stay outside the
-repository, such as `~/.cache/narrative-agentverb-case/gold_gtnh.tsv`. Where one is present, score
-it with `--score` and report the score, and never tune a word list on that gold set. `verify_docs.py` must report 0 problems, including the README's
+The gold score must not drop. Held-out gold sets come from private artifacts and must stay outside the repository, such
+as `~/.cache/narrative-agentverb-case/gold_gtnh.tsv`. Where one is present, score it with `--score` and report the
+score, and never tune a word list on that gold set. `verify_docs.py` must report 0 problems, including the README's
 decision count.
 
 ## 3. What the checks miss
@@ -68,7 +68,7 @@ grep -nE "\b(error|guard|message|comment|function|module|test|file|docstring|nam
 
 Read for these by eye, in prose, headings, comment examples, example docstrings, finding messages
 in `checks.py` and comments in `pyproject-snippet.toml` and `requirements-lock.txt`:
-- a colon, dash or semicolon joining two clauses (a colon before a list or a code example is fine)
+- a colon, dash or semicolon joining two clauses (a colon may come before a list or a code example)
 - `, which`, `, since` and other connectives where two sentences read better
 - `without X,` and `X would` in a comment example, where the fact can be stated directly
 - spoken or physical metaphors (`said slowly`, `anchors it`, `a file records`), personified
@@ -105,8 +105,9 @@ mind does?
 
 - Fix clear violations in place. Rewrite the sentence. Do not delete words until it passes.
 - A fix that changes what a rule says, adds a rule or removes one is a rule change. Put it to the
-  user first. Long proposals go in a file under `benchmark/round10/` and the question stays short.
-- A changed example that a decision quotes gets a note on that decision.
+  user first. Long proposals must go in a file under `benchmark/round10/` and the question must stay
+  short.
+- A changed example that a decision quotes must get a note on that decision.
 - Run every check in section 2 again after the fixes.
 - Report in plain language: what was fixed (before → after for the notable ones), what a check
   missed, judgement calls left alone, and proposals. Check the report's own sentences for agent

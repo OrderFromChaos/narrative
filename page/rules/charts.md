@@ -1,9 +1,9 @@
 ## Charts
 
-**A chart stands alone.** (R13-chart-standalone, R13-chart-frame) Give each chart a title, a label
-with units on each axis, and a legend inside the chart. Define the marks in the legend, and keep the
-caption free of mark definitions. A reader can forward a chart alone, so a label doesn't have `as
-before`, `current` or `previous candidate`.
+**Make a chart stand alone.** (R13-chart-standalone, R13-chart-frame) Give each chart a title, a
+label with units on each axis, and a legend inside the chart. Define the marks in the legend, and
+keep the caption free of mark definitions. A reader can forward a chart alone, so a label must not
+have `as before`, `current` or `previous candidate`.
 
 **Draw gridlines.** (R13-gridlines) Draw gridlines on each chart at the ticks of each axis. Draw
 gridlines in a light colour behind the data. When a chart doesn't have gridlines, a reader can't
@@ -34,17 +34,17 @@ background.
 
 **Keep the standard colour of a value, such as green for added lines and red for removed lines of a diff.**
 (R14-standard-colour) GitHub and `git diff` show added lines in green and removed lines in red, so a reader expects
-those colours on a count of changed lines. Write `+363 −67` with `+363` in green and `−67` in red. A failed test in
-red and a passed test in green follow the same rule.
+those colours on a count of changed lines. Write `+363 −67` with `+363` in green and `−67` in red. Show a failed test in
+red and a passed test in green by the same rule.
 
 **Give each item of a set one colour, and use that colour for the item in the cards, tables and
-charts of the page.** (R14-item-colour) Four causes of late buses get four colours, and `late
-starts` has one colour on the card, table and chart.
+charts of the page.** (R14-item-colour) Give four causes of late buses four colours, and give `late
+starts` one colour on the card, table and chart.
 
 **Give each data series a different colour.** (R13-series-colour) Keep the colour of each series far
 in hue from the colour of each other series on the page. Next to red breakdown markers, a reader
 takes an orange delay line for part of the same series. A colour for a status, such as red for an
-error, can repeat across the page.
+error, may repeat across the page.
 
 **Keep the marks readable.** (R13-chart-marks) Draw each mark clear of other marks. Use one size
 scale across the series. Draw each mark at one size, whatever the number of readings at the mark.
@@ -62,8 +62,8 @@ which event happened on the date. (R13-annotation)
 timetable lies between 05-08 and 05-12, so shade the span on the chart. A reader takes a line at one
 date for a known date.
 
-**Drop points that don't bear on the question.** (R13-chart-points) Trips cancelled before departure
-come off the delay chart.
+**Drop points that don't bear on the question.** (R13-chart-points) Take trips cancelled before
+departure off the delay chart.
 
 **Chart each relevant variable, and include the reference series for a comparison.**
 (R13-chart-variables) Chart the delay of each route, and don't chart the busiest route alone. In a

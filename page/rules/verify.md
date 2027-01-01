@@ -25,14 +25,14 @@ can break the columns of a table.
 After the prose review, check the page against the rules of this skill with this checklist, one item at a time, and fix
 each failure.
 
-1. The title is a noun phrase of two to five words, without:
+1. The title must be a noun phrase of two to five words, without:
    - a clause
    - a question
    - a finding
    - a word for the writer's work, such as `checked` or `read` (R13-heading-subject)
 
-   Each heading has the same form.
-2. The page doesn't have any of these forms:
+   Each heading must have the same form.
+2. The page must not have any of these forms:
    - a promotional word or an intensifier (R13-promo-words, R13-importance)
    - a tagline heading, such as `Built for speed` (R13-tagline)
    - a denied strawman, such as `Not just X, but Y` (R13-strawman)
@@ -44,16 +44,16 @@ each failure.
    - an exclamation mark (R13-punctuation)
    - an announcement of an end, such as `No more waiting` (R13-before-after)
    - two titles for one page, section, or card (R14-one-title)
-3. Each term is the system's name, the name that the readers use in their work, or a plain
-   description. A coined term recurs on the page and has a definition at first use. Each term has
-   one meaning on the page.
-4. The summary, if the page has one, has the conclusion, status, and next step.
-5. The page doesn't refer to material off the page or to the session.
-6. Each section, paragraph, table, chart and table row has a use for the reader. A paragraph doesn't
-   have the values of a chart or a table in words, and data on one question is in one chart or
-   table.
-7. Each note on method or provenance is in a footnote.
-8. Each chart passes **Charts**, and has these parts:
+3. Each term must be the system's name, the name that the readers use in their work, or a plain
+   description. A coined term must recur on the page and have a definition at first use. Each term
+   must have one meaning on the page.
+4. The summary, if the page has one, must have the conclusion, status, and next step.
+5. The page must not refer to material off the page or to the session.
+6. Each section, paragraph, table, chart and table row must have a use for the reader. A paragraph
+   must not have the values of a chart or a table in words, and data on one question must be in one
+   chart or table.
+7. Each note on method or provenance must be in a footnote.
+8. Each chart must pass **Charts**, and must have these parts:
    - a title
    - axis labels with units
    - a legend inside the chart
@@ -62,6 +62,6 @@ each failure.
    - one mark size
    - data up to the newest reading on the page (R13-update-all)
 
-   Each diagram passes **Diagrams**, and each table passes **Tables**.
-9. For a cleanup, the reply to the user has the `keep`, `move`, or `cut` label of each section, and the share of the
-   page that you cut or moved.
+   Each diagram must pass **Diagrams**, and each table must pass **Tables**.
+9. For a cleanup, the reply to the user must have the `keep`, `move`, or `cut` label of each
+   section, and the share of the page that you cut or moved.

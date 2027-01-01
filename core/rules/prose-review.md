@@ -41,7 +41,8 @@ Take these steps for each sentence of the sentence list.
 2. For each noun phrase, name the variable, function, file, or value that the phrase refers to. If
    you can't name one, or you can name two, rewrite. Check each descriptive word of the phrase by
    **A descriptive word in a term is a claim**. For each pronoun, name the noun the pronoun stands
-   for. If that noun is in another sentence, repeat the noun. (R10-stand-in)
+   for. If that noun is in another sentence, repeat the noun. For `its` or `their`, take R16-pronoun-cut of
+   **Sentence form** first. (R10-stand-in)
 3. For a sentence of a comment or a docstring, list the code paths that reach the line, such as
    each branch, each caller, and each failure. Check the claim on each path. Cut a claim that is
    false on a path, and leave the paths to the code. For a sentence of a page, check the claim

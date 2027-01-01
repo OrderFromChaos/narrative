@@ -30,6 +30,6 @@ fit.** (R10-restatement-gate)
    replace `the config is read once, at startup` with `the config is read on each request`. (J1-F11)
 4. Write a new comment from the facts you kept, by the steps of **Writing a comment**.
 
-Reordering or trimming the existing comment's sentences is not a rewrite. The existing comment's
-terms, framing and sentence order are not reference material. (R10-cleanup-rewrite)<!-- end cut -->
+Don't reorder or trim the existing comment's sentences in place of a rewrite. Don't use the existing comment's terms,
+framing and sentence order as reference material. (R10-cleanup-rewrite)<!-- end cut -->
 

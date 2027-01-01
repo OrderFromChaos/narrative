@@ -82,9 +82,9 @@ silences a code on the same line.
 | `NAR144` | a rethrow that drops the cause (Q21) | PMD PreserveStackTrace |
 
 A code with `-gtnh` is a rule of the GTNH environment, such as the lang file or the draw loop. A new
-rule of Java itself, with no Python form, gets `-java`. Each `-gtnh` code had a bare code before the
-suffix. A keep-list entry or a `noqa` comment with the bare code, such as `// noqa: NAR113`, also
-matches the finding.
+rule of Java itself, with no Python form, must get `-java`. Each `-gtnh` code had a bare code before
+the suffix. A keep-list entry or a `noqa` comment with the bare code, such as `// noqa: NAR113`,
+also matches the finding.
 
 A PMD rule or a Checkstyle check with no entry in `PMD_CODES` or `CHECKSTYLE_CODES` of
 `javachecks.py` is exit 2, so a finding of a new rule is never printed without a code.
