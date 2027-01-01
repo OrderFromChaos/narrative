@@ -14,7 +14,7 @@ for a plan without an alternative, or `-` for a plan without the section. `weakn
 weaknesses section with `alternative`, `instead`, or `rather than`. `cost` is the list price of the session in USD.
 
 Usage:
-    $ python3 benchmark/round15/alternatives-smoke/measure_plans.py
+    $ python3 tests/benchmark/round15/alternatives-smoke/measure_plans.py
 """
 
 from __future__ import annotations

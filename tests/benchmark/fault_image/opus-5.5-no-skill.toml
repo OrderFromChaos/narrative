@@ -1,5 +1,5 @@
-# The comments are no-skill blocks of benchmark/readme-tables-2026-12/reviews/none/. The rates are the `none` and `nar`
-# columns of benchmark/readme-tables-2026-12/results/comment_table.md. Each mark is a flag of markRows() in
+# The comments are no-skill blocks of tests/benchmark/readme-tables-2026-12/reviews/none/. The rates are the `none` and `nar`
+# columns of tests/benchmark/readme-tables-2026-12/results/comment_table.md. Each mark is a flag of markRows() in
 # comment_table.py that passed a check by hand.
 
 title = "Comment faults of Opus 5.5"

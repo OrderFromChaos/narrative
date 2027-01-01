@@ -35,7 +35,7 @@ from string import Template
 SKILL_DIR = Path(__file__).resolve().parent
 TEMPLATE_PATH = SKILL_DIR / 'prompt-template.md'
 CHECKLIST_PATH = SKILL_DIR / 'critic.md'
-INBOX_PATH = SKILL_DIR.parents[1] / 'eval' / 'units' / 'claudish_inbox.jsonl'
+INBOX_PATH = SKILL_DIR.parents[1] / 'tests' / 'eval' / 'units' / 'claudish_inbox.jsonl'
 NOTE_CHARS = 400
 EXIT_SUCCESS = 0
 EXIT_BAD_INPUT = 2
