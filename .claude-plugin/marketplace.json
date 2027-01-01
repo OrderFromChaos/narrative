@@ -30,6 +30,7 @@
         "./skills/runbook",
         "./skills/pr",
         "./skills/cleanup",
+        "./skills/flag",
         "./skills/rule-critic"
       ],
       "agents": [

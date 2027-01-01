@@ -1,0 +1,18 @@
+name: Flag bad agent output
+description: Report text or code that an agent wrote and you corrected. /nar:flag fills in this form.
+labels: [flag]
+body:
+  - type: textarea
+    id: flags
+    attributes:
+      label: Flags
+      description: Take out anything private. When you write a flag by hand, paste the agent's text and what you told the agent.
+    validations:
+      required: true
+  - type: checkboxes
+    id: public
+    attributes:
+      label: Permission
+      options:
+        - label: This text may be public, and may be used to test Narrative.
+          required: true

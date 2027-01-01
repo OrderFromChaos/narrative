@@ -87,17 +87,24 @@ Some examples of (2):
 Each arrow points from a skill to a skill that the first skill loads.
 
 ```mermaid
-flowchart TD
-    code["<b>nar:code</b><br/>repos with several languages"]
-    python["<b>nar:python</b>"]
-    gtnh["<b>nar:gtnh</b><br/>Java in GTNH mods"]
-    repo["<b>nar:repo</b>"]
-    proposal["<b>nar:proposal</b><br/>recommendations to a decision-maker"]
-    brief["<b>nar:brief</b><br/>investigations and RCA"]
-    runbook["<b>nar:runbook</b><br/>step-by-step manuals"]
-    page["<b>nar:page</b><br/>base rules for pages"]
+flowchart LR
+    subgraph codeSkills [Code]
+        code["<b>nar:code</b><br/>repos with several languages"]
+        python["<b>nar:python</b>"]
+        gtnh["<b>nar:gtnh</b><br/>Java in GTNH mods"]
+        repo["<b>nar:repo</b>"]
+    end
+    subgraph pageSkills [Pages]
+        proposal["<b>nar:proposal</b><br/>recommendations to a decision-maker"]
+        brief["<b>nar:brief</b><br/>investigations and RCA"]
+        runbook["<b>nar:runbook</b><br/>step-by-step manuals"]
+        page["<b>nar:page</b><br/>base rules for pages"]
+    end
+    subgraph narrativeSkills [Improving Narrative]
+        critic["<b>nar:rule-critic</b><br/>critic passes on a draft rule"]
+        flag["<b>nar:flag</b><br/>reports of bad agent output"]
+    end
     core["<b>nar:core</b><br/>comments and sentences<br/>verify.py for C, C++, JS/TS, Verilog, CSS"]
-    critic["<b>nar:rule-critic</b><br/>critic passes on a draft rule"]
     code --> python
     code --> gtnh
     code --> repo
@@ -109,21 +116,14 @@ flowchart TD
     runbook --> page
     page --> core
     critic --> page
-    subgraph legend [Legend]
-        direction LR
-        lcode["code skill"]
-        lpage["page skill"]
-        lcore["shared by both"]
-        lcritic["skill for rule authors"]
-    end
     classDef code fill:#dbeafe,stroke:#1d4ed8,color:#1e3a8a
     classDef page fill:#fef3c7,stroke:#b45309,color:#78350f
     classDef core fill:#e5e7eb,stroke:#374151,color:#111827
-    classDef critic fill:#ede9fe,stroke:#6d28d9,color:#4c1d95
-    class code,python,gtnh,repo,lcode code
-    class proposal,brief,runbook,page,lpage page
-    class core,lcore core
-    class critic,lcritic critic
+    classDef narrative fill:#ede9fe,stroke:#6d28d9,color:#4c1d95
+    class code,python,gtnh,repo code
+    class proposal,brief,runbook,page page
+    class core core
+    class critic,flag narrative
 ```
 
 ## Install
@@ -237,6 +237,8 @@ mid-session reads the events of the whole session.
 `skills/` is generated. The rules shared by every language are in `core/`, the rules and tools of
 each language are in `lang/python/` and `lang/java/`, and `skills.toml` lists the modules of each
 skill. After a change to `core/`, `lang/` or `skills.toml`, run `python3 build_skills.py`.
+
+To report bad output or send a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 # Details
 

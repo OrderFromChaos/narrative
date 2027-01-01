@@ -1,0 +1,22 @@
+{"type": "queue-operation", "operation": "enqueue"}
+{"type": "user", "message": {"content": [{"type": "text", "text": "<system-reminder>\nToday is Monday.\n</system-reminder>\n\n"}, {"type": "text", "text": "Plan a late fee for overdue invoices."}]}, "origin": {"kind": "human"}}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "I add the fee on the due date."}, {"type": "tool_use", "id": "t1", "name": "Edit", "input": {"file_path": "/home/user/fee.py"}}]}}
+{"type": "attachment", "attachment": {"type": "queued_command", "prompt": "the fee starts a day later", "origin": {"kind": "human"}}}
+{"type": "attachment", "attachment": {"type": "queued_command", "prompt": "a background task ended", "origin": {"kind": "task"}}}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t2", "name": "Skill", "input": {"skill": "nar:core"}}]}}
+{"type": "user", "message": {"content": [{"type": "text", "text": "Base directory for this skill: /home/user/.claude/plugins/cache/narrative/nar/53dfbe05b3ad/skills/core\n\n# Rules"}]}, "isMeta": true}
+{"type": "user", "message": {"content": [{"type": "text", "text": "Base directory for this skill: /home/user/.claude/skills/pdf\n\n# PDF"}]}, "isMeta": true}
+{"type": "assistant", "message": {"content": [{"type": "text", "text": "The fee carries the due date."}, {"type": "tool_use", "id": "t3", "name": "Write", "input": {"file_path": "/home/user/.claude/plans/late-fee.md"}}, {"type": "tool_use", "id": "t4", "name": "ExitPlanMode", "input": {}}]}}
+{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t4", "is_error": true, "content": "The user doesn't want to proceed with this tool use. The tool use was rejected. To tell you how to proceed, the user said:\nwhat does \"carries\" mean?"}]}}
+{"type": "api-request-blob", "message": {"content": [{"type": "tool_result", "tool_use_id": "t4", "is_error": true, "content": "The user doesn't want to proceed with this tool use. The tool use was rejected. To tell you how to proceed, the user said:\nwhat does \"carries\" mean?"}]}}
+{"type": "assistant", "message": {"content": [{"type": "tool_use", "id": "t5", "name": "AskUserQuestion", "input": {}}]}}
+{"type": "user", "message": {"content": [{"type": "tool_result", "tool_use_id": "t5", "content": "answered"}]}, "toolUseResult": {"questions": [{"question": "When does the fee start?", "options": [{"label": "On the due date", "description": "x"}, {"label": "After 30 days", "description": "y"}]}, {"question": "Which invoices?", "options": [{"label": "On the due date", "description": "x"}, {"label": "After 30 days", "description": "y"}]}], "answers": {"When does the fee start?": "After 30 days", "Which invoices?": "only the disputed ones"}}}
+{"type": "user", "message": {"content": "<command-message>nar:page</command-message>\n<command-name>/nar:page</command-name>\n<command-args>for the README</command-args>"}}
+{"type": "user", "message": {"content": "<command-name>/compact</command-name>\n<command-message>compact</command-message>\n<command-args>keep the plan</command-args>"}}
+{"type": "user", "message": {"content": "<command-message>nar:flag</command-message>\n<command-name>/nar:flag</command-name>\n<command-args>the plan</command-args>"}}
+{"type": "user", "promptSource": "sdk", "message": {"content": "the fee has a typo"}}
+{"type": "user", "message": {"content": "[Request interrupted by user]"}}
+{"type": "user", "isCompactSummary": true, "message": {"content": "This session is being continued from a previous conversation."}}
+{"type": "user", "promptSource": "system", "message": {"content": "Permission granted."}}
+{"type": "user", "message": {"content": "<local-command-stdout>done</local-command-stdout>"}}
+{"type": "user", "mess

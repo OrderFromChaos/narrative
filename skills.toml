@@ -289,6 +289,13 @@ combines = ["python", "gtnh"]
 [cleanup]
 source = "core/rules/cleanup-command.md"
 
+[flag]
+source = "core/rules/flag-command.md"
+files = [
+    "core/tools/session_messages.py",
+    "core/tools/flag_link.py",
+]
+
 [rule-critic]
 source = "core/rules/rule-critic.md"
 files = [
