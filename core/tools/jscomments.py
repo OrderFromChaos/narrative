@@ -16,7 +16,7 @@ HTML tags, and the Markdown links are read as plain text. The type and the name 
 `@param {string} path -` are left out. An `@example` sample is left out up to the next block tag. A line comment `///`
 is a plain comment, and a TypeScript directive such as `/// <reference path="x.d.ts" />` is a pragma.
 
-Known limits, each shown by limits.js or limits.ts in core/tests/comments:
+Known limits, each shown by limits.js or limits.ts in tests/core/comments:
 - a `/` after `await`, `yield`, or `let` opens a regex, also in a sloppy-mode script that uses the word as a name
 - an HTML-like comment of Annex B of ECMAScript, `<!--` or `-->`, is read as operators
 - a type literal at the end of a TypeScript type alias is read as an object literal, so a `/` on the next line divides

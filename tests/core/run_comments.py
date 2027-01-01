@@ -1,6 +1,6 @@
 """Check the comment readers of core/tools against expected files, and against gcc and node.
 
-Each fixture is core/tests/comments/<directory>/<name>.<suffix>. codeprose.py reads the fixture by the language of the
+Each fixture is tests/core/comments/<directory>/<name>.<suffix>. codeprose.py reads the fixture by the language of the
 suffix.
 - `python3 core/tools/codeprose.py FILE` must print the passages of `<name>.passages`.
 - Where `<name>.expected.<suffix>` exists, the re-wrap of a copy at column 120 must equal that file, and a second
@@ -18,9 +18,9 @@ rejects as written is reported as `unchecked`. Neither counts as a pass.
 The corpus run reads up to --limit files of each kind. The corpus run uses one CPU.
 
 Usage:
-    $ python3 core/tests/run_comments.py
-    $ python3 core/tests/run_comments.py --only cpp
-    $ python3 core/tests/run_comments.py --corpus --limit 300
+    $ python3 tests/core/run_comments.py
+    $ python3 tests/core/run_comments.py --only cpp
+    $ python3 tests/core/run_comments.py --corpus --limit 300
 
 Exit codes:
     0  every check passed
@@ -45,7 +45,7 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
 FIXTURES_DIR = TESTS_DIR / 'comments'
-CODEPROSE_PATH = TESTS_DIR.parent / 'tools' / 'codeprose.py'
+CODEPROSE_PATH = TESTS_DIR.parents[1] / 'core' / 'tools' / 'codeprose.py'
 MANIFEST_PATH = TESTS_DIR.parents[1] / 'skills.toml'
 # the gcc options of each suffix. A `.h` file is C++ to the readers, so gcc reads a `.h` file as C++ too
 C_OPTIONS = ('-x', 'c', '-std=c2x')

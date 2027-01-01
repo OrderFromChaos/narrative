@@ -1,11 +1,11 @@
 """Run verify.py --prose-only on each case file and compare the subject-verb pairs of the review lists with the expected
 file.
 
-For tests/review/<Name>.java the expected pairs are in tests/review/<Name>.pairs, one `File.java:line: 'subject verb'`
+For tests/java/review/<Name>.java the expected pairs are in tests/java/review/<Name>.pairs, one `File.java:line: 'subject verb'`
 per line.
 
 Run the script with the interpreter of the lint venv. verify.py runs the tools of the lint venv at the default path:
-    $ ~/.local/share/narrative/lintenv/bin/python tests/run_review.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/java/run_review.py
 
 Exit codes:
     0  every case gave its expected pairs
@@ -22,7 +22,7 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-VERIFY_PATH = TESTS_DIR.parents[2] / 'skills' / 'gtnh' / 'verify.py'
+VERIFY_PATH = TESTS_DIR.parents[1] / 'skills' / 'gtnh' / 'verify.py'
 PAIRS_HEADER = '--- every subject that cannot act'
 EXIT_SUCCESS = 0
 EXIT_MISMATCH = 1

@@ -1,8 +1,8 @@
 """Run one `claude -p` session on a fresh copy of a fixture repository. The session has the nar plugin of one version.
 
 The plugin has the skills and the hooks of the version, so a trial is a test of the hooks too. The session uses the
-isolated login of tests/experiment/bugfind/run.py and runs in a directory outside this repository. So the user's CLAUDE.md,
-memory and plugins don't reach the session. After the session, the fixture's `measure.sh` runs on the copy.
+isolated login of tests/experiment/bugfind/run.py and runs in a directory outside this repository. So the user's
+CLAUDE.md, memory and plugins don't reach the session. After the session, the fixture's `measure.sh` runs on the copy.
 
 Usage:
     $ python3 tests/experiment/cleanup/run_fixture.py FIXTURE_DIR --source master --name baseline --prompt-file PROMPT
@@ -152,7 +152,9 @@ def main() -> int:
 
 
 def loadEvalRunner() -> ModuleType:
-    """Import tests/eval/run.py by path as the module eval_run. The runner uses the session settings and the bugfind loader.
+    """Import tests/eval/run.py by path as the module eval_run.
+
+    The runner uses the session settings and the bugfind loader.
 
     Raises:
         SetupError: tests/eval/run.py can't be imported.

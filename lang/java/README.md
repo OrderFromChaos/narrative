@@ -69,18 +69,18 @@ come from Maven Central on the first run.
   root joins the modules into `skills/gtnh/SKILL.md`. [`architecture.md`](architecture.md):
   packages and other mods. [`tooling.md`](tooling.md): the job of each tool, every NAR code, and the
   tool defaults that break a rule.
-- [`tests/benchmark/decisions.jsonl`](../../benchmark/decisions.jsonl): one record per decision of every
+- [`tests/benchmark/decisions.jsonl`](../../tests/benchmark/decisions.jsonl): one record per decision of every
   language. The Java decisions have the round `j1` and the scope `java`.
-  [`tests/benchmark/java/proposals_java_mapping.md`](../../benchmark/java/proposals_java_mapping.md): each
-  Python rule and the rule's Java form. [`tests/benchmark/java/spikes.md`](../../benchmark/java/spikes.md):
+  [`tests/benchmark/java/proposals_java_mapping.md`](../../tests/benchmark/java/proposals_java_mapping.md): each
+  Python rule and the rule's Java form. [`tests/benchmark/java/spikes.md`](../../tests/benchmark/java/spikes.md):
   the toolchain tests, and the end-to-end runs on PlanNH.
-- [`tests/`](tests/): for each code, a fixture that breaks the rule and one that does not, 89 files,
-  and a fixture project for each lower level, [`tests/java8/`](tests/java8/) and
-  [`tests/jabel/`](tests/jabel/). All three are checked by
-  `python3 lang/java/tests/run_fixtures.py --gradle <gradle>`. The cases of
-  `javachecks.py --rewrap` are in `tests/rewrap/`, checked by `lang/java/tests/run_rewrap.py` with
+- [`tests/java/`](../../tests/java/): for each code, a fixture that breaks the rule and one that does not, 89 files,
+  and a fixture project for each lower level, [`tests/java/java8/`](../../tests/java/java8/) and
+  [`tests/java/jabel/`](../../tests/java/jabel/). All three are checked by
+  `python3 tests/java/run_fixtures.py --gradle <gradle>`. The cases of
+  `javachecks.py --rewrap` are in `tests/java/rewrap/`, checked by `tests/java/run_rewrap.py` with
   the interpreter of the lint venv. The cases of the subject-verb pairs of `javachecks.py --prose` are in
-  `tests/review/`, checked by `lang/java/tests/run_review.py` with the same interpreter.
+  `tests/java/review/`, checked by `tests/java/run_review.py` with the same interpreter.
 - The prose checks are in [`core/tools/`](../../core/tools/), shared with the Python skill.
   `javachecks.py` reads Java comments through [`tools/codeprose.py`](tools/codeprose.py).
 

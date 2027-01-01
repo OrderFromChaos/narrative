@@ -1,11 +1,11 @@
 # Tooling
 
 Every check here was tested against two fixtures, one that breaks the rule and one that does not, in
-`lang/java/tests/fixtures/` of the narrative repository:
-`python3 lang/java/tests/run_fixtures.py --gradle <gradle>`. The fixture project of each level is a
-separate Gradle build: `tests/` for Java 25, `tests/java8/`, and `tests/jabel/`. The projects of Java 8
+`tests/java/fixtures/` of the narrative repository:
+`python3 tests/java/run_fixtures.py --gradle <gradle>`. The fixture project of each level is a
+separate Gradle build: `tests/java/` for Java 25, `tests/java/java8/`, and `tests/java/jabel/`. The projects of Java 8
 and jabel have separate fixtures for the rules that differ by level. The sources of each also include the
-files of `tests/fixtures/` named in the project's `shared-fixtures.txt`.
+files of `tests/java/fixtures/` named in the project's `shared-fixtures.txt`.
 **Enabling a rule does not make it fire. Test it.**
 
 Tested with JDK 25, with javac of JDK 8, and with javac of JDK 17 and Jabel 1.0.2-GTNH, Gradle

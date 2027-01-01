@@ -5,7 +5,7 @@ temporary plugin data directory. A case passes when the reply to the last call i
 checks run the hooks in a temporary git repository, and measure a cleanup of a PR with wording.py of nar:core.
 
 Usage:
-    $ python3 hooks/tests/run_hooks.py
+    $ python3 tests/hooks/run_hooks.py
 
 Exit codes:
     0  every case gave its expected reply
@@ -28,8 +28,8 @@ from types import ModuleType
 
 
 # the launcher of hooks.json, which runs narrative_hooks.py with the first Python 3.11 on PATH
-LAUNCHER_PATH = Path(__file__).resolve().parents[1] / 'run.sh'
-HOOKS_DIR = Path(__file__).resolve().parents[1]
+LAUNCHER_PATH = Path(__file__).resolve().parents[2] / 'hooks' / 'run.sh'
+HOOKS_DIR = Path(__file__).resolve().parents[2] / 'hooks'
 CORE_TOOLS_DIR = Path(__file__).resolve().parents[2] / 'core' / 'tools'
 # resolved once, because some cases run the launcher with a PATH that has no sh
 SHELL_PATH = shutil.which('sh') or '/bin/sh'

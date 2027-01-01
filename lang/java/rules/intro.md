@@ -39,5 +39,5 @@ of each tool, and each tool default that conflicts with a rule of this skill. Op
 config.
 
 The reason for each rule is in the text of the rule, so follow the text and not the id after the rule. Each id is the
-key of an entry in `tests/benchmark/decisions.jsonl` in `github.com/OrderFromChaos/narrative`. That repository doesn't ship
-with the skill. **Each rule of this skill has an id or a check behind the rule.**
+key of an entry in `tests/benchmark/decisions.jsonl` in `github.com/OrderFromChaos/narrative`. That repository doesn't
+ship with the skill. **Each rule of this skill has an id or a check behind the rule.**

@@ -8,7 +8,7 @@ the top, such as tree-sitter, fails the second import. Then `mypy --strict` chec
 function with the wrong signature fails too. Build skills/ with build_skills.py first.
 
 Run the script with the interpreter of the lint venv, which has mypy:
-    $ ~/.local/share/narrative/lintenv/bin/python core/tests/run_interface.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_interface.py
 
 Exit codes:
     0  each language has the interface

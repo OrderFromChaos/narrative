@@ -1,10 +1,10 @@
-"""Run javachecks.py --rewrap on each case file and compare the result with the expected file.
+"""Run checks.py --rewrap on each case file and compare the result with the expected file.
 
-For tests/rewrap/<Name>.java the expected result is tests/rewrap/<Name>.expected.java. The re-wrap runs on a copy in a
+For tests/python/rewrap/<name>.py the expected result is tests/python/rewrap/<name>.expected.py. The re-wrap runs on a copy in a
 temporary directory, twice. After the second run, the file must be the same as after the first.
 
-Run the script with the interpreter of the lint venv, because javachecks.py imports spaCy from that venv:
-    $ ~/.local/share/narrative/lintenv/bin/python tests/run_rewrap.py
+Usage:
+    $ python3 tests/python/run_rewrap.py
 
 Exit codes:
     0  every case gave its expected file
@@ -22,14 +22,14 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-JAVACHECKS_PATH = TESTS_DIR.parents[2] / 'skills' / 'gtnh' / 'javachecks.py'
+CHECKS_PATH = TESTS_DIR.parents[1] / 'skills' / 'python' / 'checks.py'
 EXIT_SUCCESS = 0
 EXIT_MISMATCH = 1
 
 
 def main() -> int:
     """Re-wrap a copy of each case twice, then print each case whose result differs from the expected file."""
-    cases = sorted(path for path in (TESTS_DIR / 'rewrap').glob('*.java') if not path.name.endswith('.expected.java'))
+    cases = sorted(path for path in (TESTS_DIR / 'rewrap').glob('*.py') if not path.name.endswith('.expected.py'))
     failures: list[str] = []
     with tempfile.TemporaryDirectory() as work_dir:
         for case_path in cases:
@@ -38,7 +38,7 @@ def main() -> int:
             rewrapFile(copy_path)
             once = copy_path.read_text(encoding='utf-8')
             rewrapFile(copy_path)
-            expected = case_path.with_name(f'{case_path.stem}.expected.java').read_text(encoding='utf-8')
+            expected = case_path.with_name(f'{case_path.stem}.expected.py').read_text(encoding='utf-8')
             if once != expected:
                 diff = difflib.unified_diff(expected.splitlines(), once.splitlines(), 'expected', 'result', lineterm='')
                 failures.append(f'{case_path.name}: the result differs from the expected file\n' + '\n'.join(diff))
@@ -50,8 +50,8 @@ def main() -> int:
     return EXIT_MISMATCH if failures else EXIT_SUCCESS
 
 
-def rewrapFile(java_path: Path) -> None:
-    subprocess.run([sys.executable, str(JAVACHECKS_PATH), '--rewrap', str(java_path)], check=True, capture_output=True)
+def rewrapFile(case_path: Path) -> None:
+    subprocess.run([sys.executable, str(CHECKS_PATH), '--rewrap', str(case_path)], check=True, capture_output=True)
 
 
 if __name__ == '__main__':

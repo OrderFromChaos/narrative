@@ -46,7 +46,7 @@ DECISION_STRENGTHS = frozenset({'strong', 'weak'})
 NULLABLE_FIELDS = frozenset({'condition', 'note', 'strength'})
 LIST_FIELDS = frozenset({'options', 'supersedes'})
 OPTIONAL_FIELDS = ('supersedes',)
-MIN_ROUND_PATH_PARTS = 2
+ROUNDS_DIRECTORY = ('tests', 'benchmark')
 # the checkers whose RULES and RETIRED dicts list every NAR code
 RULE_REGISTRIES = ('core/tools/wording.py', 'lang/python/tools/checks.py', 'lang/java/tools/javachecks.py')
 # the Java checks. Their NAR codes are read from the text of each file, such as a PMD rule name
@@ -230,15 +230,14 @@ def manifestProblems() -> list[str]:
 def declarationPrefix(relative: Path) -> str:
     """Return the decision-id prefix a round directory is allowed to name before any answer exists.
 
-    `R7-` ids are declared in `tests/benchmark/round7/` documents. That is where a question is born, so those ids are not in
-    `decisions.jsonl` yet. In every other document an id is a citation, and a citation must resolve. Returns an empty
-    string for a document with citations only.
+    `R7-` ids are declared in `tests/benchmark/round7/` documents. That is where a question is born, so those ids are
+    not in `decisions.jsonl` yet. In every other document an id is a citation, and a citation must resolve. Returns an
+    empty string for a document with citations only.
     """
-    parts = relative.parts
-    if len(parts) < MIN_ROUND_PATH_PARTS or parts[0] != 'benchmark' or not parts[1].startswith('round'):
+    if relative.parts[:2] != ROUNDS_DIRECTORY or not relative.parts[2].startswith('round'):
         return ''
 
-    return f'R{parts[1].removeprefix("round")}-'
+    return f'R{relative.parts[2].removeprefix("round")}-'
 
 
 def inOtherCheckout(doc: Path) -> bool:

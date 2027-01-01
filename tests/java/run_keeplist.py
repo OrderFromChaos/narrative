@@ -8,7 +8,7 @@ The copy is in a temporary directory outside git, so the keep-list is given with
 5. After a change to the text of the line, the finding is printed again.
 
 Run the script with the interpreter of the lint venv, because javachecks.py imports spaCy from that venv:
-    $ ~/.local/share/narrative/lintenv/bin/python tests/run_keeplist.py
+    $ ~/.local/share/narrative/lintenv/bin/python tests/java/run_keeplist.py
 
 Exit codes:
     0  every step gave its expected output
@@ -25,7 +25,7 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-JAVACHECKS_PATH = TESTS_DIR.parents[2] / 'skills' / 'gtnh' / 'javachecks.py'
+JAVACHECKS_PATH = TESTS_DIR.parents[1] / 'skills' / 'gtnh' / 'javachecks.py'
 FIXTURE_PATH = TESTS_DIR / 'fixtures' / 'NAR120' / 'Flagged.java'
 # the line of the fixture with the return contract
 CONTRACT_LINE = 9

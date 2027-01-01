@@ -203,7 +203,7 @@ in `~/.claude/settings.json`:
 }
 ```
 
-The hooks are in `hooks/narrative_hooks.py`, and `python3 hooks/tests/run_hooks.py` tests them.
+The hooks are in `hooks/narrative_hooks.py`, and `python3 tests/hooks/run_hooks.py` tests them.
 
 #### Hook options
 
