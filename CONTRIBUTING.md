@@ -35,13 +35,11 @@ Federal Plain Language Guideline (FPLG) compliance means:
 
 Then take these steps:
 
-1. Clone your fork into a folder with the name `nar`.
-   - Claude Code names the plugin after the folder.
-   - When the folder has another name, your test session loads the released rules.
-2. Make the change, and run `python3 build_skills.py`, which writes `skills/`.
+1. Make the change, and run `python3 build_skills.py`, which writes `skills/`.
+2. Run `./install.sh python` to install your version as `/narrative-python`. The released `/nar:python` stays as it is.
 3. For a rule or a review question, run one prompt in two new sessions:
-   - one with the released plugin
-   - one with `claude --plugin-dir /path/to/nar`
+   - one with `/nar:python`
+   - one with `/narrative-python`
 4. Run `python3 verify_docs.py` and `python3 hooks/tests/run_hooks.py`.
 5. Open a PR with the same passages before and after the change.
 
