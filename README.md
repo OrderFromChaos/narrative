@@ -55,7 +55,7 @@ class EnchantTable(NamedTuple):
 
 I wanted a code skill that would make LLMs write Python like me. Tricks this skill uses:
 
-1. Over a few weekends, I rated hundreds of A/B examples of Python function design and architecture. This led to specific enough rules to lint and fix most code bugbears. (These are tracked in `benchmark/`.)
+1. Over a few weekends, I rated hundreds of A/B examples of Python function design and architecture. This led to specific enough rules to lint and fix most code bugbears. (These are tracked in `tests/benchmark/`.)
 2. LLMs tend to go wild with anthropomorphizing inanimate things, saying things like "*the manifest knows errors*". What does it mean to "know" an error? For this I use NLP (natural-language processing) to lint for inanimate subject + agency verb. Although this technique sounds less impressive than point (1), **I cannot overstate** how much this deslops LLM comments.
 3. I also ban "free modifiers" with NLP, which are commas phrase with no verb + opening with a preposition, a participle or a number. LLMs love do these and they are quite unnatural.
 3. Code comments must pass technical inclusion criteria to exist.
@@ -242,7 +242,7 @@ To report bad output or send a change, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 # Details
 
-![Confusion matrix of /nar:python on the gold dev units](eval/reports/confusion-matrix-gold-dev-edit-2026-10-24.png)
+![Confusion matrix of /nar:python on the gold dev units](tests/eval/reports/confusion-matrix-gold-dev-edit-2026-10-24.png)
 
 ## Claudish Begone
 

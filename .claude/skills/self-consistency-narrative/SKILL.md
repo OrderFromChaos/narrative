@@ -9,7 +9,7 @@ Agents copy the skill's examples and wording. A violation in `core/` or `lang/` 
 skill's own text must pass the skill's rules. This pass finds the violations, fixes the clear ones
 and reports the rest.
 
-Repository root: the directory with `core/`, `lang/`, `benchmark/` and `verify_docs.py`. Edit `core/` and
+Repository root: the directory with `core/`, `lang/`, `tests/benchmark/` and `verify_docs.py`. Edit `core/` and
 `lang/`, then run `python3 build_skills.py`. `skills/` is generated. `S` below is a
 directory in the scratchpad.
 
@@ -21,7 +21,7 @@ List the decisions added since the last commit that touched the skill sources:
 git log -1 --format=%cs -- core lang mode skills.toml skill
 ```
 
-Read every record in `benchmark/decisions.jsonl` with that date or later. For each rule, search the
+Read every record in `tests/benchmark/decisions.jsonl` with that date or later. For each rule, search the
 skill files for text that breaks the rule, and for examples that teach the old form. A new rule usually
 makes some older example wrong.
 
@@ -48,7 +48,7 @@ cd S && PATH=<repo>/.lintenv/bin:$PATH <repo>/.lintenv/bin/python <repo>/skills/
 All checks must pass. Read the comment and docstring list `verify.py` prints, and the scripts' error messages and `--help` text, through the steps of **Prose review** under **Procedures**.
 
 ```bash
-.lintenv/bin/python skills/python/agentverbs.py --score benchmark/round10/agentverb/gold.tsv
+.lintenv/bin/python skills/python/agentverbs.py --score tests/benchmark/round10/agentverb/gold.tsv
 .lintenv/bin/python verify_docs.py
 ```
 
@@ -105,7 +105,7 @@ mind does?
 
 - Fix clear violations in place. Rewrite the sentence. Do not delete words until it passes.
 - A fix that changes what a rule says, adds a rule or removes one is a rule change. Put it to the
-  user first. Long proposals must go in a file under `benchmark/round10/` and the question must stay
+  user first. Long proposals must go in a file under `tests/benchmark/round10/` and the question must stay
   short.
 - A changed example that a decision quotes must get a note on that decision.
 - Run every check in section 2 again after the fixes.

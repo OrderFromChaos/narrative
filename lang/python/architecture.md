@@ -7,7 +7,7 @@ Skip this document for a single-file program. The rules here don't apply to one 
 them costs context.
 
 The reason for each rule is in the rule's text. The ids are provenance and resolve in
-`benchmark/decisions.jsonl` in the source repository. That repository does not ship with the skill. A rule that
+`tests/benchmark/decisions.jsonl` in the source repository. That repository does not ship with the skill. A rule that
 the tools can't check is marked as such.
 
 ## The measure

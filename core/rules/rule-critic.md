@@ -78,7 +78,7 @@ and write in the report that Narrative isn't in either place.
 
 A finding is correct when the quote is in the draft, the quoted text breaks the cited item, record, or rule, and the
 draft after the fix still has each wording, each limit, and each ruling that the user gave, such as a decision in
-`benchmark/decisions.jsonl` of narrative-python. Fix each correct finding in the draft, and leave the draft unchanged
+`tests/benchmark/decisions.jsonl` of narrative-python. Fix each correct finding in the draft, and leave the draft unchanged
 for each other finding. Make the fixes of a pass in one batch of edits, and then take step 1 again on the files of the
 draft. In narrative-python, run `python3 build_skills.py` after an edit of a rule module, because `build_skills.py`
 writes the files of `skills/` from the rule modules.
@@ -98,7 +98,7 @@ block in an item, and drops the indent of the item.
 When a fix changes what an agent does under the edited rule, give the user the context of the decision below the
 before and the after:
 - the whole rule, when the passage doesn't have the first sentence of the rule
-- the quoted source of the fix: a rule, an inbox record, or a decision of `benchmark/decisions.jsonl` in
+- the quoted source of the fix: a rule, an inbox record, or a decision of `tests/benchmark/decisions.jsonl` in
   narrative-python
 - one case where an agent that follows the rule acts in another way after the fix, such as a cleanup of a file with a
   config key that another program reads: what the agent does before the fix, and what the agent does after the fix.

@@ -11,7 +11,7 @@ because `skills/` is generated. Change nothing that a rule does not require, and
 nothing.
 
 1. **New rules since the last pass.** `git log -1 --format=%cs -- lang/java core` gives the date. Read every
-   record of `benchmark/decisions.jsonl` from that date on, and look for examples that a new rule
+   record of `tests/benchmark/decisions.jsonl` from that date on, and look for examples that a new rule
    makes wrong.
 
 2. **Prose of the docs.** The wording checks one code at a time, without NAR012, because the docs

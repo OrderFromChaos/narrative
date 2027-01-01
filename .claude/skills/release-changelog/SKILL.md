@@ -12,8 +12,8 @@ Run each command from the root of the narrative-python checkout that has the rel
    - `git log --format='%h %ad %s' --date=short RANGE`
    - `git diff --stat=200 RANGE` and `git diff --numstat RANGE`. Read the full list of files. Don't cut the list
      with `head` or `tail`. A changelog that an agent wrote from a cut list had wrong facts.
-   - `git diff RANGE -- benchmark/decisions.jsonl` for the new decisions, and the added lines of
-     `eval/units/claudish_inbox.jsonl` for the count of new units.
+   - `git diff RANGE -- tests/benchmark/decisions.jsonl` for the new decisions, and the added lines of
+     `tests/eval/units/claudish_inbox.jsonl` for the count of new units.
    - `git diff RANGE` of each rule file and each tool. This diff has the text before and after each change.
 2. **Put the changes in sections.** The order of the sections:
    - new prose rules
