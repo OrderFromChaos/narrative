@@ -46,7 +46,7 @@ DECISION_STRENGTHS = frozenset({'strong', 'weak'})
 NULLABLE_FIELDS = frozenset({'condition', 'note', 'strength'})
 LIST_FIELDS = frozenset({'options', 'supersedes'})
 OPTIONAL_FIELDS = ('supersedes',)
-ROUNDS_DIRECTORY = ('tests', 'benchmark')
+MIN_ROUND_PATH_PARTS = 3
 # the checkers whose RULES and RETIRED dicts list every NAR code
 RULE_REGISTRIES = ('core/tools/wording.py', 'lang/python/tools/checks.py', 'lang/java/tools/javachecks.py')
 # the Java checks. Their NAR codes are read from the text of each file, such as a PMD rule name
@@ -234,10 +234,11 @@ def declarationPrefix(relative: Path) -> str:
     not in `decisions.jsonl` yet. In every other document an id is a citation, and a citation must resolve. Returns an
     empty string for a document with citations only.
     """
-    if relative.parts[:2] != ROUNDS_DIRECTORY or not relative.parts[2].startswith('round'):
+    parts = relative.parts
+    if len(parts) < MIN_ROUND_PATH_PARTS or parts[:2] != ('tests', 'benchmark') or not parts[2].startswith('round'):
         return ''
 
-    return f'R{relative.parts[2].removeprefix("round")}-'
+    return f'R{parts[2].removeprefix("round")}-'
 
 
 def inOtherCheckout(doc: Path) -> bool:

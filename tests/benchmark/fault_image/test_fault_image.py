@@ -3,7 +3,7 @@
 The test of the PNG runs Chrome, and pytest skips the test on a machine without Chrome.
 
 Usage:
-    $ uv run --with pydantic --with pytest --with hypothesis pytest benchmark/fault_image
+    $ uv run --with pydantic --with pytest --with hypothesis pytest tests/benchmark/fault_image
 """
 
 from __future__ import annotations
