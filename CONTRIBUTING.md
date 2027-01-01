@@ -36,12 +36,22 @@ Federal Plain Language Guideline (FPLG) compliance means:
 Then take these steps:
 
 1. Make the change, and run `python3 build_skills.py`, which writes `skills/`.
-2. Run `./install.sh python` to install your version as `/narrative-python`. The released `/nar:python` stays as it is.
-3. For a rule or a review question, run one prompt in two new sessions or two new subagents:
-   - one with `/nar:python`
-   - one with `/narrative-python`
-4. Run `python3 verify_docs.py` and `python3 hooks/tests/run_hooks.py`.
-5. Open a PR with the same passages before and after the change.
+2. For a rule or a review question, compare the released rules with your rules. You don't have to install your version.
+   Paste this prompt into a session in your checkout, with your task and the skill that you changed:
+
+   ```text
+   Start two subagents with this task: TASK
+   Tell each subagent to open its rule files in full first, and not to load a nar: skill.
+   - Subagent 1: the SKILL.md files of core, repo, and python in the installed nar plugin
+   - Subagent 2: the SKILL.md files of core, repo, and python in skills/ of this checkout
+   Don't tell the subagents what the change is. Show me the two results side by side.
+   ```
+
+   Alternatively, run `./install.sh python` to install your version as a separate skill, `/narrative-python`. The
+   released `/nar:python` stays as it is. Run `./install.sh python` again after each change.
+
+3. Run `python3 verify_docs.py` and `python3 hooks/tests/run_hooks.py`.
+4. Open a PR with the same passages before and after the change.
 
 ## Agent edits
 
