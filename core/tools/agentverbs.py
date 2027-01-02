@@ -127,15 +127,17 @@ import sys
 from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import TypeVar, cast
+from typing import TYPE_CHECKING, TypeVar, cast
 
 import codeprose
 import prose
-import spacy
 import wording
 from prose import Passage
-from spacy.language import Language
-from spacy.tokens import Doc, Token
+
+
+if TYPE_CHECKING:
+    from spacy.language import Language
+    from spacy.tokens import Doc, Token
 
 
 CODE = 'NAR017'
@@ -779,6 +781,9 @@ class SentenceReader:
 
     @classmethod
     def load(cls, words_path: Path) -> SentenceReader:
+        # a module-level import would slow down a run that reads each result from the cache
+        import spacy  # noqa: PLC0415
+
         words = json.loads(words_path.read_text(encoding='utf-8'))
         mind = (frozenset(words['mind_verbs']) | MIND_EXTRA) - LITERAL
         agent = frozenset(words['agent_verbs']) - LITERAL
@@ -1377,6 +1382,7 @@ class SentenceReader:
         return subject.lower_ in self.animate_nouns or subject.lemma_.lower() in self.animate_nouns
 
 
+REVIEW_RESULT_NAMES = frozenset({'pairs', 'pronoun_sentences', 'free_modifiers'})
 # a result of SentenceReader, kept by CachedReader
 Result = TypeVar('Result')
 
@@ -1470,6 +1476,11 @@ class CachedReader:
                 self.reader = SentenceReader.load(WORDS_PATH)
             entry[name] = compute(self.reader)
             self.changed = True
+            # a later run with --review, --pronouns, or --free-modifiers loads spaCy when the result isn't in the cache
+            if self.cache_path is not None and name not in REVIEW_RESULT_NAMES:
+                self.reviewPairs(text)
+                self.pronounSentences(text)
+                self.freeModifiers(text)
         return cast(Result, entry[name])
 
 

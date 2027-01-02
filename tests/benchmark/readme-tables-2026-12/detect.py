@@ -28,6 +28,8 @@ import sys
 import tempfile
 from pathlib import Path
 
+import spacy
+
 
 REPO_ROOT = Path(__file__).resolve().parents[3]
 TOOL_DIRS = (REPO_ROOT / 'lang' / 'python' / 'tools', REPO_ROOT / 'core' / 'tools')
@@ -58,7 +60,7 @@ def main() -> int:
             codes[bisect.bisect_right(first_lines, finding.line) - 1].add(finding.code)
         for line, _phrase, _sentence in agentverbs.freeModifierFile(reader, path):
             codes[bisect.bisect_right(first_lines, line) - 1].add('free-modifier')
-    nlp = agentverbs.spacy.load(agentverbs.MODEL)
+    nlp = spacy.load(agentverbs.MODEL)
     texts = [' '.join(block['lines']) for block in blocks]
     for index, doc in enumerate(nlp.pipe(texts, batch_size=256)):
         if any(token.dep_ == 'neg' and token.head.pos_ in ('VERB', 'AUX') for token in doc):
