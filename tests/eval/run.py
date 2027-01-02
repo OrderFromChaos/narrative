@@ -89,14 +89,14 @@ from schema import (
 CACHE_DIR = Path.home() / '.cache' / 'narrative-eval'
 BUGFIND_RUN_PATH = REPO_ROOT / 'tests' / 'experiment' / 'bugfind' / 'run.py'
 SKILLS_DIR = REPO_ROOT / 'skills'
+# the files of the plugin that the skills run: verify.py, and the tools of verify.py in core/ and lang/
+TOOL_PARTS = ('verify.py', 'core', 'lang')
 SKILL_NAME = 'narrative-python'
 # the plugin of this repository's skills/, as in .claude-plugin/marketplace.json
 PLUGIN_NAME = 'nar'
 NO_SKILL = 'none'
-# the suffix of a --skill value whose session may also run the skill's verify.py
+# the suffix of a --skill value whose session may also run verify.py
 VERIFY_SUFFIX = '+verify'
-# the config of the skill's checks, beside verify.py in the skill directory
-PYPROJECT_SNIPPET = 'pyproject-snippet.toml'
 # the comment width of a unit file of the +verify arm
 UNIT_FILE_WIDTH = 100
 EDIT_MODE = 'edit'
@@ -107,12 +107,12 @@ EDIT_REQUEST = (
     'are excerpts of a larger project: code outside them is missing, so a file need not run, import or '
     'type-check.'
 )
-# the confinement of the edit mode. The session has the whole shell, like a normal session, so the
-# session stays in the session directory by this instruction, not by a permission rule. {skill_dir}
-# and {lint_venv} are filled in per arm
+# the confinement of the edit mode. The session has the whole shell, like a normal session, so the session stays in the
+# session directory by this instruction. A permission rule doesn't do that. {plugin_dir} and {lint_venv} are filled in
+# per arm
 EDIT_CONFINEMENT = (
     'Read and write files only inside this directory, and put any scratch file here. You may also read '
-    'and run the files of the skill in {skill_dir} and of the lint venv in {lint_venv}, and change nothing there.'
+    'and run the files of the skill in {plugin_dir} and of the lint venv in {lint_venv}, and change nothing there.'
 )
 # the request of the grader, a separate session after each editing session. The grader reads the
 # editing session's diff and names the rule behind each change, so the editing session never names rules
@@ -131,7 +131,7 @@ SESSION_GITIGNORE = '.mypy_cache/\n.ruff_cache/\n.narrative_cache/\n__pycache__/
 # the lint venv that the skill's verify.py runs, one per machine
 LINT_VENV = Path.home() / '.local' / 'share' / 'narrative' / 'lintenv'
 # the pyproject.toml of the edit mode's files, so that the skill's verify.py reads a Narrative config
-PROJECT_CONFIG = SKILLS_DIR / 'python' / PYPROJECT_SNIPPET
+PROJECT_CONFIG = REPO_ROOT / 'lang' / 'python' / 'tools' / 'pyproject-snippet.toml'
 # the tools of the edit mode: the default tools of `claude -p`, less the tools with effects outside
 # the session, such as cron jobs, remote triggers, push notifications, workflows and worktrees
 EDIT_TOOLS = (
@@ -383,7 +383,6 @@ def skillArm(raw_skill: str) -> SkillArm:
             version='none',
             plugin_dir=None,
             command=None,
-            skill_dir=None,
             verify_path=None,
         )
     if raw_skill.startswith(f'{PLUGIN_NAME}:'):
@@ -391,16 +390,13 @@ def skillArm(raw_skill: str) -> SkillArm:
         if not (SKILLS_DIR / name / 'SKILL.md').is_file():
             raise AgentSetupError(f'{SKILLS_DIR} has no skill {name}. Run python3 build_skills.py')
         plugin_dir = buildRepoPlugin()
-        verify_path = plugin_dir / 'skills' / name / 'verify.py' if raw_skill.endswith(VERIFY_SUFFIX) else None
-        if verify_path and not (verify_path.parent / PYPROJECT_SNIPPET).is_file():
-            raise AgentSetupError(f'{raw_skill}: the skill {name} has no {PYPROJECT_SNIPPET} for verify.py')
+        verify_path = plugin_dir / 'verify.py' if raw_skill.endswith(VERIFY_SUFFIX) else None
         return SkillArm(
             label=name + (VERIFY_SUFFIX if verify_path else ''),
             display=raw_skill,
-            version=describeSkill(SKILLS_DIR),
+            version=describeSkill(SKILLS_DIR, *(REPO_ROOT / part for part in TOOL_PARTS)),
             plugin_dir=plugin_dir,
             command=f'/{PLUGIN_NAME}:{name}',
-            skill_dir=plugin_dir / 'skills' / name,
             verify_path=verify_path,
         )
     if raw_skill.endswith(VERIFY_SUFFIX):
@@ -412,15 +408,15 @@ def skillArm(raw_skill: str) -> SkillArm:
         label=skill_dir.name,
         display=displayPath(skill_dir),
         version=describeSkill(skill_dir),
-        plugin_dir=(plugin_dir := buildPlugin(skill_dir)),
+        plugin_dir=buildPlugin(skill_dir),
         command=f'/{SKILL_NAME}:{SKILL_NAME}',
-        skill_dir=plugin_dir / 'skills' / SKILL_NAME,
         verify_path=None,
     )
 
 
 def buildRepoPlugin() -> Path:
-    """Copy each skill directory of skills/ that has no load-time command into a plugin named nar.
+    """Copy verify.py, the tools, and each skill directory of skills/ that has no load-time command into a plugin named
+    nar.
 
     A skill whose SKILL.md runs a command at load, such as `code`, needs the whole repository, so the
     copy leaves the skill out. A plugin directory that already exists for the digest is reused.
@@ -430,7 +426,8 @@ def buildRepoPlugin() -> Path:
         for path in SKILLS_DIR.iterdir()
         if (path / 'SKILL.md').is_file() and '!`' not in (path / 'SKILL.md').read_text()
     )
-    plugin_dir = CACHE_DIR / 'plugins' / f'{PLUGIN_NAME}-{hashSkill(SKILLS_DIR)}'
+    digest = hashSkill(SKILLS_DIR, *(REPO_ROOT / part for part in TOOL_PARTS))
+    plugin_dir = CACHE_DIR / 'plugins' / f'{PLUGIN_NAME}-{digest}'
     if plugin_dir.exists():
         return plugin_dir
     staging = plugin_dir.with_name(plugin_dir.name + '.partial')
@@ -440,6 +437,12 @@ def buildRepoPlugin() -> Path:
     (staging / '.claude-plugin' / 'plugin.json').write_text(f'{{"name": "{PLUGIN_NAME}"}}\n', encoding='utf-8')
     for skill_dir in skill_dirs:
         shutil.copytree(skill_dir, staging / 'skills' / skill_dir.name, ignore=shutil.ignore_patterns('__pycache__'))
+    for part in TOOL_PARTS:
+        source_path = REPO_ROOT / part
+        if source_path.is_dir():
+            shutil.copytree(source_path, staging / part, ignore=shutil.ignore_patterns('__pycache__'))
+        else:
+            shutil.copyfile(source_path, staging / part)
     staging.rename(plugin_dir)
     return plugin_dir
 
@@ -596,7 +599,7 @@ async def callAgent(
         tools = 'Skill,Bash'
         # the log directory of a confidential batch is in the private store, so the unit files go under that
         # directory
-        session_dir = writeUnitFiles(log_dir / 'work' / name, local_ids, arm.verify_path.parent / PYPROJECT_SNIPPET)
+        session_dir = writeUnitFiles(log_dir / 'work' / name, local_ids, PROJECT_CONFIG)
         allowed = ['--allowedTools', f'Bash(python3 {arm.verify_path}:*)', f'Bash(python3 "{arm.verify_path}":*)']
     command = [
         str(settings.claude_binary), '-p', prompt,
@@ -641,10 +644,9 @@ async def callEditingAgent(
     Returns:
         A verdict for each unit, with the session's cost and model. None after a failed session.
     """
-    skill_dir = arm.skill_dir if arm.skill_dir is not None and arm.plugin_dir is not None else None
     confinement = (
-        EDIT_CONFINEMENT.format(skill_dir=skill_dir, lint_venv=LINT_VENV)
-        if skill_dir
+        EDIT_CONFINEMENT.format(plugin_dir=arm.plugin_dir, lint_venv=LINT_VENV)
+        if arm.plugin_dir is not None
         else ('Read and write files only inside this directory, and put any scratch file here.')
     )
     request = f'{EDIT_REQUEST} {confinement}'
@@ -657,9 +659,9 @@ async def callEditingAgent(
 
     tools = [*EDIT_TOOLS]
     extra: list[str] = []
-    if skill_dir is not None and arm.plugin_dir is not None:
+    if arm.plugin_dir is not None:
         tools.append('Skill')
-        extra = ['--plugin-dir', str(arm.plugin_dir), '--add-dir', str(skill_dir)]
+        extra = ['--plugin-dir', str(arm.plugin_dir), '--add-dir', str(arm.plugin_dir)]
     command = [
         str(settings.claude_binary), '-p', prompt,
         '--model', settings.model,
@@ -900,21 +902,24 @@ def buildPlugin(skill_dir: Path) -> Path:
     return plugin_dir
 
 
-def hashSkill(skill_dir: Path) -> str:
+def hashSkill(*roots: Path) -> str:
+    """Return the digest of each file at or below the roots."""
     digest = hashlib.sha256()
-    for path in sorted(skill_dir.rglob('*')):
-        if path.is_file() and '__pycache__' not in path.parts and path.name != 'INSTALLED':
-            digest.update(str(path.relative_to(skill_dir)).encode() + b'\0' + path.read_bytes())
+    for root in roots:
+        for path in [root] if root.is_file() else sorted(root.rglob('*')):
+            if path.is_file() and '__pycache__' not in path.parts and path.name != 'INSTALLED':
+                digest.update(str(path.relative_to(root)).encode() + b'\0' + path.read_bytes())
     return digest.hexdigest()[:12]
 
 
-def describeSkill(skill_dir: Path) -> str:
-    """Describe the version of a skill directory: the commit, a mark for uncommitted changes, the digest.
+def describeSkill(skill_dir: Path, *tools: Path) -> str:
+    """Describe the version of a skill directory and the tools of the skill: the commit, a mark for uncommitted changes,
+    the digest.
 
     Returns:
         Such as `6ec9cf5, content 1a2b3c4d5e6f`. A directory outside git gets the digest alone.
     """
-    content = f'content {hashSkill(skill_dir)}'
+    content = f'content {hashSkill(skill_dir, *tools)}'
     head = subprocess.run(
         ['git', '-C', str(skill_dir), 'rev-parse', '--short', 'HEAD'],
         capture_output=True,
@@ -924,7 +929,7 @@ def describeSkill(skill_dir: Path) -> str:
     if head.returncode != 0:
         return content
     status = subprocess.run(
-        ['git', '-C', str(skill_dir), 'status', '--porcelain', '--', '.'],
+        ['git', '-C', str(skill_dir), 'status', '--porcelain', '--', '.', *map(str, tools)],
         capture_output=True,
         text=True,
         check=False,
@@ -1001,8 +1006,6 @@ class SkillArm:
     # None, and no command, for the agent with no skill
     plugin_dir: Path | None
     command: str | None
-    # the skill's directory inside plugin_dir, the directory of verify.py
-    skill_dir: Path | None
     # the verify.py that the session may run, for a --skill that ends in +verify
     verify_path: Path | None
 

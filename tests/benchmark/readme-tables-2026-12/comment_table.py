@@ -238,7 +238,8 @@ def verbHits(texts: list[str], hits: list[bool], words: tuple[str, ...]) -> list
 def detectedCodes(column: str, blocks: list[Block]) -> list[list[str]]:
     """Run detect.py on the blocks, or read the result of a run on the same blocks with the same detectors."""
     payload = json.dumps([{'lines': block.lines, 'eol': block.eol, 'below': block.below} for block in blocks])
-    detectors = b''.join(path.read_bytes() for path in sorted((REPO_ROOT / 'skills' / 'python').glob('*.py')))
+    tool_dirs = (REPO_ROOT / 'lang' / 'python' / 'tools', REPO_ROOT / 'core' / 'tools')
+    detectors = b''.join(path.read_bytes() for folder in tool_dirs for path in sorted(folder.glob('*.py')))
     digest = hashlib.sha256(payload.encode() + detectors + (HERE / 'detect.py').read_bytes()).hexdigest()[:16]
     cached = CACHE_DIR / f'codes-{column}-{digest}.json'
     if not cached.is_file():

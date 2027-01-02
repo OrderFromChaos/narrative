@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -24,7 +25,8 @@ from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[2]
-SKILL_DIR = ROOT / 'skills' / 'python'
+PYTHON_TOOLS = ROOT / 'lang' / 'python' / 'tools'
+CORE_TOOLS = ROOT / 'core' / 'tools'
 ARMS = ('base', 'skill', 'full')
 TOOLS = ('ruff', 'pylint', 'mypy', 'vermin')
 EXIT_SUCCESS = 0
@@ -95,15 +97,15 @@ def scoreArm(directory: Path, binaries: dict[str, Path]) -> dict[str, object]:
         shutil.rmtree(scratch)
 
     shutil.copytree(directory, scratch, ignore=shutil.ignore_patterns('__pycache__', '.mypy_cache'))
-    shutil.copy(SKILL_DIR / 'pyproject-snippet.toml', scratch / 'pyproject.toml')
+    shutil.copy(PYTHON_TOOLS / 'pyproject-snippet.toml', scratch / 'pyproject.toml')
 
     ruff = str(binaries['ruff'])
-    checks = [str(binaries['ruff'].parent / 'python'), str(SKILL_DIR / 'checks.py')]
+    checks = [str(binaries['ruff'].parent / 'python'), str(PYTHON_TOOLS / 'checks.py')]
     counts = {
         'ruff': countLines(runIn(scratch, [ruff, 'check', '--no-cache', '--output-format=concise', '.'])),
         'pylint': countLines(runIn(scratch, pylintCommand(binaries['pylint'], scratch))),
         'mypy': countLines(runIn(scratch, [str(binaries['mypy']), '--strict', '--no-error-summary', '.'])),
-        'checks': countLines(runIn(scratch, [*checks, '.'])),
+        'checks': countLines(runIn(scratch, [*checks, '.'], {**os.environ, 'PYTHONPATH': str(CORE_TOOLS)})),
     }
     formatted = runIn(scratch, [ruff, 'format', '--no-cache', '--check', '.'])
     floor = runIn(scratch, [str(binaries['vermin']), '--no-tips', '-t=3.11-', '.'])
@@ -124,9 +126,9 @@ def pylintCommand(pylint: Path, scratch: Path) -> list[str]:
     return [str(pylint), '--rcfile=pyproject.toml', *packages]
 
 
-def runIn(directory: Path, command: list[str]) -> str:
+def runIn(directory: Path, command: list[str], environment: dict[str, str] | None = None) -> str:
     """Run one tool in the scratch directory and return everything it printed."""
-    completed = subprocess.run(command, cwd=directory, capture_output=True, text=True, check=False)
+    completed = subprocess.run(command, cwd=directory, env=environment, capture_output=True, text=True, check=False)
     return completed.stdout + completed.stderr
 
 
