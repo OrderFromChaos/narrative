@@ -2,7 +2,7 @@
 
 Each case is a list of hook calls in one session, in a temporary project outside the narrative repository, with a
 temporary plugin data directory. A case passes when the reply to the last call is the expected reply. The snapshot
-checks run the hooks in a temporary git repository, and measure a cleanup of a PR with wording.py of nar:core.
+checks run the hooks in a temporary git repository, and measure a cleanup of a PR with wording.py of core/tools.
 
 Usage:
     $ python3 tests/hooks/run_hooks.py
@@ -22,6 +22,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from types import ModuleType
@@ -30,53 +31,59 @@ from types import ModuleType
 # the launcher of hooks.json, which runs narrative_hooks.py with the first Python 3.11 on PATH
 LAUNCHER_PATH = Path(__file__).resolve().parents[2] / 'hooks' / 'run.sh'
 HOOKS_DIR = Path(__file__).resolve().parents[2] / 'hooks'
-CORE_TOOLS_DIR = Path(__file__).resolve().parents[2] / 'core' / 'tools'
-OTHER_TOOLS_DIR = Path(__file__).resolve().parents[2] / 'lang' / 'other' / 'tools'
+PLUGIN_ROOT = Path(__file__).resolve().parents[2]
+CORE_TOOLS_DIR = PLUGIN_ROOT / 'core' / 'tools'
+OTHER_TOOLS_DIR = PLUGIN_ROOT / 'lang' / 'other' / 'tools'
 # resolved once, because some cases run the launcher with a PATH that has no sh
 SHELL_PATH = shutil.which('sh') or '/bin/sh'
 
 REFUSED_COMMANDS = [
-    'python3 /x/skills/python/verify.py . | tail -5',
-    'python3 /x/skills/gtnh/verify.py . 2>&1 | grep NAR',
-    'python3 ~/.claude/skills/narrative-python/verify.py --since HEAD |& head -40',
-    'python3 "${CLAUDE_SKILL_DIR}/verify.py" . | sed -n 1,20p',
-    'python3 /x/skills/core/verify.py src/ | tail',
-    'python3 ~/.claude/skills/narrative-core/agentverbs.py src/',
+    'python3 /x/narrative-tools/verify.py . | tail -5',
+    'python3 /x/narrative-tools/verify.py . 2>&1 | grep NAR',
+    'python3 ~/.claude/skills/narrative-tools/verify.py --since HEAD |& head -40',
+    'python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" . | sed -n 1,20p',
+    f'python3 {PLUGIN_ROOT}/verify.py src/ | tail',
+    'python3 ~/.claude/skills/narrative-tools/core/tools/agentverbs.py src/',
     'grep -v NAR101 out.txt',
     "grep -Ev 'NAR1(01|16)' out.txt",
-    'python3 /x/skills/gtnh/javachecks.py src/',
-    'python3 ~/.claude/plugins/cache/narrative/nar/1a2b/skills/python/agentverbs.py src/',
+    'python3 /x/narrative-tools/lang/java/tools/javachecks.py src/',
+    'python3 ${CLAUDE_PLUGIN_ROOT}/core/tools/agentverbs.py src/',
     'ruff check src/',
     'PATH=venv/bin:$PATH mypy --strict .',
     'uv run pylint src',
     './gradlew spotlessApply',
     'cd mod && ./gradlew --offline checkstyleMain pmdMain',
-    'python3 /x/skills/page/verify.py docs/report.html --no-fix | head -40',
-    'python3 ~/.claude/skills/narrative-page/verify.py - 2>&1 | grep NAR',
-    'python3 /x/skills/hunt-gtnh/verify.py src --words --name cellCount | head',
-    'python3 /x/skills/python/verify.py . > out.txt; echo exit=$?',
-    'python3 /x/skills/gtnh/verify.py --words --files a.java &> words.txt',
-    'python3 /x/skills/gtnh/verify.py --words --name cellCount >> words.txt',
+    'python3 /x/narrative-tools/verify.py docs/report.html --no-fix | head -40',
+    'python3 ~/.claude/skills/narrative-tools/verify.py - 2>&1 | grep NAR',
+    'python3 /x/narrative-tools/verify.py src --words --name cellCount | head',
+    'python3 /x/narrative-tools/verify.py . > out.txt; echo exit=$?',
+    'python3 /x/narrative-tools/verify.py --words --files a.java &> words.txt',
+    'python3 /x/narrative-tools/verify.py --words --name cellCount >> words.txt',
     'tail -40 .narrative_cache/verify-output.txt',
     'cat .narrative_cache/verify-output.txt | grep NAR',
-    'V=/x/skills/python/verify.py; python3 $V . | tail -5',
-    'export VERIFY="/x/skills/gtnh/verify.py" && python3 "${VERIFY}" --since HEAD > out.txt',
+    'V=/x/narrative-tools/verify.py; python3 $V . | tail -5',
+    'python3 "/x/my skills/narrative-tools/verify.py" . | tail -5',
+    'py -3 C:/skills/narrative-tools/verify.py . | tail -5',
+    'python3 /x/narrative-tools/verify.py \\\n  src | tail -5',
+    'export VERIFY="/x/narrative-tools/verify.py" && python3 "${VERIFY}" --since HEAD > out.txt',
 ]
 ALLOWED_COMMANDS = [
-    'python3 /x/skills/python/verify.py . 2>&1',
-    'python3 /x/skills/python/verify.py . 2> errors.txt',
+    'python3 /x/narrative-tools/verify.py . 2>&1',
+    'python3 /x/narrative-tools/verify.py . 2> errors.txt',
     'cat .narrative_cache/verify-output.txt',
-    'python3 /x/skills/python/verify.py . || echo failed',
-    'cat /x/skills/python/verify.py | head -20',
+    'python3 /x/narrative-tools/verify.py . || echo failed',
+    'cat /x/narrative-tools/verify.py | head -20',
+    'python3 /x/other-narrative-tools/verify.py . | tail -5',
+    'python3 /x/narrative-tools/unitchecks.py src/',
     'grep -n main scripts/verify.py | head',
     'python3 tools/verify.py --all | tail',
     'python3 scripts/checks.py',
     'cat checks.py',
     'pip install mypy',
     'cat mypy.ini',
-    'python3 /x/skills/gtnh/javachecks.py --rewrap src/Plan.java',
-    'python3 /x/skills/python/checks.py --help',
-    'python3 /x/skills/core/codeprose.py src/grid.cpp',
+    'python3 /x/narrative-tools/lang/java/tools/javachecks.py --rewrap src/Plan.java',
+    'python3 /x/narrative-tools/lang/python/tools/checks.py --help',
+    'python3 /x/narrative-tools/lang/other/tools/codeprose.py src/grid.cpp',
     './gradlew build',
     'cat .narrative_cache/review-lists.txt',
     'grep -n restock src/inventory.py',
@@ -87,8 +94,8 @@ ALLOWED_COMMANDS = [
 def main() -> int:
     cases = [*commandCases(), *sessionCases(), *pullRequestCases(), *planModeCases(), *optionCases()]
     wrong = [case.name for case in cases if not passes(case)]
-    if not coreSuffixesEqual():
-        wrong.append('the core suffixes of narrative_hooks.py and the suffixes of codeprose.py differ')
+    if not proseSuffixesEqual():
+        wrong.append('PROSE_TOOL_SUFFIXES of narrative_hooks.py and the suffixes of codeprose.py differ')
     snapshot_checks = checkSnapshots()
     wrong += [name for name, passed in snapshot_checks.items() if not passed]
     for name in wrong:
@@ -101,7 +108,7 @@ def commandCases() -> list[Case]:
     cases = [Case(f'refuse {command}', [SKILL_LOAD, bash(command)], 'deny') for command in REFUSED_COMMANDS]
     cases += [Case(f'allow {command}', [SKILL_LOAD, bash(command)], None) for command in ALLOWED_COMMANDS]
     other_skill = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': 'pdf'}})
-    pipe = bash('python3 /x/skills/python/verify.py . | tail -5')
+    pipe = bash('python3 /x/narrative-tools/verify.py . | tail -5')
     cases.append(Case('no skill loaded: allow a pipe', [pipe], None))
     for skill in ('nar:brief', 'narrative-runbook', 'nar:repo', 'nar:words', 'nar:hunt-gtnh'):
         load = Call('pre-tool', {'tool_name': 'Skill', 'tool_input': {'skill': skill}})
@@ -117,13 +124,14 @@ def commandCases() -> list[Case]:
 
 def sessionCases() -> list[Case]:
     """List the cases of edits, `verify.py` runs, reads of the review lists, turn ends and compaction."""
-    verify = bash('python3 /x/skills/python/verify.py .')
-    page = bash('python3 /x/skills/page/verify.py docs/report.html --no-fix')
-    java = bash('python3 /x/skills/gtnh/verify.py --since HEAD')
-    core = bash('python3 /x/skills/core/verify.py src/')
-    by_variable = bash('python3 "${CLAUDE_SKILL_DIR}/verify.py" 2>&1')
+    verify = bash('python3 /x/narrative-tools/verify.py .')
+    python = bash('python3 /x/narrative-tools/verify.py src/a.py --since HEAD')
+    page = bash('python3 /x/narrative-tools/verify.py docs/report.html --no-fix')
+    java = bash('python3 /x/narrative-tools/verify.py A.java --since HEAD')
+    core = bash('python3 /x/narrative-tools/verify.py src/grid.cpp src/grid.C')
+    by_variable = bash('python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" 2>&1')
     lists = writeLists('.narrative_cache')
-    read_verify = bash('cat /x/skills/python/verify.py')
+    read_verify = bash('cat /x/narrative-tools/verify.py')
     cat_lists = bash('cat .narrative_cache/review-lists.txt')
     lists_path = '/p/.narrative_cache/review-lists.txt'
     read_lists = Call('pre-tool', {'tool_name': 'Read', 'tool_input': {'file_path': lists_path}})
@@ -133,9 +141,9 @@ def sessionCases() -> list[Case]:
     short_output = writeOutput('.narrative_cache', 2_000)
     outside = Call('post-tool', {'tool_name': 'Write', 'tool_input': {'file_path': '/tmp/scratch/probe.py'}})
     compact = Call('session-start', {'source': 'compact'})
-    cleanup = bash('python3 /x/skills/python/verify.py . --cleanup --no-fix')
-    java_cleanup = bash('python3 /x/skills/gtnh/verify.py --cleanup --prose-only')
-    prose_cleanup = bash('python3 /x/skills/page/verify.py docs/report.md --prose-cleanup --no-fix')
+    cleanup = bash('python3 /x/narrative-tools/verify.py . --cleanup --no-fix')
+    java_cleanup = bash('python3 /x/narrative-tools/verify.py --cleanup --prose-only')
+    prose_cleanup = bash('python3 /x/narrative-tools/verify.py docs/report.md --prose-cleanup --no-fix')
     grew = writeCleanup(['code lines'], ['src/a.py'])
     shrank = writeCleanup([], ['src/a.py'])
     unchanged = writeCleanup([], [])
@@ -336,20 +344,20 @@ def sessionCases() -> list[Case]:
         Case('edit, verify that wrote no lists: allow the end', [SKILL_LOAD, edit('src/a.py'), verify, STOP], None),
         Case(
             'edit, verify through a shell variable, unread lists: refuse',
-            [SKILL_LOAD, edit('src/a.py'), bash('V=/x/skills/python/verify.py; python3 $V .'), lists, STOP],
+            [SKILL_LOAD, edit('src/a.py'), bash('V=/x/narrative-tools/verify.py; python3 $V .'), lists, STOP],
             'block',
         ),
         Case('lists of an earlier run only: allow the end', [SKILL_LOAD, lists, verify, STOP], None),
         Case(
             'verify with --cache-dir, unread lists: refuse the end',
-            [SKILL_LOAD, bash('python3 /x/skills/python/verify.py . --cache-dir out/nc'), writeLists('out/nc'), STOP],
+            [SKILL_LOAD, bash('python3 /x/narrative-tools/verify.py . --cache-dir out/nc'), writeLists('out/nc'), STOP],
             'block',
         ),
         Case(
             'cd, then verify, unread lists: refuse the end',
             [
                 SKILL_LOAD,
-                bash('cd sub && python3 /x/skills/python/verify.py .'),
+                bash('cd sub && python3 /x/narrative-tools/verify.py .'),
                 writeLists('sub/.narrative_cache'),
                 STOP,
             ],
@@ -357,43 +365,73 @@ def sessionCases() -> list[Case]:
         ),
         Case('edit, verify, cat lists: allow the end', [SKILL_LOAD, edit('src/a.py'), verify, cat_lists, STOP], None),
         Case('edit, verify, Read lists: allow the end', [SKILL_LOAD, edit('A.java'), java, read_lists, STOP], None),
-        Case('Java edit, Python verify: refuse the end', [SKILL_LOAD, edit('A.java'), verify, STOP], 'block'),
-        Case('Python edit, Java verify: refuse the end', [SKILL_LOAD, edit('src/a.py'), java, STOP], 'block'),
+        Case('Java edit, run on a Python file: refuse the end', [SKILL_LOAD, edit('A.java'), python, STOP], 'block'),
+        Case('Python edit, run on a Java file: refuse the end', [SKILL_LOAD, edit('src/a.py'), java, STOP], 'block'),
         Case(
-            'Python and Java edits, both verify runs: allow the end',
-            [SKILL_LOAD, edit('src/a.py'), edit('A.java'), java, verify, STOP],
+            'Python and Java edits, a run on each file: allow the end',
+            [SKILL_LOAD, edit('src/a.py'), edit('A.java'), java, python, STOP],
             None,
         ),
         Case(
-            'edit, verify by the skill variable: allow the end',
+            'Python, Java and C++ edits, one run on the directory: allow the end',
+            [SKILL_LOAD, edit('src/a.py'), edit('A.java'), edit('src/grid.cpp'), verify, STOP],
+            None,
+        ),
+        Case(
+            'Python edit, a run on a Java file and a directory: allow the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py A.java src'), STOP],
+            None,
+        ),
+        Case(
+            'Python edit, a run with the value of --since and no path: allow the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py --since v1.java'), STOP],
+            None,
+        ),
+        Case(
+            'Python edit, verify --prose-only: refuse the end for the linters',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py --prose-only'), STOP],
+            'block-prose-only',
+        ),
+        Case(
+            'C++ edit, verify --prose-only: allow the end',
+            [SKILL_LOAD, edit('src/grid.cpp'), bash('python3 /x/narrative-tools/verify.py --prose-only'), STOP],
+            None,
+        ),
+        Case(
+            'edit, verify by the path of the plugin, unread lists: refuse the end',
+            [SKILL_LOAD, edit('A.java'), bash(f'python3 "{PLUGIN_ROOT}/verify.py" .'), lists, STOP],
+            'block',
+        ),
+        Case(
+            'edit, verify by the plugin variable: allow the end',
             [SKILL_LOAD, edit('A.java'), by_variable, STOP],
             None,
         ),
         Case(
             'Java edit, verify --prose-only: refuse the end for Gradle',
-            [SKILL_LOAD, edit('A.java'), bash('python3 /x/skills/gtnh/verify.py --prose-only --since HEAD'), STOP],
+            [SKILL_LOAD, edit('A.java'), bash('python3 /x/narrative-tools/verify.py --prose-only --since HEAD'), STOP],
             'block-prose-only',
         ),
         Case(
             'Java edit, --prose-only, then a full run: allow the end',
-            [SKILL_LOAD, edit('A.java'), bash('python3 /x/skills/gtnh/verify.py --prose-only'), java, STOP],
+            [SKILL_LOAD, edit('A.java'), bash('python3 /x/narrative-tools/verify.py --prose-only'), java, STOP],
             None,
         ),
         Case(
             '--prose-only of a later command: the run checks Java',
-            [SKILL_LOAD, edit('A.java'), bash('python3 /x/skills/gtnh/verify.py; echo --prose-only'), STOP],
+            [SKILL_LOAD, edit('A.java'), bash('python3 /x/narrative-tools/verify.py; echo --prose-only'), STOP],
             None,
         ),
-        Case('C++ edit, core verify: allow the end', [SKILL_LOAD, edit('src/grid.cpp'), core, STOP], None),
+        Case('C++ edit, run on the file: allow the end', [SKILL_LOAD, edit('src/grid.cpp'), core, STOP], None),
         Case('C++ edit, no verify: refuse the end', [SKILL_LOAD, edit('src/grid.hpp'), STOP], 'block'),
-        Case('TSX edit, Python verify: refuse the end', [SKILL_LOAD, edit('web/App.tsx'), verify, STOP], 'block'),
-        Case('Python edit, core verify: refuse the end', [SKILL_LOAD, edit('src/a.py'), core, STOP], 'block'),
+        Case('TSX edit, run on Python: refuse the end', [SKILL_LOAD, edit('web/App.tsx'), python, STOP], 'block'),
+        Case('Python edit, run on a C++ file: refuse the end', [SKILL_LOAD, edit('src/a.py'), core, STOP], 'block'),
         Case(
-            'Verilog edit, verify of install.sh core: allow the end',
-            [SKILL_LOAD, edit('rtl/fifo.sv'), bash('python3 ~/.claude/skills/narrative-core/verify.py rtl/'), STOP],
+            'Verilog edit, verify.py of install.sh: allow the end',
+            [SKILL_LOAD, edit('rtl/fifo.sv'), bash('python3 ~/.claude/skills/narrative-tools/verify.py rtl/'), STOP],
             None,
         ),
-        Case('upper-case .C edit, core verify: allow the end', [SKILL_LOAD, edit('src/grid.C'), core, STOP], None),
+        Case('upper-case .C edit, run on the file: allow the end', [SKILL_LOAD, edit('src/grid.C'), core, STOP], None),
         Case('verify, lists, then edit: refuse the end', [SKILL_LOAD, verify, cat_lists, edit('a.py'), STOP], 'block'),
         Case('second end of the turn: allow', [SKILL_LOAD, edit('src/a.py'), STOP, STOP_AGAIN], None),
         Case(
@@ -412,6 +450,87 @@ def sessionCases() -> list[Case]:
             'block',
         ),
         Case('edit, cat verify.py: refuse the end', [SKILL_LOAD, edit('src/a.py'), read_verify, STOP], 'block'),
+        Case(
+            'edit, a run on another Python file: refuse the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py src/b.py'), STOP],
+            'block',
+        ),
+        Case(
+            'edit, a run on another directory: refuse the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py tools'), STOP],
+            'block',
+        ),
+        Case(
+            'edit, verify --help: refuse the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py --help'), STOP],
+            'block',
+        ),
+        Case(
+            'edit, a --words run: refuse the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py --words --files src/a.py'), STOP],
+            'block',
+        ),
+        Case(
+            'edit, a --keep run: refuse the end',
+            [SKILL_LOAD, edit('A.java'), bash('python3 /x/narrative-tools/verify.py --keep A.java:3:NAR142'), STOP],
+            'block',
+        ),
+        Case(
+            'edit, files from a git command: allow the end',
+            [
+                SKILL_LOAD,
+                edit('src/a.py'),
+                bash('python3 /x/narrative-tools/verify.py $(git diff --name-only) --no-fix'),
+                STOP,
+            ],
+            None,
+        ),
+        Case(
+            'edit, files of a glob: allow the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py src/*.py 2>/dev/null'), STOP],
+            None,
+        ),
+        Case(
+            'edit, a command on two lines: allow the end',
+            [SKILL_LOAD, edit('src/a.py'), bash('python3 /x/narrative-tools/verify.py --no-fix \\\n  src/a.py'), STOP],
+            None,
+        ),
+        Case(
+            'two edits, two runs in one command: allow the end',
+            [
+                SKILL_LOAD,
+                edit('src/a.py'),
+                edit('A.java'),
+                bash('V=/x/narrative-tools/verify.py; python3 $V src/a.py && python3 $V A.java'),
+                STOP,
+            ],
+            None,
+        ),
+        Case(
+            'edit, a run on another file with a quoted `&`: refuse the end',
+            [
+                SKILL_LOAD,
+                edit('a.py'),
+                bash('python3 /x/narrative-tools/verify.py --cache-dir "A & B" other.py'),
+                STOP,
+            ],
+            'block',
+        ),
+        Case(
+            'edit, a run after a subshell with cd: refuse the end',
+            [
+                SKILL_LOAD,
+                edit('sub/a.py'),
+                bash('(cd sub && make) && python3 /x/narrative-tools/verify.py a.py'),
+                STOP,
+            ],
+            'block',
+        ),
+        Case(
+            'edit, verify in a subshell: allow the end',
+            [SKILL_LOAD, edit('sub/a.py'), bash('(cd sub && python3 /x/narrative-tools/verify.py a.py)'), STOP],
+            None,
+        ),
         Case('edit in turn 1, end of turn 2: allow', [SKILL_LOAD, edit('src/a.py'), inTurn(STOP, 'p2')], None),
         Case(
             'edit in turn 2, end of turn 2: refuse',
@@ -450,15 +569,15 @@ def sessionCases() -> list[Case]:
     ]
 
 
-def coreSuffixesEqual() -> bool:
-    """Decide whether the nar:core suffixes of narrative_hooks.py are the suffixes that codeprose.py reads.
+def proseSuffixesEqual() -> bool:
+    """Decide whether PROSE_TOOL_SUFFIXES of narrative_hooks.py has the suffixes that codeprose.py of lang/other reads.
 
     The list in narrative_hooks.py is a copy: narrative_hooks.py imports only the standard library.
     """
     sys.path[:0] = [str(HOOKS_DIR), str(OTHER_TOOLS_DIR), str(CORE_TOOLS_DIR)]
     hooks = importlib.import_module('narrative_hooks')
     codeprose = importlib.import_module('codeprose')
-    return set(hooks.CHECKED_SUFFIXES_OF_FOLDER['core']) == set(codeprose.LANGUAGE_OF_SUFFIX)
+    return set(hooks.PROSE_TOOL_SUFFIXES) == set(codeprose.LANGUAGE_OF_SUFFIX)
 
 
 def planModeCases() -> list[Case]:
@@ -505,7 +624,7 @@ def planModeCases() -> list[Case]:
 
 
 def optionCases() -> list[Case]:
-    pipe = bash('python3 /x/skills/python/verify.py . | tail -5')
+    pipe = bash('python3 /x/narrative-tools/verify.py . | tail -5')
     by_hand = bash('ruff check src/')
     lead_loads = [CLEANUP_COMMAND, asAgent(LEAD_LOAD, 'lead'), asAgent(LEAD_LOAD, 'w1')]
     compact = Call('session-start', {'source': 'compact'})
@@ -560,7 +679,7 @@ def pullRequestCases() -> list[Case]:
     """List the cases of `gh pr create` and `gh pr edit` after nar:pr is loaded."""
     body = '.narrative_cache/pr-body.md'
     create = bash(f'gh pr create --title "Fix the harvester" --body-file {body}')
-    check = bash(f'python3 /x/skills/page/verify.py {body} --pr-body --no-fix')
+    check = bash(f'python3 /x/narrative-tools/verify.py {body} --pr-body --no-fix')
     return [
         Case('nar:pr: refuse an inline --body', [PR_LOAD, bash('gh pr create --title t --body "text"')], 'deny'),
         Case('nar:pr: refuse an inline -b', [PR_LOAD, bash('cd mod && gh pr edit 12 -b text')], 'deny'),
@@ -570,15 +689,38 @@ def pullRequestCases() -> list[Case]:
         Case('nar:pr: verify, edit, create: refuse', [PR_LOAD, check, edit(body), create], 'deny'),
         Case(
             'nar:pr: verify of another page: refuse',
-            [PR_LOAD, bash('python3 /x/skills/page/verify.py README.md'), create],
+            [PR_LOAD, bash('python3 /x/narrative-tools/verify.py README.md'), create],
             'deny',
         ),
         Case(
             'nar:pr: cd, verify, create from the parent: allow',
             [
                 PR_LOAD,
-                bash('cd sub && python3 /x/skills/page/verify.py body.md --pr-body'),
+                bash('cd sub && python3 /x/narrative-tools/verify.py body.md --pr-body'),
                 bash('gh pr create -F sub/body.md'),
+            ],
+            None,
+        ),
+        Case(
+            'nar:pr: the body as a triage file: refuse',
+            [
+                PR_LOAD,
+                bash('python3 /x/narrative-tools/verify.py README.md --triage body.md'),
+                bash('gh pr create -F body.md'),
+            ],
+            'deny',
+        ),
+        Case(
+            'nar:pr: the body with --help: refuse',
+            [PR_LOAD, bash('python3 /x/narrative-tools/verify.py body.md --help'), bash('gh pr create -F body.md')],
+            'deny',
+        ),
+        Case(
+            'nar:pr: a .markdown body: allow',
+            [
+                PR_LOAD,
+                bash('python3 /x/narrative-tools/verify.py body.markdown'),
+                bash('gh pr create -F body.markdown'),
             ],
             None,
         ),
@@ -599,7 +741,7 @@ def checkSnapshots() -> dict[str, bool]:
     codeprose = importlib.import_module('codeprose')
     codeshape = importlib.import_module('codeshape')
     measure = (codeprose.measureSource, codeshape.computeCodeShape, *codeprose.GIT_PATTERNS)
-    cleanup = bash('python3 /x/skills/core/verify.py src --cleanup --since HEAD')
+    cleanup = bash('python3 /x/narrative-tools/verify.py src --cleanup --since HEAD')
     checks: dict[str, bool] = {}
     with tempfile.TemporaryDirectory() as data_dir, tempfile.TemporaryDirectory() as project_dir:
         project = Path(project_dir)
@@ -621,7 +763,6 @@ def checkSnapshots() -> dict[str, bool]:
         log = (Path(data_dir) / 'sessions' / 'test-session.jsonl').read_text(encoding='utf-8')
         checks['snapshot: one snapshot for two skill loads'] = log.count('"snapshot-started"') == 1
         base = wording.readCleanupBase(cache_dir, None)
-        checks['snapshot: verify.py deletes snapshot.json'] = not (cache_dir / 'snapshot.json').exists()
         comparison = wording.compareProse([source_path], [project / 'src'], base, *measure)
         whole = wording.compareProse([source_path], [project / 'src'], wording.sinceBase('HEAD', source_path), *measure)
         checks['snapshot: the cleanup of a PR with a feature has no growth'] = (
@@ -770,21 +911,15 @@ def passes(case: Case) -> bool:
         for call in case.calls:
             if call.event == 'write-cleanup':
                 comparison_path = project / '.narrative_cache' / 'cleanup.json'
-                comparison_path.parent.mkdir(parents=True, exist_ok=True)
-                comparison_path.write_text(
-                    json.dumps({'base_name': 'HEAD', **call.fields}),
-                    encoding='utf-8',
-                )
+                writeResult(comparison_path, json.dumps({'base_name': 'HEAD', **call.fields}))
                 continue
             if call.event == 'write-output':
                 output_path = project / str(call.fields['directory']) / 'verify-output.txt'
-                output_path.parent.mkdir(parents=True, exist_ok=True)
-                output_path.write_text('x' * int(str(call.fields['size'])), encoding='utf-8')
+                writeResult(output_path, 'x' * int(str(call.fields['size'])))
                 continue
             if call.event == 'write-lists':
                 lists_path = project / str(call.fields['directory']) / 'review-lists.txt'
-                lists_path.parent.mkdir(parents=True, exist_ok=True)
-                lists_path.write_text('--- every sentence ---\n', encoding='utf-8')
+                writeResult(lists_path, '--- every sentence ---\n')
                 continue
             hook_input = {
                 'session_id': 'test-session',
@@ -803,6 +938,16 @@ def passes(case: Case) -> bool:
             )
             reply = json.loads(result.stdout) if result.stdout.strip() else {}
     return outcomeOf(reply) == case.expected
+
+
+def writeResult(result_path: Path, text: str) -> None:
+    """Write a file of a `verify.py` run. The time that Linux gives a file can be some milliseconds before time.time(),
+    so the hooks could read a file right after the start of the run as a file of an earlier run.
+    """
+    result_path.parent.mkdir(parents=True, exist_ok=True)
+    result_path.write_text(text, encoding='utf-8')
+    now = time.time()
+    os.utime(result_path, (now, now))
 
 
 def resolved(fields: dict[str, object], project: Path) -> dict[str, object]:

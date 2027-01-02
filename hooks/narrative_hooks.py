@@ -8,13 +8,13 @@ ends are refused:
   hand that `verify.py` also runs: `checks.py`, `javachecks.py`, `agentverbs.py`, `ruff check`, `ruff format`, `mypy`,
   `pylint`, `vermin`, and the spotless, Checkstyle and PMD tasks of Gradle. The skill prescribes
   `javachecks.py --rewrap` and `checks.py --rewrap`, so both are allowed, and so is `--help`
-- at the end of a turn: a source file of the project edited in this turn after the last `verify.py` run for the language
-  of the file, the review lists of a run of this turn never opened, or the verify-output.txt of a run of this turn never
-  opened when the output was too long to print. For a `.py` file, only a run of nar:python counts. For a `.java` file,
-  only a run of nar:gtnh without --prose-only counts. For a C, C++, JavaScript, TypeScript, Verilog, SystemVerilog, or
-  CSS file, only a run of nar:core counts. A run of nar:page checks no source file. A file in `.narrative_cache`, such
-  as a scratch script of an agent, isn't a source file of the project. Lists that the run did not write, such as after
-  an exit 2 or during a run in the background, need no read
+- at the end of a turn: a source file of the project edited in this turn after the last `verify.py` run that checks the
+  file, the review lists of a run of this turn never opened, or the verify-output.txt of a run of this turn never opened
+  when the output was too long to print. A run with a directory checks the files below the directory, and a run without
+  a path checks the files of the project. For a `.py` or a `.java` file, a run with --prose-only doesn't count, because
+  the linters and Gradle don't run. A file in `.narrative_cache`, such as a scratch script of an agent, isn't a source
+  file of the project. Lists that the run did not write, such as after an exit 2 or during a run in the background, need
+  no read
 - at the end of a cleanup: in a cleanup, an edit counts as checked only after a later run with --cleanup, so a run
   without the flag doesn't skip the measurement. When a file of the last --cleanup run of the turn differs from the base
   and the code of each file is the same as at the base, the end of the turn is refused, with the background of the rule.
@@ -35,9 +35,9 @@ ends are refused:
 - in plan mode: at each prompt, a note to load nar:proposal, and before a Write or an Edit, a refusal until the main
   session loads nar:proposal. In plan mode, the plan file is the only file that Claude can write
 
-A `verify.py` run is a Python run of the `verify.py` in the folder of a Narrative skill. A script of the project named
-verify.py, and a read of a file named verify.py, are neither a run nor a refusal. The same rule covers `checks.py`,
-`javachecks.py` and `agentverbs.py`.
+A `verify.py` run is a Python run of the `verify.py` at the root of the plugin, or in the folder `narrative-tools` of
+install.sh. A script of the project named verify.py, and a read of a file named verify.py, are neither a run nor a
+refusal. The rule is the same for `checks.py`, `javachecks.py` and `agentverbs.py` in the tools of Narrative.
 
 Until the session loads a skill of the plugin `nar` or a skill installed by install.sh, or the user asks for a cleanup
 with the name of a skill for code, only the plan-mode hooks run. The tests and the self-consistency passes of the
@@ -91,6 +91,9 @@ Exit codes:
 
 from __future__ import annotations
 
+import argparse
+import contextlib
+import io
 import json
 import os
 import re
@@ -106,43 +109,45 @@ from pathlib import Path
 
 ### standard library only. Claude Code runs this script with the python3 of the machine
 
+# the root of the plugin that has this script
+PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(PLUGIN_ROOT / 'core' / 'tools'))
+
+import options  # noqa: E402
+
+
 # the skill names of the plugin `nar` and of install.sh
 NARRATIVE_SKILL = re.compile(
     r'^(?:nar:(?:python|gtnh|core|code|repo|page|proposal|brief|runbook|pr|words|hunt-gtnh|cleanup|cleanup-lead)'
     r'|narrative-(?:python|java|gtnh|core|repo|page|proposal|brief|runbook|pr))$',
 )
-# the suffixes of the source files that the verify.py of each skill folder checks. The suffixes of `core` are the keys
-# of LANGUAGE_OF_SUFFIX in codeprose.py of nar:core, and tests/hooks/run_hooks.py fails when the two lists differ
+# the suffixes of the source files that linters or Gradle check too. A --prose-only run leaves those tools out
+CODE_TOOL_SUFFIXES = frozenset({'.py', '.java'})
+# the suffixes of the source files whose comments only verify.py checks: the keys of LANGUAGE_OF_SUFFIX in
+# lang/other/tools/codeprose.py. tests/hooks/run_hooks.py fails when the two lists differ
 # fmt: off
-CHECKED_SUFFIXES_OF_FOLDER = {
-    'python': ('.py',),
-    'gtnh': ('.java',),
-    'java': ('.java',),
-    'core': (
-        '.c', '.C', '.c++', '.cc', '.cpp', '.cppm', '.cu', '.cuh', '.cxx', '.h', '.h++', '.hh', '.hpp', '.hxx', '.inl',
-        '.ipp', '.ixx', '.tcc', '.tpp',
-        '.cjs', '.js', '.jsx', '.mjs', '.cts', '.mts', '.ts', '.tsx',
-        '.sv', '.svh', '.v', '.vh',
-        '.css',
-    ),
-    # the verify.py of nar:page checks pages, so a run of nar:page doesn't check a source file
-    'page': (),
-}
+PROSE_TOOL_SUFFIXES = frozenset({
+    '.c', '.C', '.c++', '.cc', '.cpp', '.cppm', '.cu', '.cuh', '.cxx', '.h', '.h++', '.hh', '.hpp', '.hxx', '.inl',
+    '.ipp', '.ixx', '.tcc', '.tpp',
+    '.cjs', '.js', '.jsx', '.mjs', '.cts', '.mts', '.ts', '.tsx',
+    '.sv', '.svh', '.v', '.vh',
+    '.css',
+})
 # fmt: on
-CHECKED_SUFFIXES = frozenset(suffix for suffixes in CHECKED_SUFFIXES_OF_FOLDER.values() for suffix in suffixes)
+CHECKED_SUFFIXES = CODE_TOOL_SUFFIXES | PROSE_TOOL_SUFFIXES
 # skill names of nar:pr
 PR_SKILL = re.compile(r'^(?:nar:pr|narrative-pr)$')
 PROPOSAL_SKILL = re.compile(r'^(?:nar:proposal|narrative-proposal)$')
 PLAN_WRITE_TOOLS = frozenset({'Write', 'Edit'})
-# suffixes of a page that the verify.py of nar:page checks
-PAGE_SUFFIXES = frozenset({'.md', '.html', '.htm', '.txt'})
+# suffixes of a page that verify.py checks
+PAGE_SUFFIXES = frozenset({'.md', '.markdown', '.html', '.htm', '.txt'})
 # the files at the root of the narrative repository
 NARRATIVE_SOURCE_FILES = ('skills.toml', 'assemble.py', 'build_skills.py')
 # the data directory when Claude Code sets no CLAUDE_PLUGIN_DATA, such as a hook in settings.json
 FALLBACK_DATA_DIR = Path.home() / '.cache' / 'narrative-hooks'
 LISTS_NAME = 'review-lists.txt'
 # the whole output of the last verify.py run, beside the review lists. OUTPUT_NAME and PRINTED_OUTPUT_BYTES are the
-# constants of verifycore.py of nar:core
+# constants of options.py and verify.py
 OUTPUT_NAME = 'verify-output.txt'
 PRINTED_OUTPUT_BYTES = 25_000
 # the cache directory of verify.py in the directory of the run, when the command passes no --cache-dir
@@ -158,56 +163,61 @@ OFF_VALUES = frozenset({'off', '0', 'false', 'no'})
 # a path argument: in double quotes, in single quotes, or with no space
 PATH_ARGUMENT = r'("[^"]+"|\'[^\']+\'|[^\s;&|]+)'
 # matches:
-# `cd mod && python3 skills/gtnh/verify.py`
-CD = re.compile(r'(?:^|[;&]\s*)cd\s+' + PATH_ARGUMENT)
-# matches:
-# `--cache-dir /tmp/narrative`
-# `--cache-dir="build/narrative cache"`
-CACHE_DIR = re.compile(r'--cache-dir[\s=]+' + PATH_ARGUMENT)
+# `cd mod && python3 narrative-tools/verify.py`
+CD = re.compile(r'(?:^|[;&(\n]\s*)cd\s+' + PATH_ARGUMENT)
 
 # a redirect of one stream into another, such as `2>&1`. The `&` of such a redirect is not a command separator
 STREAM_REDIRECT = re.compile(r'\d*>&\d+')
 # matches:
-# `V=/x/skills/python/verify.py; `
-# `export VERIFY="/x/skills/gtnh/verify.py" && `
+# `V=/x/narrative-tools/verify.py; `
+# `export VERIFY="/x/narrative-tools/verify.py" && `
 SHELL_ASSIGNMENT = re.compile(
     r'(?:^|(?<=[;&|\n\s]))(?:export\s+)?(?P<name>[A-Za-z_]\w*)=(?P<value>"[^"]*"|\'[^\']*\'|[^\s;&|]+)'
 )
-# a Python interpreter, then a script in the folder of a Narrative skill: skills/python, skills/gtnh, skills/core,
-# skills/page, or a hunt skill such as skills/hunt-gtnh, of the plugin and of the repository, a folder of install.sh, or
-# the skill folder variable of SKILL.md. `${CLAUDE_SKILL_DIR}` is the folder of nar:python, nar:gtnh, nar:core, or
-# nar:page, so a run through `${CLAUDE_SKILL_DIR}` counts for every suffix of CHECKED_SUFFIXES
-SKILL_SCRIPT = (
-    r'\bpython[\d.]*(?:\.exe)?\s+(?:-\w+\s+)*["\']?\S*?'
-    r'(?P<folder>skills[/\\](?:hunt-)?(?:python|gtnh|core|page)|narrative-(?:python|java|gtnh|core|page)'
-    r'|\$\{?CLAUDE_SKILL_DIR\}?)[/\\]'
-)
-# the option of the verify.py of nar:gtnh that skips Gradle. The verify.py of nar:python doesn't have the option
-PROSE_ONLY = re.compile(r'--prose-only\b')
+# a Python interpreter with the options of the interpreter
+INTERPRETER = r'(?<![\w.-])(?:python[\d.]*|py)(?:\.exe)?["\']?\s+(?:-X\s+\S+\s+|-[\w.]+\s+)*'
+# the root of the plugin, or the folder of install.sh. joinedOf() writes the root of this plugin as the variable
+TOOLS_FOLDER = r'(?:\$\{?CLAUDE_PLUGIN_ROOT\}?|narrative-tools)["\']?[/\\]'
+# an interpreter, then a path into the folder of the tools. Only a path in quotes has a space
+TOOLS_ROOT = INTERPRETER + r'(?:"(?:[^"\n]*[/\\])?|\'(?:[^\'\n]*[/\\])?|(?:[^\s"\';&|]*[/\\])?)' + TOOLS_FOLDER
+# the characters of a path that only the shell can expand, such as `$FILES` and `src/*.py`
+SHELL_EXPANSION = re.compile(r'[$*?\[{]')
 # matches:
-# `python3 "${CLAUDE_SKILL_DIR}/verify.py" .`
-# `~/.local/share/narrative/lintenv/bin/python ~/.claude/plugins/cache/narrative/nar/1a2b/skills/python/verify.py`
+# `$(git diff --name-only)`
+# `` `git diff --name-only | sort` ``
+SUBSTITUTION = re.compile(r'\$\([^()]*\)|`[^`]*`')
+# the text up to the end of a command: a separator outside quotes, or the `)` of a subshell
+# matches:
+# `--cache-dir "A & B" src`
+RUN_ARGUMENTS = re.compile(r'(?:"(?:\\.|[^"\\])*"|\'[^\']*\'|\\.|[^;&|\n()"\'\\])*')
+# matches:
+# `2> errors.txt`
+# `<<'EOF'`
+REDIRECT = re.compile(r'\d*(?:<<-?|>>?|<)\s*(?:"[^"]*"|\'[^\']*\'|[^\s;&|]+)')
+# matches:
+# `python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" .`
+# `~/.local/share/narrative/lintenv/bin/python ~/.claude/skills/narrative-tools/verify.py`
 # rejects:
-# `cat skills/python/verify.py`
+# `cat narrative-tools/verify.py`
 # `python3 tools/verify.py --all`
-VERIFY_RUN = re.compile(SKILL_SCRIPT + r'verify\.py\b')
+VERIFY_RUN = re.compile(TOOLS_ROOT + r'verify\.py\b["\']?')
 # matches:
-# `python3 skills/python/verify.py . | tail -5`
-# `python3 skills/gtnh/verify.py --since HEAD |& grep NAR`
+# `python3 narrative-tools/verify.py . | tail -5`
+# `python3 narrative-tools/verify.py --since HEAD |& grep NAR`
 # rejects:
-# `python3 skills/python/verify.py . > out.txt; tail out.txt`
-# `python3 skills/python/verify.py . || echo failed`
+# `python3 narrative-tools/verify.py . > out.txt; tail out.txt`
+# `python3 narrative-tools/verify.py . || echo failed`
 VERIFY_PIPE = re.compile(
-    SKILL_SCRIPT + r'verify\.py\b[^;&|\n]*\|&?(?!\|)\s*(?:\S*/)?'
+    TOOLS_ROOT + r'verify\.py\b[^;&|\n]*\|&?(?!\|)\s*(?:\S*/)?'
     r'(?:grep|egrep|fgrep|rg|head|tail|sed|awk|cut|sort|uniq|wc|less|more)\b',
 )
 # matches:
-# `python3 skills/python/verify.py . > out.txt`
-# `python3 skills/gtnh/verify.py --words --files a.java &> words.txt`
+# `python3 narrative-tools/verify.py . > out.txt`
+# `python3 narrative-tools/verify.py --words --files a.java &> words.txt`
 # rejects:
-# `python3 skills/python/verify.py . 2> errors.txt`
-# `python3 skills/python/verify.py . || echo failed`
-VERIFY_REDIRECT = re.compile(SKILL_SCRIPT + r'verify\.py\b[^;&|\n]*(?:(?<![\d>])>|&>)')
+# `python3 narrative-tools/verify.py . 2> errors.txt`
+# `python3 narrative-tools/verify.py . || echo failed`
+VERIFY_REDIRECT = re.compile(TOOLS_ROOT + r'verify\.py\b[^;&|\n]*(?:(?<![\d>])>|&>)')
 # a command that prints part of a file
 FILTER = r'(?:grep|egrep|fgrep|rg|head|tail|sed|awk|cut|sort|uniq|less|more)'
 # matches:
@@ -223,12 +233,12 @@ OUTPUT_FILTER = re.compile(
 # `grep -Ev 'NAR1(01|16)'`
 GREP_OUT_CODES = re.compile(r'\b[ef]?grep\b[^|;&\n]*\s-[A-Za-z]*v[A-Za-z]*\b[^|;&\n]*NAR')
 # matches:
-# `python3 skills/gtnh/javachecks.py src/`
-# `~/.local/share/narrative/lintenv/bin/python skills/python/agentverbs.py src/`
+# `python3 narrative-tools/lang/java/tools/javachecks.py src/`
+# `~/.local/share/narrative/lintenv/bin/python narrative-tools/core/tools/agentverbs.py src/`
 # rejects:
-# `cat skills/python/checks.py`
+# `cat narrative-tools/lang/python/tools/checks.py`
 # `python3 scripts/checks.py`
-SKILL_CHECK = re.compile(SKILL_SCRIPT + r'(?:checks|javachecks|agentverbs)\.py\b(?P<rest>[^;&|\n]*)')
+SKILL_CHECK = re.compile(TOOLS_ROOT + r'(?:\w+[/\\])*(?:checks|javachecks|agentverbs)\.py\b(?P<rest>[^;&|\n]*)')
 # matches:
 # `ruff check src/`
 # `PATH=venv/bin:$PATH mypy --strict .`
@@ -245,7 +255,6 @@ LINTER = re.compile(
 # `./gradlew --offline checkstyleMain pmdMain`
 GRADLE_CHECK = re.compile(r'gradlew\S*\s[^;&|\n]*\b(?P<task>spotless\w*|checkstyle\w*|pmd\w*)\b')
 ALLOWED_FLAGS = re.compile(r'--(?:rewrap|help)\b')
-CLEANUP_FLAG = re.compile(r'--(?:prose-)?cleanup\b')
 # the events that start or end a cleanup for the main session and each subagent
 CLEANUP_BOUNDS = frozenset({'cleanup-end', 'cleanup-start'})
 # a skill that the user starts with a slash command at the start of a prompt. The skill doesn't go through the Skill
@@ -301,13 +310,13 @@ BY_HAND_REASON = (
     ' --prose-only to verify.py.'
 )
 EDIT_REASON = (
-    'Narrative: {path} changed after the last verify.py run that checks {suffix} files. Run the verify.py of {skill}'
-    ' once for the batch of edits, as in Procedures, then read the review lists. If you stop this turn to ask the user'
-    ' a question before the work is done, say so in one line and end the turn again.'
+    'Narrative: {path} changed after the last verify.py run that checks {suffix} files. Run verify.py on the changed'
+    ' files once for the batch of edits, as in Procedures, then read the review lists. If you stop this turn to ask the'
+    ' user a question before the work is done, say so in one line and end the turn again.'
 )
 PROSE_ONLY_REASON = (
-    'Narrative: {path} changed after the last verify.py run without --prose-only. A run with --prose-only checks no'
-    ' Java source with Gradle. Run verify.py without --prose-only once before the turn ends, then read the review'
+    'Narrative: {path} changed after the last verify.py run without --prose-only. A run with --prose-only leaves out'
+    ' the linters and Gradle. Run verify.py without --prose-only once before the turn ends, then read the review'
     ' lists. If you stop this turn to ask the user a question before the work is done, say so in one line and end the'
     ' turn again.'
 )
@@ -327,10 +336,10 @@ UNCHANGED_CODE_REASON = (
     ' reason for each change that you left out in the report, and end the turn again. (R15-refactor-first)'
 )
 UNMEASURED_REASON = (
-    "Narrative: the last verify.py --cleanup run{skill} wrote the review lists and didn't write cleanup.json, so the"
+    "Narrative: the last verify.py --cleanup run wrote the review lists and didn't write cleanup.json, so the"
     " run didn't measure the code lines and the words of the cleanup. Find the cause on the cleanup line of the output,"
     ' such as source files outside a git repository, fix the cause, and run verify.py with --cleanup again. When the'
-    " verify.py of the skill doesn't measure source files, say so in the report, and end the turn again."
+    ' files are not in a git repository, say so in the report, and end the turn again.'
     ' (R15-refactor-first)'
 )
 OUTPUT_REASON = (
@@ -344,13 +353,13 @@ LISTS_REASON = (
     ' you read.'
 )
 INLINE_BODY_REASON = (
-    'Narrative: write the PR body into a file, such as .narrative_cache/pr-body.md, run the verify.py of nar:page on'
-    ' the file with --pr-body, and pass the file with --body-file. verify.py reads a file, so an inline --body is'
+    'Narrative: write the PR body into a file, such as .narrative_cache/pr-body.md, run verify.py on the'
+    ' file with --pr-body, and pass the file with --body-file. verify.py reads a file, so an inline --body is'
     ' never checked.'
 )
 UNVERIFIED_BODY_REASON = (
-    'Narrative: {path} changed after the last verify.py run on the file, or verify.py never ran on the file. Run the'
-    ' verify.py of nar:page on {path} with --pr-body, read the review lists, then run this command again.'
+    'Narrative: {path} changed after the last verify.py run on the file, or verify.py never ran on the file. Run'
+    ' verify.py on {path} with --pr-body, read the review lists, then run this command again.'
 )
 CLEANUP_SUGGESTION = (
     'The user asked for a cleanup. A cleanup of code runs as the command /nar:cleanup. A lead subagent runs the'
@@ -498,32 +507,78 @@ def preTool(session: Session, hook_input: dict[str, object]) -> dict[str, object
     if reason is not None:
         return denial(reason)
     joined = joinedOf(command)
-    run = VERIFY_RUN.search(joined)
-    if run is not None:
-        directory = runDirectoryOf(joined, run.start(), cwd)
-        lists_path = listsPathOf(joined, run.start(), cwd)
-        arguments = re.match(r'[^;&|\n]*', joined[run.end() :])
-        prose_only = bool(arguments and PROSE_ONLY.search(arguments.group(0)))
-        cleanup = bool(arguments and CLEANUP_FLAG.search(arguments.group(0)))
-        if cleanup:
-            writeSnapshot(startCleanup(session, directory), lists_path.parent)
-        session.record(
-            {
-                'event': 'verify',
-                'started': time.time(),
-                'lists': str(lists_path),
-                'checks': [] if prose_only else checkedSuffixesOf(run.group('folder')),
-                'skill': skillOfFolder(run.group('folder')),
-                'prose_only': prose_only,
-                'cleanup': cleanup,
-                'pages': pagesOf(arguments.group(0) if arguments else '', directory),
-            },
-        )
+    for run in VERIFY_RUN.finditer(joined):
+        recordRun(session, joined, run, cwd=cwd)
     if LISTS_NAME in command:
         session.record({'event': 'lists'})
     if OUTPUT_NAME in command:
         session.record({'event': 'output'})
     return None
+
+
+def recordRun(session: Session, command: str, run: re.Match[str], *, cwd: Path) -> None:
+    """Record a `verify.py` run with the files that the run checks, and write the snapshot for a run with --cleanup.
+
+    A run that doesn't check a file, such as a run with --help or --keep, or with a wrong option, isn't recorded.
+    """
+    args = readRunArguments(command[run.end() :])
+    if args is None or args.keep:
+        return
+    directory = runDirectoryOf(command, run.start(), cwd)
+    lists_path = joinPath(directory, str(args.cache_dir)) / LISTS_NAME
+    cleanup = bool(args.cleanup or args.prose_cleanup)
+    if cleanup:
+        writeSnapshot(startCleanup(session, directory), lists_path.parent)
+    # --words prints names, and doesn't check a file
+    paths = [] if args.words else [str(path) for path in args.paths if path != options.STDIN_PATH]
+    roots = [rootOf(directory, path) for path in paths]
+    if not args.paths and not args.words:
+        roots = [rootOf(directory, str(args.project or '.'))]
+    session.record(
+        {
+            'event': 'verify',
+            'started': time.time(),
+            'lists': str(lists_path),
+            'checks': sorted(CHECKED_SUFFIXES - CODE_TOOL_SUFFIXES if args.prose_only else CHECKED_SUFFIXES),
+            'roots': roots,
+            'prose_only': args.prose_only,
+            'cleanup': cleanup,
+            'pages': [root for path, root in zip(paths, roots, strict=False) if isPagePath(path)],
+        },
+    )
+
+
+def readRunArguments(rest: str) -> argparse.Namespace | None:
+    """Parse the arguments of a `verify.py` run from the text after the script.
+
+    Returns:
+        None when verify.py doesn't check a file, such as for --help or an unknown option.
+    """
+    written = REDIRECT.sub(' ', SUBSTITUTION.sub('*', rest))
+    found = RUN_ARGUMENTS.match(written)
+    try:
+        with contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            return options.readArguments(wordsOf(found.group(0) if found else ''))
+    except SystemExit:
+        return None
+
+
+def rootOf(directory: Path, written: str) -> str:
+    """Return the resolved path of an argument of a run. For a path that only the shell can expand, return the root of
+    the file system, so the run counts for every file."""
+    path = joinPath(directory, written)
+    return path.anchor or '/' if SHELL_EXPANSION.search(str(path)) else str(path.resolve())
+
+
+def joinPath(directory: Path, written: str) -> Path:
+    if sys.platform == 'win32':
+        # Git Bash writes `C:/Users` as `/c/Users`
+        written = re.sub(r'^/([A-Za-z])/', r'\1:/', written)
+    return directory / Path(written).expanduser()
+
+
+def isPagePath(path: str) -> bool:
+    return Path(path).suffix.lower() in PAGE_SUFFIXES
 
 
 def loadedByAnotherAgent(session: Session, skill: str) -> bool:
@@ -649,14 +704,21 @@ def writeSnapshot(record: dict[str, object], cache_dir: Path) -> None:
 
 def joinedOf(command: str) -> str:
     """Return the command with each stream redirect such as `2>&1` blanked, and with each `$NAME` or `${NAME}` of a
-    variable that the command sets replaced by the value. An agent can run `V=/x/skills/python/verify.py; python3 $V .`,
-    and the checks of a `verify.py` run match only the path of the script.
+    variable that the command sets replaced by the value. The root of the plugin becomes `${CLAUDE_PLUGIN_ROOT}`. An
+    agent can run `V=/x/narrative-tools/verify.py; python3 $V .`, and the checks of a `verify.py` run match only the
+    path of the script.
     """
-    joined = STREAM_REDIRECT.sub(' ', command)
+    # a backslash at the end of a line continues the command on the next line
+    joined = STREAM_REDIRECT.sub(' ', re.sub(r'\\\r?\n', ' ', command))
     for assignment in SHELL_ASSIGNMENT.finditer(joined):
         value = assignment.group('value').strip('\'"')
         name = re.escape(assignment.group('name'))
         joined = re.sub(rf'\$(?:{name}\b|\{{{name}\}})', value.replace('\\', '\\\\'), joined)
+    posix_root = PLUGIN_ROOT.as_posix()
+    # Git Bash writes `C:/Users` as `/c/Users`
+    shell_root = f'/{posix_root[0].lower()}{posix_root[2:]}' if posix_root[1:2] == ':' else posix_root
+    for written_root in (str(PLUGIN_ROOT), posix_root, shell_root):
+        joined = joined.replace(written_root, '${CLAUDE_PLUGIN_ROOT}')
     return joined
 
 
@@ -704,7 +766,7 @@ def bodyRefusalOf(session: Session, command: str, cwd: Path) -> str | None:
     if body is None:
         return None
     shown = body.group(1).strip('"\'')
-    body_path = str((runDirectoryOf(joined, gh.start(), cwd) / Path(shown).expanduser()).resolve())
+    body_path = str(joinPath(runDirectoryOf(joined, gh.start(), cwd), shown).resolve())
     events = session.events()
     runs = [
         index for index, entry in enumerate(events) if entry.get('event') == 'verify' and namesPage(entry, body_path)
@@ -725,52 +787,20 @@ def namesPage(verify: dict[str, object], page_path: str) -> bool:
     return isinstance(pages, list) and page_path in pages
 
 
-def pagesOf(arguments: str, directory: Path) -> list[str]:
-    """Return the resolved path of each page among the arguments of a `verify.py` run."""
+def wordsOf(arguments: str) -> list[str]:
     try:
-        words = shlex.split(arguments)
+        return shlex.split(arguments)
     except ValueError:
-        words = arguments.split()
-    return [
-        str((directory / Path(word).expanduser()).resolve())
-        for word in words
-        if not word.startswith('-') and Path(word).suffix.lower() in PAGE_SUFFIXES
-    ]
+        return arguments.split()
 
 
 def runDirectoryOf(command: str, start: int, cwd: Path) -> Path:
     """Return the directory of a command at an offset of a shell line: the last `cd` before the offset, else `cwd`."""
     directory = cwd
-    for found in CD.finditer(command[:start]):
-        directory = directory / Path(found.group(1).strip('"\'')).expanduser()
+    # a `cd` in a finished subshell, such as `(cd mod && make)`, doesn't change the directory of a later command
+    for found in CD.finditer(re.sub(r'\([^()]*\)', ' ', command[:start])):
+        directory = joinPath(directory, found.group(1).strip('"\''))
     return directory
-
-
-def listsPathOf(command: str, run_start: int, cwd: Path) -> Path:
-    """Find the review-lists.txt that a `verify.py` run writes: in the cache directory, in the directory of the run.
-
-    The directory of the run is the last `cd` before the run, else the session's directory. The cache directory is the
-    argument of --cache-dir, else `.narrative_cache`.
-    """
-    directory = runDirectoryOf(command, run_start, cwd)
-    cache = CACHE_DIR.search(command[run_start:])
-    cache_dir = Path(cache.group(1).strip('"\'')).expanduser() if cache else Path(DEFAULT_CACHE_DIR)
-    return directory / cache_dir / LISTS_NAME
-
-
-def checkedSuffixesOf(folder: str) -> list[str]:
-    """Return the suffixes of the source files that a `verify.py` run checks, from the skill folder of the script."""
-    language = re.split(r'[/\\-]', folder)[-1]
-    return list(CHECKED_SUFFIXES_OF_FOLDER.get(language, sorted(CHECKED_SUFFIXES)))
-
-
-def skillOfFolder(folder: str) -> str | None:
-    """Return the name in the plugin `nar` of the skill of a script folder, or None for `${CLAUDE_SKILL_DIR}`."""
-    language = re.split(r'[/\\-]', folder)[-1]
-    # install.sh installs nar:gtnh as narrative-java
-    if language == 'java':
-        return 'gtnh'
-    return language if language in CHECKED_SUFFIXES_OF_FOLDER else None
 
 
 def userPrompt(session: Session, hook_input: dict[str, object]) -> list[str]:
@@ -821,8 +851,8 @@ def postTool(session: Session, hook_input: dict[str, object]) -> None:
         resolved.is_relative_to(project) and DEFAULT_CACHE_DIR not in resolved.relative_to(project).parts
     )
     if path.suffix in CHECKED_SUFFIXES and is_project_source:
-        session.record({'event': 'edit', 'path': edited})
-    elif path.suffix.lower() in PAGE_SUFFIXES:
+        session.record({'event': 'edit', 'path': edited, 'resolved': str(resolved)})
+    elif isPagePath(edited):
         session.record({'event': 'page-edit', 'path': str(resolved)})
 
 
@@ -888,13 +918,13 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
         path = Path(str(events[edit].get('path')))
         later_runs = [entry for entry in events[edit + 1 :] if entry.get('event') == 'verify']
         cleaning = cleanupSession(events[cleanup_start:edit])
-        if cleaning and any(checksSuffix(entry, path.suffix) for entry in later_runs):
+        if cleaning and any(checksEdit(entry, events[edit]) for entry in later_runs):
             reason = CLEANUP_EDIT_REASON
         elif any(entry.get('prose_only') for entry in later_runs):
             reason = PROSE_ONLY_REASON
         else:
             reason = EDIT_REASON
-        reason = reason.format(path=path, suffix=path.suffix, skill=skillOf(path.suffix))
+        reason = reason.format(path=path, suffix=path.suffix)
         refusals.append(Refusal('edit', HookOption.TURN_END, reason))
     verify = session.lastIndex(events, 'verify', this_turn=True)
     if verify > session.lastIndex(events, 'output', this_turn=False) and wroteLongOutput(events[verify]):
@@ -908,12 +938,10 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
     ]
     record = readCleanup(events[cleanup[-1]]) if cleanup else None
     if record is None:
-        # finishRun() of verify.py writes cleanup.json before the review lists, so new lists without cleanup.json come
-        # from a run where measureCleanup() failed
+        # finishRun() of verifycore.py writes cleanup.json before the review lists, so new lists without cleanup.json
+        # come from a run where measureCleanup() failed
         if cleanup and wroteLists(events[cleanup[-1]]):
-            skill = events[cleanup[-1]].get('skill')
-            named = f' of nar:{skill}' if isinstance(skill, str) else ''
-            refusals.append(Refusal('unmeasured', HookOption.CLEANUP, UNMEASURED_REASON.format(skill=named)))
+            refusals.append(Refusal('unmeasured', HookOption.CLEANUP, UNMEASURED_REASON))
         return refusals
     base = str(record.get('base_name', 'the base'))
     missing = record.get('missing')
@@ -932,19 +960,15 @@ def listRefusals(session: Session, events: list[dict[str, object]]) -> list[Refu
 def uncheckedEdit(session: Session, events: list[dict[str, object]], cleanup_start: int) -> int:
     """Return the index of the last edit of this turn with no later `verify.py` run that checks the file, or -1.
 
-    A run of nar:python checks `.py` files, a run of nar:gtnh without --prose-only checks `.java` files, and a run of
-    nar:core checks the files of CHECKED_SUFFIXES_OF_FOLDER['core']. A run that an older version of this script recorded
-    doesn't have a list of checked suffixes, and counts for every suffix. After a --cleanup run at `cleanup_start` or
-    later, only a later run with --cleanup checks an edit.
+    After a --cleanup run at `cleanup_start` or later, only a later run with --cleanup checks an edit.
     """
     unchecked = -1
     for index, entry in enumerate(events):
         if entry.get('event') != 'edit' or not session.inTurn(entry):
             continue
-        suffix = Path(str(entry.get('path'))).suffix
         cleaning = cleanupSession(events[cleanup_start:index])
         later = [run for run in events[index + 1 :] if not cleaning or run.get('cleanup')]
-        if not any(checksSuffix(run, suffix) for run in later):
+        if not any(checksEdit(run, entry) for run in later):
             unchecked = index
     return unchecked
 
@@ -974,16 +998,18 @@ def readCleanup(verify: dict[str, object]) -> dict[str, object] | None:
     return record if isinstance(record, dict) else None
 
 
-def checksSuffix(entry: dict[str, object], suffix: str) -> bool:
-    """Decide whether an event is a `verify.py` run that checks the source files with a suffix."""
-    checks = entry.get('checks', sorted(CHECKED_SUFFIXES))
-    return entry.get('event') == 'verify' and isinstance(checks, list) and suffix in checks
-
-
-def skillOf(suffix: str) -> str:
-    """Return the name in the plugin `nar` of the skill whose `verify.py` checks the source files with a suffix."""
-    folder = next(folder for folder, suffixes in CHECKED_SUFFIXES_OF_FOLDER.items() if suffix in suffixes)
-    return f'nar:{folder}'
+def checksEdit(entry: dict[str, object], edit: dict[str, object]) -> bool:
+    """Decide whether an event is a `verify.py` run that checks the file of an edit: the run has the tools of the
+    suffix, and the file or a directory above the file is a path of the run. An event of an older version of this script
+    doesn't have the paths, and counts for every file.
+    """
+    if entry.get('event') != 'verify':
+        return False
+    checks, roots = entry.get('checks'), entry.get('roots')
+    edited = Path(str(edit.get('resolved') or edit.get('path')))
+    if isinstance(checks, list) and edited.suffix not in checks:
+        return False
+    return not isinstance(roots, list) or any(edited.is_relative_to(str(root)) for root in roots)
 
 
 def wroteLists(verify: dict[str, object]) -> bool:

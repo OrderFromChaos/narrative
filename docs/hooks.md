@@ -5,14 +5,15 @@ refuse a tool call only after a session loads one of the skills. After that, the
 
 - `verify.py` output piped into `grep`, `head`, `tail` or another filter, and `grep -v` over finding codes
 - a check run by hand that `verify.py` also runs, such as `ruff check`, `mypy` or `./gradlew spotlessApply`
-- the end of a turn with an edit of a source file in that turn and without a `verify.py` run for that language since
-  the edit, or with the review lists of a run of that turn unread. For a `.py` file, only the `verify.py` of
-  `nar:python` counts. For a `.java` file, only the `verify.py` of `nar:gtnh` without `--prose-only` counts. For a C,
-  C++, JavaScript, TypeScript, Verilog, or CSS file, only the `verify.py` of `nar:core` counts. The second end of the same
-  turn is allowed, so Claude can still stop to ask you a question
+- the end of a turn with an edit of a source file in that turn and without a `verify.py` run that checks the file
+  since the edit, or with the review lists of a run of that turn unread. A run on named files
+  counts only for those files, a run on a directory counts for the files below the directory, and a run without a path
+  counts for the whole project. A path with a variable or a wildcard of the shell counts for every file. A directory of
+  Java files counts also when `verify.py` leaves the directory out because the project lacks a `gradle.properties`. For a
+  `.py` or `.java` file, only a run without `--prose-only` counts. The second end of the same turn is allowed, so Claude can still stop to ask you a question
 
-Only the `verify.py`, `checks.py`, `javachecks.py` and `agentverbs.py` in the folder of a Narrative skill count, so a
-script of your project with one of those names is not affected. Claude doesn't need to read a `verify.py` run that
+Only the `verify.py`, `checks.py`, `javachecks.py` and `agentverbs.py` of the plugin or of `install.sh` count, so a
+script of your project with one of those names, or a `verify.py` in another clone of this repository, is not affected. Claude doesn't need to read a `verify.py` run that
 doesn't write review lists, such as a run that ends with exit 2. After a compaction, Claude gets the names of the Narrative skills to load
 again. In a checkout of this repository, the hooks refuse only a write of a plan before a load of `nar:proposal`.
 
