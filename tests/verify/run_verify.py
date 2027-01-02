@@ -75,6 +75,11 @@ C_FINDING = (C_PATH, 2, 'NAR014')
 PAGE_FINDING = (PAGE_PATH, 3, 'NAR015')
 # a comment that the re-wrap fills to one line
 RAGGED = '// the height of the scan\n    // stays fixed\n'
+RAGGED_SOURCES = {
+    JAVA_PATH: JAVA_SOURCE.replace('// the height deliberately stays fixed\n', RAGGED),
+    PYTHON_PATH: PYTHON_SOURCE.replace('the list deliberately has every line', 'the count has the\n    # empty lines'),
+    C_PATH: C_SOURCE.replace('// the size deliberately stays an int\n', RAGGED),
+}
 EXIT_SUCCESS = 0
 EXIT_FAILURE = 1
 
@@ -89,6 +94,7 @@ def main() -> int:
         testLists,
         testPaths,
         testFix,
+        testDefaultScope,
         testSince,
         testSinceUntracked,
         testRefusals,
@@ -191,17 +197,11 @@ def testPaths(project: Path) -> list[Check]:
 
 def testFix(project: Path) -> list[Check]:
     """Fill a ragged comment of each language, and leave the files as they are with --no-fix."""
-    python = PYTHON_SOURCE.replace('# the list deliberately has every line', '# the count has the\n    # empty lines')
-    sources = {
-        JAVA_PATH: JAVA_SOURCE.replace('// the height deliberately stays fixed\n', RAGGED),
-        PYTHON_PATH: python,
-        C_PATH: C_SOURCE.replace('// the size deliberately stays an int\n', RAGGED),
-    }
-    for name, source in sources.items():
+    for name, source in RAGGED_SOURCES.items():
         write(project / name, source)
-    report = runVerify(project, *sources, '--prose-only', '--no-fix')
-    untouched = all((project / name).read_text(encoding='utf-8') == source for name, source in sources.items())
-    fixed = runVerify(project, *sources, '--prose-only')
+    report = runVerify(project, *RAGGED_SOURCES, '--prose-only', '--no-fix')
+    untouched = all((project / name).read_text(encoding='utf-8') == source for name, source in RAGGED_SOURCES.items())
+    fixed = runVerify(project, *RAGGED_SOURCES, '--prose-only')
     filled = [
         '// the height of the scan stays fixed\n' in (project / JAVA_PATH).read_text(encoding='utf-8'),
         '# the count has the empty lines\n' in (project / PYTHON_PATH).read_text(encoding='utf-8'),
@@ -212,6 +212,41 @@ def testFix(project: Path) -> list[Check]:
         Check('--no-fix: the files stay the same', untouched),
         *expect('fix', fixed, 0),
         Check('fix: each comment is filled', all(filled), str(filled)),
+    ]
+
+
+def testDefaultScope(project: Path) -> list[Check]:
+    """Run without a path after an edit of one file, and check the files of every language in one run."""
+    for name, source in RAGGED_SOURCES.items():
+        write(project / name, source)
+    commitAll(project)
+    clean = runVerify(project, '--prose-only')
+    write(project.parent / 'no-git' / PYTHON_PATH, PYTHON_SOURCE)
+    no_git = runVerify(project.parent / 'no-git', '--prose-only')
+
+    new_comment = '        // the height is\n        // in blocks\n'
+    write(project / JAVA_PATH, RAGGED_SOURCES[JAVA_PATH].replace('        return', f'{new_comment}        return'))
+    runVerify(project, '--prose-only')
+    changed = runGit(project, 'diff', '--name-only').splitlines()
+    java = (project / JAVA_PATH).read_text(encoding='utf-8')
+
+    write(project / PYTHON_PATH, f'{PYTHON_SOURCE}\n\nLIMIT = 3  # deliberately low\n')
+    write(project / C_PATH, f'{RAGGED_SOURCES[C_PATH]}\n// the limit is an int on purpose\nint limit;\n')
+    write(project / PAGE_PATH, f'{PAGE_SOURCE}\nIt used to be longer.\n')
+    combined = runVerify(project, '.', PAGE_PATH, '--since', 'HEAD', '--prose-only', '--no-fix')
+    return [
+        Check('no path: a clean tree is exit 2', clean.returncode == 2, clean.stdout),
+        Check('no path: the message names a directory', 'name a directory' in clean.stdout, clean.stdout),
+        Check('no path: outside git, exit 2', no_git.returncode == 2, no_git.stdout),
+        Check('no path: outside git, one message', no_git.stdout.count('Name the files') == 1, no_git.stdout),
+        Check('no path: only the edited file changes', changed == [JAVA_PATH], str(changed)),
+        Check('no path: the changed comment is filled', '        // the height is in blocks\n' in java, java),
+        Check('no path: an old comment of the edited file stays', RAGGED in java, java),
+        Check(
+            'one run: a finding of each language with an edit and of the page',
+            {(PYTHON_PATH, 9, 'NAR014'), (C_PATH, 7, 'NAR014'), (PAGE_PATH, 5, 'NAR015')} <= readFindings(combined),
+            combined.stdout,
+        ),
     ]
 
 
@@ -240,18 +275,23 @@ def testSinceUntracked(project: Path) -> list[Check]:
 
 
 def testRefusals(project: Path) -> list[Check]:
-    """Refuse each command line that would leave a named file without a check."""
+    """Refuse each command line that can't check a file, and check the other files beside a file without a check."""
     write(project / 'notes.rs', 'fn main() {}\n')
     write(project / 'empty' / 'notes.rs', 'fn main() {}\n')
     refused = {
         'a missing file': ['tools/missing.py', PYTHON_PATH],
-        'a file without a check': ['notes.rs', C_PATH],
+        'only a file without a check': ['notes.rs'],
         'a directory without a source file': ['empty'],
         '--keep of a Python finding': ['--keep', f'{PYTHON_PATH}:3:NAR012'],
         '--files without --words': ['--files', PYTHON_PATH],
     }
     runs = {name: runVerify(project, *arguments) for name, arguments in refused.items()}
-    return [Check(f'refused: {name}', run.returncode == 2, run.stdout + run.stderr) for name, run in runs.items()]
+    beside = runVerify(project, 'notes.rs', C_PATH)
+    return [
+        *(Check(f'refused: {name}', run.returncode == 2, run.stdout + run.stderr) for name, run in runs.items()),
+        *expect('beside a file without a check', beside, 1, C_FINDING),
+        Check('beside a file without a check: the message', 'no check for notes.rs' in beside.stdout, beside.stdout),
+    ]
 
 
 def testCleanup(project: Path) -> list[Check]:
@@ -525,6 +565,7 @@ def testProject(project: Path) -> list[Check]:
         Check('--project: the finding', run.returncode == 1 and 'engine.c:2: NAR014' in run.stdout, run.stdout),
         Check('--project: --keep of a path below the command', kept.returncode == 0, kept.stdout + kept.stderr),
         Check('--project: --config below the command', 'is not a Narrative config' in config.stdout, config.stdout),
+        Check('config: the message for a PR to another project', 'pass --config' in config.stdout, config.stdout),
         Check('--project: the cache below the command', (project / 'native' / 'nc' / 'review-lists.txt').is_file()),
     ]
 
@@ -608,9 +649,13 @@ def makeProject(project: Path) -> Path:
     runGit(project, 'init', '-q')
     # the ignore file of the machine can have a folder of the project, such as docs/
     runGit(project, 'config', 'core.excludesFile', '')
+    commitAll(project)
+    return project
+
+
+def commitAll(project: Path) -> None:
     runGit(project, 'add', '-A')
     runGit(project, '-c', 'user.name=test', '-c', 'user.email=test@example.com', 'commit', '-qm', 'start')
-    return project
 
 
 def write(path: Path, text: str) -> None:

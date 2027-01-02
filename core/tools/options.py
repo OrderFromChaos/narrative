@@ -50,7 +50,7 @@ EXIT_NO_FILES = 3
 def readArguments(arguments: Sequence[str] | None = None) -> argparse.Namespace:
     """Parse the command line of verify.py, or `arguments` for a hook that reads a command before the run."""
     parser = argparse.ArgumentParser(prog='verify.py', description='Check changed files of any language, and pages.')
-    parser.add_argument('paths', nargs='*', type=Path, help='files, directories, or `-` (default: the whole project)')
+    parser.add_argument('paths', nargs='*', type=Path, help='files, directories, or `-` (default: --since HEAD)')
     parser.add_argument('--no-fix', action='store_true', help='report only, change no file')
     parser.add_argument('--prose-only', action='store_true', help='check comments, docstrings and pages only')
     parser.add_argument('--project', type=Path, help='the project directory (default: the current directory)')
@@ -90,6 +90,10 @@ def readArguments(arguments: Sequence[str] | None = None) -> argparse.Namespace:
         parser.error('--open goes with --words')
     if args.since and STDIN_PATH in args.paths:
         parser.error('a page on stdin has no changed lines, so leave out --since')
+    is_cleanup = args.cleanup or args.prose_cleanup or args.cleanup_base or args.triage
+    if not (args.paths or args.since or args.words or args.keep or is_cleanup):
+        # a run on the whole project would re-wrap comments outside the change
+        args.since = 'HEAD'
     return args
 
 

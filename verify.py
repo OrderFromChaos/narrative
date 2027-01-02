@@ -1,8 +1,8 @@
 """Check changed files of any language, and pages, with the tools of each language.
 
-Name the changed files, or a directory. A run without a path checks the whole project. Run verify.py from the root of
-the project, or pass --project DIR. Each named path is read from the current directory. The checks of a file depend on
-the suffix:
+Name the changed files, or a directory. A run without a path and without --since checks the lines changed since HEAD.
+When such a run has --cleanup or --triage, the run covers the whole project. Run verify.py from the root of the project,
+or pass --project DIR. Each named path is read from the current directory. The checks of a file depend on the suffix:
 - `.java`: spotless, javac, Checkstyle and PMD in one Gradle run, then the checks of comments in javachecks.py. A
   directory of Java files needs a GTNHGradle project. Without a gradle.properties, a line names the directories that
   aren't checked
@@ -10,6 +10,8 @@ the suffix:
 - C, C++, JavaScript, TypeScript, Verilog and CSS files, and a named Markdown, HTML or plain text page: the checks of
   prose only. A page below a named directory isn't checked. A path of `-` is a page read from stdin, Markdown, or the
   suffix given with --stdin-suffix
+
+A line of the output names each file without a check, such as a .toml file, and the run checks the other files.
 
 check.py in lang/<language>/tools/ has the steps of each language.
 
@@ -41,7 +43,9 @@ printed in later runs. The docstring of javachecks.py has the format of the keep
 
 Usage:
     $ python3 verify.py src/main/java/com/example/Scan.java tools/report.py README.md
-    $ python3 verify.py --since origin/dev             # the changed lines of each language in the project
+    $ python3 verify.py                                # the lines changed since HEAD, in each language
+    $ python3 verify.py . README.md --since HEAD       # and the changed lines of a page
+    $ python3 verify.py --since origin/dev             # the lines changed since a base branch
     $ python3 verify.py . --no-fix                     # report only, change nothing
     $ python3 verify.py src/ --prose-only              # comments and docstrings only
     $ python3 verify.py .narrative_cache/pr-body.md --pr-body --no-fix
@@ -53,8 +57,8 @@ Usage:
 Exit codes:
     0  every check passed. Warnings may be printed
     1  at least one finding, or the code does not compile or is not formatted
-    2  a tool, a config, a report or a named file is missing, a file doesn't have a check, nothing was checked, git
-       failed, or a review list could not be written
+    2  a tool, a config, a report or a named file is missing, nothing was checked, git failed, or a review list could
+       not be written
 """
 
 from __future__ import annotations
@@ -166,7 +170,12 @@ def runChecks(args: argparse.Namespace) -> tuple[int, bytes]:
             output.append(f'verify.py: the check of {language} crashed with exit code {child.returncode}\n'.encode())
             results[language] = options.EXIT_NO_TOOLCHAIN
     if not checked:
-        since = f' with a line changed since {args.since}' if args.since else ''
+        since = (
+            f' with a line changed since {args.since}. Pass --since with the commit before your edits, or name a'
+            ' directory'
+            if args.since
+            else ''
+        )
         output.append(f'verify.py: nothing to check: no source file or named page{since}\n'.encode())
         return options.EXIT_NO_TOOLCHAIN, b''.join(output)
     if len(results) > 1:
@@ -182,12 +191,19 @@ def runChecks(args: argparse.Namespace) -> tuple[int, bytes]:
 def requirePaths(args: argparse.Namespace) -> None:
     """
     Raises:
-        SetupError: a named path doesn't exist, or git doesn't find the commit of --cleanup-base.
+        SetupError: a named path doesn't exist, or git doesn't find the commit of --since or --cleanup-base.
     """
     paths = [path for path in [*args.paths, *(args.files or [])] if path != options.STDIN_PATH]
     if missing := [str(path) for path in paths if not path.exists()]:
         hint = f'. For the words of a proposed name, pass --name {missing[0]}' if args.words else ''
         raise SetupError(f'no file or folder at {", ".join(missing)}{hint}')
+    if args.since:
+        try:
+            wording.runGit(['rev-parse', '--verify', '--quiet', f'{args.since}^{{commit}}'], Path())
+        except wording.GitError as exc:
+            raise SetupError(
+                f'git has no commit {args.since} in {Path.cwd()}. Name the files or a directory, without --since',
+            ) from exc
     if args.cleanup_base is None:
         return
     named = paths[0] if paths else Path()

@@ -97,10 +97,11 @@ def main() -> int:
     if not proseSuffixesEqual():
         wrong.append('PROSE_TOOL_SUFFIXES of narrative_hooks.py and the suffixes of codeprose.py differ')
     snapshot_checks = checkSnapshots()
-    wrong += [name for name, passed in snapshot_checks.items() if not passed]
+    path_checks = checkPluginPaths()
+    wrong += [name for name, passed in {**snapshot_checks, **path_checks}.items() if not passed]
     for name in wrong:
         print(f'wrong: {name}')
-    print(f'{len(wrong)} of {len(cases) + 1 + len(snapshot_checks)} cases wrong')
+    print(f'{len(wrong)} of {len(cases) + 1 + len(snapshot_checks) + len(path_checks)} cases wrong')
     return 1 if wrong else 0
 
 
@@ -729,6 +730,38 @@ def pullRequestCases() -> list[Case]:
     ]
 
 
+def checkPluginPaths() -> dict[str, bool]:
+    """Start the hooks through a symlink in a plugin cache, and check which paths of `verify.py` count as a run."""
+    if sys.platform == 'win32':
+        # only an account with the symlink privilege can make a symlink
+        return {}
+    with tempfile.TemporaryDirectory() as temporary:
+        versions = Path(temporary) / 'cache' / 'narrative' / 'nar'
+        versions.mkdir(parents=True)
+        linked_root = versions / '1a2b'
+        linked_root.symlink_to(PLUGIN_ROOT)
+        # the command after an edit, and the refusal of the command or of the end of the turn
+        expected = {
+            f'python3 "{linked_root}/verify.py" .': None,
+            f'python3 "{linked_root}/verify.py" . | tail -5': 'deny',
+            f'python3 "{PLUGIN_ROOT}/verify.py" .': None,
+            'python3 ~/cache/narrative/nar/1a2b/verify.py .': None,
+            f'python3 "{versions}/3c4d/verify.py" .': None,
+            f'python3 "{versions}/verify.py" .': 'block',
+            f'python3 "{temporary}/clone/verify.py" .': 'block',
+        }
+        checks: dict[str, bool] = {}
+        for command, refusal in expected.items():
+            project = Path(tempfile.mkdtemp(dir=temporary))
+            calls = [SKILL_LOAD, edit(str(project / 'a.py')), bash(command), STOP]
+            launcher_path = linked_root / 'hooks' / 'run.sh'
+            data_dir = str(project / 'data')
+            outcomes = [outcomeOf(callHook(call, project, data_dir, launcher_path, home=temporary)) for call in calls]
+            first_refusal = next((outcome for outcome in outcomes if outcome is not None), None)
+            checks[f'symlinked plugin, {command}'] = first_refusal == refusal
+        return checks
+
+
 def checkSnapshots() -> dict[str, bool]:
     """Run the snapshot of the hooks in a git repository with an uncommitted PR, clean up the PR, and measure the
     cleanup with wording.py, then run the cases without a snapshot.
@@ -869,12 +902,21 @@ def missingCause(calls: list[Call], *, started: bool = False) -> str | None:
     return missing if isinstance(missing, str) else None
 
 
-def callHook(call: Call, project: Path, data_dir: str) -> dict[str, object]:
+def callHook(
+    call: Call,
+    project: Path,
+    data_dir: str,
+    launcher_path: Path = LAUNCHER_PATH,
+    *,
+    home: str | None = None,
+) -> dict[str, object]:
     """Run one hook call in a project, and return the reply of the hook."""
     environment = {**os.environ, 'CLAUDE_PLUGIN_DATA': data_dir, 'CLAUDE_PROJECT_DIR': str(project)}
+    if home is not None:
+        environment['HOME'] = home
     hook_input = {'session_id': 'test-session', 'prompt_id': call.turn, 'cwd': str(project), **call.fields}
     result = subprocess.run(
-        [SHELL_PATH, str(LAUNCHER_PATH), call.event],
+        [SHELL_PATH, str(launcher_path), call.event],
         input=json.dumps(hook_input),
         capture_output=True,
         text=True,
