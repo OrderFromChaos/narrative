@@ -28,9 +28,10 @@ makes some older example wrong.
 ## 2. Mechanical checks
 
 ```bash
+export PYTHONPATH=core/tools:lang/python/tools
 .lintenv/bin/python .claude/skills/self-consistency-narrative/prose_as_comments.py S
-.lintenv/bin/python skills/python/agentverbs.py core/rules/*.md lang/python/rules/*.md lang/python/*.md S
-.lintenv/bin/python skills/python/checks.py core/rules/*.md lang/python/rules/*.md lang/python/*.md S --select NAR013 --select NAR014 --select NAR015 --select NAR016 --select NAR018
+.lintenv/bin/python core/tools/agentverbs.py core/rules/*.md lang/python/rules/*.md lang/python/*.md S
+.lintenv/bin/python lang/python/tools/checks.py core/rules/*.md lang/python/rules/*.md lang/python/*.md S --select NAR013 --select NAR014 --select NAR015 --select NAR016 --select NAR018
 ```
 
 `agentverbs.py` and `checks.py` read the Markdown prose directly, through `core/tools/prose.py`.
@@ -42,13 +43,13 @@ Then the scripts, from a directory whose `pyproject.toml` is the skill's config:
 
 ```bash
 cp lang/python/tools/pyproject-snippet.toml S/pyproject.toml
-cd S && PATH=<repo>/.lintenv/bin:$PATH <repo>/.lintenv/bin/python <repo>/skills/python/verify.py --venv <repo>/.lintenv <repo>/core/tools/*.py <repo>/lang/python/tools/*.py <repo>/build_skills.py
+cd S && PATH=<repo>/.lintenv/bin:$PATH <repo>/.lintenv/bin/python <repo>/verify.py --venv <repo>/.lintenv <repo>/core/tools/*.py <repo>/lang/python/tools/*.py <repo>/build_skills.py
 ```
 
 All checks must pass. Read the comment and docstring list `verify.py` prints, and the scripts' error messages and `--help` text, through the steps of **Prose review** under **Procedures**.
 
 ```bash
-.lintenv/bin/python skills/python/agentverbs.py --score tests/benchmark/round10/agentverb/gold.tsv
+PYTHONPATH=core/tools:lang/python/tools .lintenv/bin/python core/tools/agentverbs.py --score tests/benchmark/round10/agentverb/gold.tsv
 .lintenv/bin/python verify_docs.py
 ```
 

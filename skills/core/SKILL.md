@@ -16,20 +16,19 @@ In these rules, a docstring is the doc comment of the language, such as a javado
 function is a function or a method. `nar:<language>` names the language skill of the file, such as
 `nar:python` for Python and `nar:gtnh` for Java in a GTNH mod.
 
-Load this skill together with the other skills for the text, and run the `verify.py` of one skill:
-- For code in a language with a Narrative skill, load `nar:repo` and `nar:<language>`, and run the
-  `verify.py` of `nar:<language>`.
+Load this skill together with the other skills for the text:
+- For code in a language with a Narrative skill, load `nar:repo` and `nar:<language>`.
 - For code in a language without a Narrative skill, such as C, C++, JavaScript, or Verilog, load
-  `nar:repo`, and run the `verify.py` of this skill.
-- For a page outside a code repository, load `nar:page`, and run the `verify.py` of `nar:page`.
+  `nar:repo`.
+- For a page outside a code repository, load `nar:page`.
 
-Run the `verify.py` of this skill with this command:
+One `verify.py` checks files of every language, and pages. Name the files that you changed, or pass `--since`:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first, R15-cleanup-start)
+**For a cleanup of comments, pass `--cleanup` to `verify.py`.** (R15-refactor-first, R15-cleanup-start)
 `verify.py` prints the code lines, the comment words, and the docstring words of each changed file, at the base and now.
 Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count (the change of the comment
 words and the docstring words) of the change. The base is the files at the start of the turn of the first `verify.py
@@ -837,17 +836,14 @@ change.** When the report has only an id such as `B3`, or a path to a file, the 
 the options. (R11-options-inline)
 
 **Before you show the user a text as a proposal, check the text with `verify.py`.** (R15-lint-proposals) Write the text
-to a file outside the repository, and run the `verify.py` of the skill that covers the text. Fix each finding that is a
-fault, and name each false finding beside the text.
+to a file outside the repository, and run `verify.py` on the file. Fix each finding that is a fault, and name each false
+finding beside the text.
 ### Published prose
 
 Apply the prose rules of this skill to a README, a doc page, or an HTML report that you write, as to
-a comment. The scope of the rules and the `verify.py` of a page depend on where the page is:
-- For a page in a code repository, the scope is under **Scope of a change** in `nar:repo`. Pass the
-  path of the page to the `verify.py` of `nar:<language>`, by **Pages** in **Comments in
-  <language>** of `nar:<language>`.
-- For a page outside a code repository, the scope is under **Verify a page** in `nar:page`. Pass the
-  path of the page to the `verify.py` of `nar:page`.
+a comment. Pass the path of the page to `verify.py`. The scope of the rules depends on where the page is:
+- For a page in a code repository, the scope is under **Scope of a change** in `nar:repo`.
+- For a page outside a code repository, the scope is under **Verify a page** in `nar:page`.
 
 Write a page about current code and data, with no changelog wording such as `now`, `no longer`, or
 `was changed to`. Put changelog wording only in a changelog file that already exists in the

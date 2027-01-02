@@ -8,10 +8,10 @@ user-invocable: false
 These rules are the Narrative rules for a Hunt in a cleanup of Java in a GTNH mod. The rules cover comments that a code
 change can make unnecessary, names and the words of names, and the rules of the Java code.
 
-Run this skill's `verify.py` for the words of a new name:
+Run `verify.py` for the words of a new name:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" PACKAGE --words --name NAME... --proposed FILE
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" PACKAGE --words --name NAME... --proposed FILE
 ```
 ## Comments
 
@@ -424,7 +424,7 @@ public final class PlanFiles {
   comment can have short lines after an edit: `The product is` / `a` / `float, …`. Before Gradle runs, `verify.py`
   re-wraps each javadoc paragraph and each whole-line `//` comment to 120 columns, so spotless doesn't split a line.
   With `verify.py --no-fix`, `NAR125` flags each paragraph that `javachecks.py --rewrap` would change.
-  `javachecks.py --rewrap FILE` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
+  `verify.py FILE --prose-only` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
 
 - Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group must
   stay grouped. (R3a-01)

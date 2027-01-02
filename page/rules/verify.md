@@ -2,11 +2,11 @@
 
 **Check the whole page in each turn with a change to the page.** (R13-whole-page) Run `verify.py` on
 the whole page without `--since`, and apply the rules of this skill to the whole page once, after
-the last edit of the turn. `verify.py` runs only the wording checks of `checks.py` and
+the last edit of the turn. `verify.py` runs only the wording checks of `wording.py` and
 `agentverbs.py` on a page, and runs without a `pyproject.toml`.
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" docs/report.html --no-fix
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" docs/report.html --no-fix
 ```
 
 For a cleanup, add `--prose-cleanup`. The last review list of the run has one entry for each section of the page. Label

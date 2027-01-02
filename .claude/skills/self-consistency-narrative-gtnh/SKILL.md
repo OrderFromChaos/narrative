@@ -18,9 +18,9 @@ nothing.
    cite decision ids as provenance:
 
    ```bash
-   for code in NAR013 NAR014 NAR015 NAR016 NAR018; do python3 skills/python/checks.py --select $code lang/java/rules/*.md lang/java/architecture.md lang/java/tooling.md lang/java/README.md; done
-   ~/.local/share/narrative/lintenv/bin/python skills/gtnh/agentverbs.py lang/java/rules/*.md lang/java/architecture.md lang/java/tooling.md lang/java/README.md
-   ~/.local/share/narrative/lintenv/bin/python skills/gtnh/agentverbs.py --review lang/java/rules/*.md lang/java/architecture.md lang/java/tooling.md lang/java/README.md
+   for code in NAR013 NAR014 NAR015 NAR016 NAR018; do PYTHONPATH=core/tools:lang/python/tools python3 lang/python/tools/checks.py --select $code lang/java/rules/*.md lang/java/architecture.md lang/java/tooling.md lang/java/README.md; done
+   PYTHONPATH=core/tools:lang/java/tools ~/.local/share/narrative/lintenv/bin/python core/tools/agentverbs.py lang/java/rules/*.md lang/java/architecture.md lang/java/tooling.md lang/java/README.md
+   PYTHONPATH=core/tools:lang/java/tools ~/.local/share/narrative/lintenv/bin/python core/tools/agentverbs.py --review lang/java/rules/*.md lang/java/architecture.md lang/java/tooling.md lang/java/README.md
    ```
 
    Known and accepted: in the rule modules, the NAR014, NAR016 and NAR018 hits on the lines with the banned
@@ -33,7 +33,7 @@ nothing.
    scratchpad, and run `javachecks.py` on them for the comment checks:
 
    ```bash
-   ~/.local/share/narrative/lintenv/bin/python skills/gtnh/javachecks.py <scratch>/examples/
+   PYTHONPATH=core/tools:lang/java/tools ~/.local/share/narrative/lintenv/bin/python lang/java/tools/javachecks.py <scratch>/examples/
    ```
 
    The blocks are fragments, so NAR118 on them is expected. Every other finding is a fault in an
@@ -42,10 +42,10 @@ nothing.
 
 4. **Python scripts**, with the toolchain of the Python skill, from a scratch directory whose
    `pyproject.toml` is `lang/python/tools/pyproject-snippet.toml`. The scripts import modules of
-   `core/tools/`, which the built skill copies beside them, so `MYPYPATH` names both directories:
+   `core/tools/`, so `MYPYPATH` names both directories:
 
    ```bash
-   cd <scratch> && MYPYPATH=<repo>/core/tools:<repo>/lang/java/tools PATH=<repo>/.lintenv/bin:$PATH <repo>/.lintenv/bin/python <repo>/skills/python/verify.py --venv <repo>/.lintenv <repo>/lang/java/tools/javachecks.py <repo>/lang/java/tools/codeprose.py <repo>/lang/java/tools/verify.py <repo>/tests/java/run_fixtures.py <repo>/tests/java/run_rewrap.py <repo>/tests/java/run_review.py
+   cd <scratch> && MYPYPATH=<repo>/core/tools:<repo>/lang/java/tools PATH=<repo>/.lintenv/bin:$PATH <repo>/.lintenv/bin/python <repo>/verify.py --venv <repo>/.lintenv <repo>/lang/java/tools/javachecks.py <repo>/lang/java/tools/codeprose.py <repo>/lang/java/tools/check.py <repo>/tests/java/run_fixtures.py <repo>/tests/java/run_rewrap.py <repo>/tests/java/run_review.py
    ```
 
    All 7 checks must pass.

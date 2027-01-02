@@ -16,8 +16,7 @@ place of this skill.
 code change by the intent of the change. In a PR that reworks the billing clock, move the clock code into a new
 `BillingClock` class. In a PR that fixes one late-fee bug in the same code, leave the clock code in place. In a
 repository with commits, run `verify.py` with `--since`, as under **Verify** in `nar:<language>`, so the checks and the
-review lists cover only the lines you changed. For a language without a Narrative skill, run the `verify.py` of
-`nar:core`.
+review lists cover only the lines you changed.
 
 **Take the kind of codebase from the first of these signals that the task has:** (R15-codebase-kind)
 1. the user's words, such as `the code is AI-generated`

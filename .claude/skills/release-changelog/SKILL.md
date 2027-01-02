@@ -39,7 +39,7 @@ Run each command from the root of the narrative-python checkout that has the rel
    lead `**N. SECTION** (continued)`, and build again.
 5. **Check each claim against the diff**, such as each count, each name of a check, and each cell of a table.
 6. **Check the prose outside the tables.**
-   `python3 skills/python/verify.py PROSE --no-fix --cache-dir SCRATCHPAD/vcache`
+   `python3 verify.py PROSE --no-fix --cache-dir SCRATCHPAD/vcache`
 
    Fix each finding, and answer each entry of `review-lists.txt`. Edit the spec, build again, and check again until
    both checks pass. The tables quote rules and code, so the checks skip the code blocks.

@@ -8,8 +8,7 @@ user-invocable: false
 These rules are the Narrative rules for names and for the words of names. The word judge of a cleanup must load this
 skill.
 
-Run `verify.py --words` with the brief's command, such as `python3 /path/to/skills/gtnh/verify.py`. The `verify.py` of
-each language skill has `--words`.
+Run `verify.py --words` with the brief's command, such as `python3 /path/to/verify.py`.
 **Use a term that passes one of two tests:**
 
 1. **The domain's word:** the word a practitioner of the domain uses for the thing. In a billing

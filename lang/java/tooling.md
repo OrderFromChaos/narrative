@@ -18,9 +18,7 @@ Use **uv** for the lint venv. Every language skill has the same `requirements-lo
 and Python skills run in one venv. (R10-uv)
 
 `wording.py`, `agentverbs.py`, `prose.py`, `words.json`, and `requirements-lock.txt` are in `core/tools/`
-of the narrative repository, and `build_skills.py` copies them into `skills/gtnh/`. Change them in
-`core/tools/`, then run `python3 build_skills.py`. `build_skills.py --check` exits 1 when a file in
-`skills/` differs from the source.
+of the narrative repository. Every language imports them from there.
 
 ## The split
 
@@ -35,13 +33,13 @@ of the narrative repository, and `build_skills.py` copies them into `skills/gtnh
 | `rewrap.py` | the re-wrap of every language: the paragraphs of a block of comment lines, filled up to column 120 |
 | `wording.py`, `agentverbs.py`, `prose.py` | the prose checks of every language: `NAR012` to `NAR018`, and `NAR020` to `NAR022` |
 | `narrative.init.gradle` | the Checkstyle and PMD tasks and the javac flags, added to the build with no project file change |
-| `verify.py` | the gate, one Gradle run, then `javachecks.py`, with the toolchain guards |
+| `check.py` | the steps that `verify.py` runs for Java: one Gradle run, then `javachecks.py`, with the toolchain guards |
 
 The run order is spotless, then compileJava, then Checkstyle and PMD, then `javachecks.py`. `verify.py`
 runs them in that order, so use `verify.py` rather than reproducing the sequence.
 
 A Markdown, HTML or plain text file named to `verify.py` gets the prose checks only, also when
-named beside Java sources. `javachecks.py` runs those checks. In a page, `<!-- noqa: NAR017 -->`
+named beside Java sources. In a page, `<!-- noqa: NAR017 -->`
 silences a code on the same line.
 
 ## The codes

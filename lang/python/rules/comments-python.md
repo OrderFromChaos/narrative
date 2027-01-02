@@ -79,6 +79,6 @@ of R8-D10 and R7-D04 in **Data at boundaries**.
 Pass the path of each page to `verify.py`:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" README.md docs/report.html
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" README.md docs/report.html
 ```
 

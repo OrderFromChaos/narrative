@@ -1,7 +1,7 @@
-"""Write each entry skill of skills.toml to skills/<name>/: a SKILL.md that loads the rules, and the tools.
+"""Write each entry skill of skills.toml to skills/<name>/: a SKILL.md that loads the rules, and the documents.
 
-An install copies only one skill directory, so every tool of a skill is in the skill's directory. The rules and the
-tools are written once in core/ and lang/, and each entry skill gets a copy of the tools of the skill.
+The rules are written once in core/, lang/, page/ and repo/. The tools aren't copied. Each skill runs verify.py at the
+root of the plugin.
 
 The SKILL.md of a skill with modules is the output of assemble.py: the frontmatter, then the rules. The SKILL.md of a
 skill with `combines`, such as `code`, has the frontmatter and one line. When the skill loads, Claude Code runs

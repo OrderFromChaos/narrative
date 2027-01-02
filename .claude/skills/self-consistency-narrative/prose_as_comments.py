@@ -9,7 +9,7 @@ passage. The prose of the documents is checked directly: `agentverbs.py core/rul
 
 Usage:
     $ python3 prose_as_comments.py OUT_DIR
-    $ .lintenv/bin/python skills/python/agentverbs.py OUT_DIR
+    $ PYTHONPATH=core/tools:lang/python/tools .lintenv/bin/python core/tools/agentverbs.py OUT_DIR
     OUT_DIR/core__rules__comments_examples.py:57: NAR017 'vendor documents': agent verb on a subject that cannot act
 """
 

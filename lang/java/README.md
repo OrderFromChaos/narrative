@@ -31,7 +31,7 @@ A run on a PlanNH clone with one method added to `MachineProfile.java` and one n
 shortened):
 
 ```
-$ python3 ~/.claude/skills/narrative-gtnh/verify.py --since origin/dev
+$ python3 verify.py --since origin/dev
 gradle         spotless, compileJava, narrativeCheckstyle and narrativePmd ran
 ./src/main/java/com/sbancuz/plannh/Planted.java:3: NAR118 Planted doesn't have a javadoc. A top-level type has one of at least one sentence
 ./src/main/java/com/sbancuz/plannh/data/MachineProfile.java:125: NAR017 'profile knows'

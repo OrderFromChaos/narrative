@@ -32,7 +32,7 @@ After that, every project uses the same venv.
 
 - Python: `/nar:python`
 - GTNH Java: `/nar:gtnh`
-- C, C++, JavaScript/TypeScript, Verilog, or CSS: `/nar:repo`, then the `verify.py` of `nar:core`
+- C, C++, JavaScript/TypeScript, Verilog, or CSS: `/nar:repo`
 - Mixed languages: `/nar:code`
 - A README or a doc in a code repository: the skill of the language, which loads `nar:repo`
 - A page outside a code repository: `/nar:page`, or the skill of the kind of page: `/nar:proposal`,
@@ -58,7 +58,7 @@ flowchart LR
         critic["<b>nar:rule-critic</b><br/>critic passes on a draft rule"]
         flag["<b>nar:flag</b><br/>reports of bad agent output"]
     end
-    core["<b>nar:core</b><br/>comments and sentences<br/>verify.py for C, C++, JS/TS, Verilog, CSS"]
+    core["<b>nar:core</b><br/>comments and sentences"]
     code --> python
     code --> gtnh
     code --> repo
@@ -80,11 +80,26 @@ flowchart LR
     class critic,flag narrative
 ```
 
+## One verify.py for every language
+
+`verify.py` at the root of this repository checks files of any language, and pages. Every skill runs this command. The
+docstring has the options.
+
+```bash
+python3 verify.py src/main/java/com/example/Scan.java tools/report.py README.md
+```
+
+`verify.py` runs `check.py` of each folder in `lang/` with a file of the run: `java`, `python`, and `other` for pages
+and the languages without a language skill. `core/tools/` has the parts that are the same in every language. To add a
+language, add a folder with a `check.py`, `codeprose.py`, `codeshape.py` and `codenames.py`, and add the folder to
+`LANGUAGES` in `verify.py`. The interface of the four modules is in `core/tools/verifycore.py`.
+
 ## Changing the skills
 
-`skills/` is generated. The rules shared by every language are in `core/`, the rules and tools of
-each language are in `lang/python/` and `lang/java/`, and `skills.toml` lists the modules of each
-skill. After a change to `core/`, `lang/` or `skills.toml`, run `python3 build_skills.py`.
+`skills/` is generated. The rules shared by every language are in `core/`, the rules of each
+language are in `lang/python/` and `lang/java/`, and `skills.toml` lists the modules of each skill. After a change to a
+rule or `skills.toml`, run `python3 build_skills.py`. `verify.py` and the tools in `core/tools/` and `lang/*/tools/` run
+without a build.
 
 ## License
 
