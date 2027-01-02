@@ -14,6 +14,7 @@ Exit codes:
 from __future__ import annotations
 
 import difflib
+import os
 import shutil
 import subprocess
 import sys
@@ -22,7 +23,9 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-JAVACHECKS_PATH = TESTS_DIR.parents[1] / 'skills' / 'gtnh' / 'javachecks.py'
+JAVACHECKS_PATH = TESTS_DIR.parents[1] / 'lang' / 'java' / 'tools' / 'javachecks.py'
+# the modules of core/tools, which verifycore.py puts on the path in a run of verify.py
+ENVIRONMENT = {**os.environ, 'PYTHONPATH': str(TESTS_DIR.parents[1] / 'core' / 'tools')}
 EXIT_SUCCESS = 0
 EXIT_MISMATCH = 1
 
@@ -51,7 +54,8 @@ def main() -> int:
 
 
 def rewrapFile(java_path: Path) -> None:
-    subprocess.run([sys.executable, str(JAVACHECKS_PATH), '--rewrap', str(java_path)], check=True, capture_output=True)
+    command = [sys.executable, str(JAVACHECKS_PATH), '--rewrap', str(java_path)]
+    subprocess.run(command, env=ENVIRONMENT, check=True, capture_output=True)
 
 
 if __name__ == '__main__':

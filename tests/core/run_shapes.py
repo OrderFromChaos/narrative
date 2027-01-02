@@ -1,12 +1,12 @@
 """Check the invariants of the code shapes and of the code lines of verify.py --cleanup, with hypothesis.
 
-The invariants, for each language of the skill folders:
+The invariants, for each language of lang/:
 - computeCodeShape() of a source returns the same shape after an edit of the text of a comment
 - measureSource() of a source returns the same code lines after a new whole-line comment
 - computeBraceShape() of refactors.py returns the same shape after a rename of each name of a body to another name
 
-The modules of each language have the same names, so the script runs the tests of each skill folder in a separate
-process, with `--skill-folder`. Build skills/ with build_skills.py first.
+The modules of each language have the same names, so the script runs the tests of each language in a separate process,
+with `--language`.
 
 Run the script with the interpreter of the lint venv, which has hypothesis:
     $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_shapes.py
@@ -29,7 +29,7 @@ from collections.abc import Callable
 from pathlib import Path
 
 
-SKILLS_DIR = Path(__file__).resolve().parents[2] / 'skills'
+ROOT = Path(__file__).resolve().parents[2]
 # the source of each suffix, with `{comment}` in a whole-line comment and `{comment}` in a trailing comment
 SAMPLES = {
     '.py': (
@@ -75,8 +75,8 @@ SAMPLES = {
         '}\n'
     ),
 }
-# the suffixes of the sources that the language of each skill folder reads
-SUFFIXES = {'python': ('.py',), 'page': ('.py',), 'gtnh': ('.java',), 'core': ('.cpp', '.ts')}
+# the suffixes of the sources that each folder of lang/ reads
+SUFFIXES = {'java': ('.java',), 'other': ('.cpp', '.ts'), 'python': ('.py',)}
 # the characters of a generated comment: printable ASCII without a backslash. A backslash at the end of a C++ comment
 # joins the comment to the next line
 COMMENT_CHARACTERS = ''.join(sorted(set(string.printable) - set('\\\t\n\r\x0b\x0c')))
@@ -85,32 +85,31 @@ EXIT_FAILURE = 1
 
 
 def main() -> int:
-    """Run the tests of each skill folder in a separate process, or the tests of one folder with --skill-folder."""
+    """Run the tests of each language in a separate process, or the tests of one language with --language."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--skill-folder', type=Path, help='run the tests of the modules of this skill folder')
+    parser.add_argument('--language', help='run the tests of the modules of this language')
     args = parser.parse_args()
-    if args.skill_folder is not None:
-        return runFolderTests(args.skill_folder)
+    if args.language is not None:
+        return runLanguageTests(args.language)
 
     failed = 0
-    folders = sorted(path.parent for path in SKILLS_DIR.glob('*/codeshape.py'))
-    for folder in folders:
-        command = [sys.executable, str(Path(__file__).resolve()), '--skill-folder', str(folder)]
+    for language in SUFFIXES:
+        command = [sys.executable, str(Path(__file__).resolve()), '--language', language]
         completed = subprocess.run(command, capture_output=True, text=True, check=False)
         print(completed.stdout, end='')
         print(completed.stderr, end='', file=sys.stderr)
         failed += completed.returncode != EXIT_SUCCESS
-    print(f'{failed} of {len(folders)} skill folders failed')
+    print(f'{failed} of {len(SUFFIXES)} languages failed')
     return EXIT_FAILURE if failed else EXIT_SUCCESS
 
 
-def runFolderTests(folder: Path) -> int:
-    """Run each test on the modules of one skill folder, and print one line for each test."""
+def runLanguageTests(language: str) -> int:
+    """Run each test on the modules of one language, and print one line for each test."""
     from hypothesis.errors import HypothesisException
 
-    sys.path.insert(0, str(folder))
+    sys.path[:0] = [str(ROOT / 'lang' / language / 'tools'), str(ROOT / 'core' / 'tools')]
     tests: list[tuple[str, Callable[[], None]]] = []
-    for suffix in SUFFIXES[folder.name]:
+    for suffix in SUFFIXES[language]:
         for test in (testCodeShapeIgnoresComments, testCodeLinesIgnoreNewComment):
             tests.append((f'{test.__name__} {suffix}', functools.partial(test, suffix)))
     tests.append(('testBraceShapeIgnoresNames', testBraceShapeIgnoresNames))
@@ -121,9 +120,9 @@ def runFolderTests(folder: Path) -> int:
         # hypothesis raises the AssertionError of a counterexample, and a HypothesisException for a failed health check
         except (AssertionError, HypothesisException):
             failures += 1
-            print(f'{folder.name}: {name} FAILED\n{traceback.format_exc()}')
+            print(f'{language}: {name} FAILED\n{traceback.format_exc()}')
         else:
-            print(f'{folder.name}: {name} ok')
+            print(f'{language}: {name} ok')
     return EXIT_FAILURE if failures else EXIT_SUCCESS
 
 

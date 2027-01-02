@@ -3,7 +3,7 @@ the expected file.
 
 The files of each case folder are in one language. `expected.candidates` in the folder is the expected list, with each
 path cut to the file name. The modules of each language have the same names, so the script runs a separate process for
-each folder, with `--skill-folder` and `--cases`. Build skills/ with build_skills.py first.
+each folder, with `--language` and `--cases`.
 
     $ ~/.local/share/narrative/lintenv/bin/python tests/core/run_refactor.py
 
@@ -24,11 +24,11 @@ from pathlib import Path
 
 
 REPO_DIR = Path(__file__).resolve().parents[2]
-# the skill folder of each case folder
+# the folder in lang/ of each case folder
 CASES = {
-    REPO_DIR / 'tests' / 'python' / 'refactor': REPO_DIR / 'skills' / 'python',
-    REPO_DIR / 'tests' / 'java' / 'refactor': REPO_DIR / 'skills' / 'gtnh',
-    REPO_DIR / 'tests' / 'core' / 'refactor': REPO_DIR / 'skills' / 'core',
+    REPO_DIR / 'tests' / 'python' / 'refactor': 'python',
+    REPO_DIR / 'tests' / 'java' / 'refactor': 'java',
+    REPO_DIR / 'tests' / 'core' / 'refactor': 'other',
 }
 EXPECTED_NAME = 'expected.candidates'
 EXIT_SUCCESS = 0
@@ -38,16 +38,16 @@ EXIT_MISMATCH = 1
 def main() -> int:
     """Print each case folder whose list differs from the expected file, or the list of one folder with --cases."""
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('--skill-folder', type=Path, help='list the candidates with the modules of this skill folder')
-    parser.add_argument('--cases', type=Path, help='with --skill-folder, the case folder to list')
+    parser.add_argument('--language', help='list the candidates with the modules of this language')
+    parser.add_argument('--cases', type=Path, help='with --language, the case folder to list')
     args = parser.parse_args()
-    if args.skill_folder is not None:
-        print(*listCandidates(args.skill_folder, args.cases), sep='\n')
+    if args.language is not None:
+        print(*listCandidates(args.language, args.cases), sep='\n')
         return EXIT_SUCCESS
 
     failures: list[str] = []
-    for cases, skill_folder in CASES.items():
-        command = [sys.executable, str(Path(__file__).resolve()), '--skill-folder', str(skill_folder)]
+    for cases, language in CASES.items():
+        command = [sys.executable, str(Path(__file__).resolve()), '--language', language]
         command.extend(['--cases', str(cases)])
         completed = subprocess.run(command, capture_output=True, text=True, check=False)
         result = completed.stdout.splitlines()
@@ -61,19 +61,19 @@ def main() -> int:
     return EXIT_MISMATCH if failures else EXIT_SUCCESS
 
 
-def listCandidates(skill_folder: Path, cases: Path) -> list[str]:
-    """List the refactor candidates of each source file of `cases` with the verifycore.py of `skill_folder`.
+def listCandidates(language: str, cases: Path) -> list[str]:
+    """List the refactor candidates of each source file of `cases` with the modules of one language.
 
     Returns:
         The lines of the list, with each path cut to the file name.
     """
-    sys.path.insert(0, str(skill_folder))
+    sys.path[:0] = [str(REPO_DIR / 'lang' / language / 'tools'), str(REPO_DIR / 'core' / 'tools')]
     verifycore = importlib.import_module('verifycore')
     codeprose = importlib.import_module('codeprose')
     sources = sorted(path for pattern in codeprose.GIT_PATTERNS for path in cases.glob(pattern))
     with tempfile.TemporaryDirectory() as cache_dir:
         run = verifycore.VerifyRun(
-            paths=(cases,),
+            roots=(cases,),
             sources=tuple(sources),
             pages=(),
             changed=None,
@@ -83,8 +83,6 @@ def listCandidates(skill_folder: Path, cases: Path) -> list[str]:
             all_sentences=False,
             from_sentence=1,
             base=None,
-            triage=(),
-            page_command=(),
         )
         listed: list[str] = verifycore.listRefactorCandidates(run)
     return [line.replace(f'{cases}/', '') for line in listed]

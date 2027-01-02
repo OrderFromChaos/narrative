@@ -16,7 +16,6 @@ Usage:
     $ python3 javachecks.py src/main/java --pmd build/narrative/pmd.xml --checkstyle build/narrative/checkstyle.xml
     $ python3 javachecks.py src/main/java --pmd build/narrative/pmd.xml --method-list .narrative_cache/methods.txt
     $ python3 javachecks.py src/main --checkstyle build/narrative/checkstyle.xml --parameter-list .narrative_cache/p.txt
-    $ python3 javachecks.py src/main/java README.md docs/page.html
     $ python3 javachecks.py src/main/java --cache build/narrative/prose-cache.json
     $ python3 javachecks.py src/main/java --rewrap --since origin/dev
     $ python3 javachecks.py --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
@@ -35,9 +34,8 @@ line of the method, so --since reports NAR101 on a new method.
 agentverbs.py, words.json, spaCy, or the spaCy model changes, and spaCy is loaded only when a passage is not in the
 cache.
 
-A Markdown, HTML or plain text page named on the command line gets the prose checks. --since limits the checks of a page
-to passages with a changed line. The review lists of the sentences, the pairs, the pronouns and the free modifiers come
-from verifycore.py and agentverbs.py.
+The review lists of the sentences, the pairs, the pronouns and the free modifiers come from verifycore.py and
+agentverbs.py.
 
 NAR116 isn't a finding. --method-list PATH writes the NAR116 review list to PATH: each type, field, enum constant, and
 method with a javadoc or a comment, and each method over 20 body lines without a javadoc. A method with a body of one
@@ -87,7 +85,7 @@ from codeprose import (
     lexComments,
     readCommentBlocks,
 )
-from prose import PROSE_SUFFIXES, Passage
+from prose import Passage
 
 
 # matches:
@@ -124,7 +122,7 @@ def main() -> int:
         'paths',
         nargs='*',
         type=Path,
-        help='Java files, directories to search for them, and pages',
+        help='Java files, and directories to search for them',
     )
     parser.add_argument('--pmd', type=Path, help='the XML report of the narrativePmd task')
     parser.add_argument('--checkstyle', type=Path, help='the XML report of the narrativeCheckstyle task')
@@ -158,19 +156,16 @@ def main() -> int:
     if args.keep:
         return addKeptFindings(args.keep, args.reason, args.keep_list)
     if not args.paths:
-        parser.error('name a Java file, a directory of Java files or a page')
+        parser.error('name a Java file or a directory of Java files')
 
     java_paths = discoverJava(args.paths)
-    page_paths = [path for path in args.paths if path.suffix.lower() in PROSE_SUFFIXES]
-    if not java_paths and not page_paths:
+    if not java_paths:
         print(f'javachecks.py: no .java file below {", ".join(map(str, args.paths))}', file=sys.stderr)
         return EXIT_UNREADABLE
 
     try:
         tool_findings = readToolReports(args.pmd, args.checkstyle, args.javac)
-        changed = (
-            wording.readChangedLines(args.since, (java_paths or page_paths)[0].parent, '*.java') if args.since else None
-        )
+        changed = wording.readChangedLines(args.since, java_paths[0].parent, '*.java') if args.since else None
     except (ReportError, wording.GitError) as exc:
         print(f'javachecks.py: {exc}', file=sys.stderr)
         return EXIT_UNREADABLE
@@ -194,7 +189,7 @@ def main() -> int:
 
     reader = agentverbs.CachedReader.open(args.cache)
     try:
-        keep_list = readKeepList((java_paths or page_paths)[0], args.keep_list)
+        keep_list = readKeepList(java_paths[0], args.keep_list)
     except ReportError as exc:
         print(f'javachecks.py: {exc}', file=sys.stderr)
         return EXIT_UNREADABLE
@@ -202,8 +197,6 @@ def main() -> int:
     checked: list[JavaFinding] = []
     for java_path in java_paths:
         checked.extend(checkFile(reader, java_path, tool_findings.get(java_path.resolve(), []), changed))
-    for page_path in page_paths:
-        checked.extend(checkPage(reader, page_path, changed))
     reader.save()
     methods = [finding for finding in checked if finding.code == 'NAR116']
     parameters = [finding for finding in checked if finding.code == 'NAR131']
@@ -216,10 +209,9 @@ def main() -> int:
     for finding in findings:
         print(finding)
     failing = [finding for finding in findings if not finding.warning]
-    file_count = len(java_paths) + len(page_paths)
     warning_count = len(findings) - len(failing)
     kept_count = len(checked) - len(findings)
-    print(f'{len(failing)} findings, {warning_count} warnings, {kept_count} kept over {file_count} files')
+    print(f'{len(failing)} findings, {warning_count} warnings, {kept_count} kept over {len(java_paths)} files')
     return EXIT_FINDINGS if failing else EXIT_SUCCESS
 
 
@@ -370,29 +362,6 @@ def parseReport(report_path: Path) -> ElementTree.Element:
 
 def rejectReport(report_path: Path, reason: str) -> ReportError:
     return ReportError(f'{report_path}: {reason}')
-
-
-def checkPage(reader: agentverbs.CachedReader, page_path: Path, changed: ChangedLines | None) -> list[JavaFinding]:
-    """Run the wording checks of wording.py and the agent-verb checks of agentverbs.py on one page.
-
-    `changed` limits the findings to passages with a changed line.
-
-    Returns:
-        The findings, sorted by line, or only the NAR000 finding of wording.py for a page that cannot be read.
-    """
-    worded = [JavaFinding(page_path, found.line, found.code, found.detail) for found in wording.checkPage(page_path)]
-    if any(finding.code == 'NAR000' for finding in worded):
-        return worded
-
-    changed_lines = wording.changedLinesOf(changed, page_path)
-    if changed_lines is not None:
-        spans = wording.pageSpans(page_path)
-        worded = [finding for finding in worded if wording.inChange(changed_lines, spans, finding.line)]
-    verbs = [
-        JavaFinding(page_path, found.line, found.code, repr(found.hit))
-        for found in agentverbs.checkFile(reader, page_path, changed_lines)
-    ]
-    return sorted([*worded, *verbs], key=lambda finding: (finding.line, finding.code))
 
 
 def checkFile(

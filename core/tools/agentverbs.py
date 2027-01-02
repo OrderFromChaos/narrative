@@ -98,9 +98,8 @@ preposition, a past participle or a number, such as `, in one list for each tena
 clause or a separate sentence, or cuts the phrase. A phrase after `and`, `or`, `but`, `so`, or `then`, a list of numbers
 and a list of prepositions are left out. The list isn't a finding, and the exit code is 0.
 
-Each of the three lists stops after 1000 entries, and the last line of the list is the command for the next 1000:
---from-pair N with --review, --from-pronoun N with --pronouns, and --from-modifier N with --free-modifiers. --since and
---all-sentences remove the limit.
+Each of the three lists stops after 1000 entries, and the last line of the list has the count of the entries left out.
+--since and --all-sentences remove the limit.
 
 --since REF limits the checks and the lists to passages with a line that the diff against merge-base(HEAD, REF) adds or
 changes.
@@ -310,6 +309,9 @@ PLATFORM_OPENER = re.compile(
 # the words that open a phrase after a comma without making the phrase a free modifier
 LIST_WORDS = frozenset({'and', 'or', 'but', 'so', 'then', 'nor'})
 
+# the last line of a list that stops after LIST_PAGE entries. An agent runs verify.py, and not this script
+ALL_ENTRIES_HINT = 'For the whole list, run verify.py again with --all-sentences'
+
 
 def main() -> int:
     """Check the paths given, list their subject and verb pairs for review, or flag or score a text file.
@@ -324,9 +326,6 @@ def main() -> int:
     parser.add_argument('--review', action='store_true', help='list every other subject that cannot act, with its verb')
     parser.add_argument('--pronouns', action='store_true', help='list every sentence with a pronoun, for the review')
     parser.add_argument('--free-modifiers', action='store_true', help='list every sentence with a free modifier')
-    parser.add_argument('--from-pair', type=int, default=1, help='with --review, start the list at this pair')
-    parser.add_argument('--from-pronoun', type=int, default=1, help='with --pronouns, start the list at this sentence')
-    parser.add_argument('--from-modifier', type=int, default=1, help='with --free-modifiers, start at this sentence')
     parser.add_argument('--all-sentences', action='store_true', help='with a review list, list every entry')
     parser.add_argument('--since', help='check only the passages changed since merge-base(HEAD, SINCE)')
     parser.add_argument('--cache', type=Path, help='a file that keeps the spaCy results between runs')
@@ -345,7 +344,6 @@ def main() -> int:
     if changed is not None:
         checked_files = [path for path in checked_files if wording.isPage(path) or path.resolve() in changed]
     paged = changed is None and not args.all_sentences
-    cache_arguments = ['--cache', str(args.cache)] if args.cache else []
     if args.review:
         listed = [
             f'{checked_file}:{line}: {pair!r}'
@@ -353,9 +351,7 @@ def main() -> int:
             for line, pair in reviewFile(reader, checked_file, wording.changedLinesOf(changed, checked_file))
         ]
         if paged:
-            option = ['agentverbs.py', '--review', '--from-pair']
-            arguments = [*args.paths, *cache_arguments]
-            listed = wording.listPage(listed, args.from_pair, unit='pairs', option=option, arguments=arguments)
+            listed = wording.listPage(listed, 1, unit='pairs', hint=ALL_ENTRIES_HINT)
         print(*listed, sep='\n')
         reader.save()
         return 0
@@ -366,9 +362,7 @@ def main() -> int:
                 after = f' after {entry.previous!r}' if entry.previous else ''
                 listed.append(f'{checked_file}:{entry.line}: {entry.pronouns}: {entry.sentence!r}{after}')
         if paged:
-            option = ['agentverbs.py', '--pronouns', '--from-pronoun']
-            arguments = [*args.paths, *cache_arguments]
-            listed = wording.listPage(listed, args.from_pronoun, unit='sentences', option=option, arguments=arguments)
+            listed = wording.listPage(listed, 1, unit='sentences', hint=ALL_ENTRIES_HINT)
         print(*listed, sep='\n')
         reader.save()
         return 0
@@ -383,9 +377,7 @@ def main() -> int:
             )
         ]
         if paged:
-            option = ['agentverbs.py', '--free-modifiers', '--from-modifier']
-            arguments = [*args.paths, *cache_arguments]
-            listed = wording.listPage(listed, args.from_modifier, unit='sentences', option=option, arguments=arguments)
+            listed = wording.listPage(listed, 1, unit='sentences', hint=ALL_ENTRIES_HINT)
         print(*listed, sep='\n')
         reader.save()
         return 0

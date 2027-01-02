@@ -1,48 +1,19 @@
-"""Run the prose checks of nar:core over the comments of C, C++, JavaScript, TypeScript, Verilog, and CSS files, and
-pages.
+"""Check the comments of C, C++, JavaScript, TypeScript, Verilog, and CSS files, and the named pages.
 
-A language with a Narrative skill, such as Python or Java, is checked by the verify.py of that skill. This verify.py
-checks the languages whose comments codeprose.py reads, and a Markdown, HTML, or plain text page named on the command
-line. A directory expands to the files of those languages below the directory. A path of `-` is a page read from stdin,
-Markdown, or the suffix given with --stdin-suffix.
+Python and Java have a check.py in their folder of lang/. This module checks the languages whose comments codeprose.py
+in this folder reads, and each Markdown, HTML, or plain text page named on the command line. A directory expands to the
+files of those languages below the directory.
 
 The steps, in order:
 1. Each paragraph of a comment is filled again up to the line limit of the file. --since limits the re-wrap to
    paragraphs with a changed line. --no-fix skips the re-wrap, and each paragraph that the re-wrap would change is a
    NAR125 finding.
 2. The wording checks NAR012 to NAR016, NAR018 and NAR024 of wording.py run over the comment passages and the pages,
-   NAR028 runs over the pages, and NAR030 runs over the Markdown pages.
+   NAR028 runs over the pages, and NAR030 runs over the Markdown pages. --pr-body skips NAR015 on the pages.
 3. agentverbs.py runs with the interpreter of the lint venv.
-4. finishRun() of verifycore.py measures a cleanup and writes the review lists to review-lists.txt in the cache
-   directory. The path of the file and the number of entries in each list are on the last line of the output.
 
-The review lists:
-- every sentence
-- every subject that cannot act and the subject's verb
-- every sentence with a pronoun
-- every sentence with a free modifier
-- the refactor candidates: each comment on a field, each sentence at two or more places, and each function body with the
-  shape of another body. A Verilog or CSS file has the sentences only
-- when a page was named, each section of each page with the section's words and lines
-
---cleanup prints the words of each named page, and the words of the page in the snapshot of the cleanup. The hooks of
-the nar plugin take a snapshot at the first load of a Narrative skill and at each prompt, and write the snapshot at the
-start of the turn of the first --cleanup run of the cleanup to snapshot.json in the cache directory before each run. For
-the source files, --cleanup prints the code lines, the comment words and the docstring words of each changed file and of
-the change against the snapshot, marks each total that grew, and writes the numbers to cleanup.json in the cache
-directory. The words of a doc comment, such as `/** ... */`, are docstring words. When the run has --since REF, a second
-line has the whole change since merge-base(HEAD, REF), such as the change of a PR. --cleanup-base REF measures against
-the commit REF in place of the snapshot, such as for a cleanup that started in an earlier session. When the session
-doesn't have a snapshot, --cleanup measures against HEAD and names the cause. Pass --cleanup when the user asks for a
-cleanup of a page or of comments. --triage FILE checks each line of the triage file of a cleanup, and a line with a
-fault is a finding of the check `triage`.
-
-When the run has --words, the run prints the names of the package with each word of the names of --files, --since or
---name, and doesn't run another check. The run exits with the exit code of referents.py, and the docstring of
-referents.py has the options and the ledger.
-
-verify.py looks for the line limit of a file in the directory of the file and in each directory above the file up to the
-repository root. The limit comes from the first of these directories with one of these files:
+The module looks for the line limit of a file in the directory of the file and in each directory above the file up to
+the repository root. The limit comes from the first of these directories with one of these files:
 - an `.editorconfig` section for the file with `max_line_length`
 - for a C or C++ file, a `.clang-format`
 - for a JavaScript or TypeScript file, a prettier config
@@ -50,24 +21,6 @@ repository root. The limit comes from the first of these directories with one of
 When a `.clang-format` doesn't have `ColumnLimit`, the limit is the limit of the `BasedOnStyle` style. When a prettier
 config doesn't have `printWidth`, the limit is 80, the prettier default. If the directories up to the repository root
 don't have one of these files, the limit is 120.
-
---since REF limits the check to the files and pages that the diff against merge-base(HEAD, REF) adds or changes, and
-limits the findings and list entries to passages with a changed line. Each review list stops after 1000 entries, and the
-last line of the list is the command for the next 1000. --since removes the limit.
-
-Usage:
-    $ python3 verify.py src/                     # every C, C++, JS, TS, Verilog, and CSS file below src/
-    $ python3 verify.py src/engine.cpp README.md
-    $ python3 verify.py . --since origin/main
-    $ python3 verify.py . --no-fix               # report only, change nothing
-    $ python3 verify.py src/ --cleanup --since origin/main     # and the code lines and the words against the snapshot
-    $ printf '%s\\n' "$DRAFT" | python3 verify.py - --cache-dir /tmp/narrative     # a page from stdin
-
-Exit codes:
-    0  every check passed
-    1  at least one check had a finding
-    2  the lint venv is missing, nothing was checked, a named file has no comment reader, git failed for --since, or a
-       review list could not be written
 """
 
 from __future__ import annotations
@@ -76,7 +29,6 @@ import argparse
 import fnmatch
 import json
 import re
-import sys
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -84,11 +36,11 @@ import codeprose
 import rewrap
 import verifycore
 import wording
-from verifycore import Output, Result, VerifyRun
+from verifycore import Checked, Output, Result, ToolchainError, VerifyRun
 from wording import ChangedLines, Finding
 
 
-### standard library only. The prose checks import this, and they run wherever python3 does
+### standard library only. runlanguage.py imports this module with the python3 that runs verify.py
 
 SKIPPED = frozenset({'.git', 'node_modules', 'build', 'dist', 'out', 'vendor', 'third_party', '.narrative_cache'})
 DEFAULT_WIDTH = rewrap.WIDTH
@@ -109,72 +61,42 @@ C_SUFFIXES = frozenset({'.c', '.h', '.cc', '.cpp', '.cxx', '.hh', '.hpp', '.hxx'
 SCRIPT_SUFFIXES = frozenset({'.js', '.mjs', '.cjs', '.jsx', '.ts', '.mts', '.cts', '.tsx'})
 
 
-def main() -> int:
-    """Check the named files and pages, print one line per check, and write the review lists."""
-    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
-    parser.add_argument('paths', nargs='*', type=Path)
-    parser.add_argument('--no-fix', action='store_true', help='report only, do not re-wrap comments')
-    verifycore.addArguments(parser)
-    args = verifycore.parseArguments(parser, paths_required=True)
-    print(f'narrative skill: {verifycore.readInstalledVersion()}')
+def listRoots(paths: list[Path], _args: argparse.Namespace) -> list[Path]:
+    """Return each directory, and each named file that isn't a Python or a Java file.
 
-    python = args.venv.absolute() / verifycore.VENV_PYTHON
-    if missing := verifycore.findMissingModules(python, verifycore.PARSER_MODULES):
-        lock = Path(__file__).resolve().parent / 'requirements-lock.txt'
-        print(f'toolchain incomplete: {" and ".join(missing)} not found for {python}', file=sys.stderr)
-        print(
-            f'  fix: uv venv --python {verifycore.PYTHON_FLOOR} {args.venv}'
-            f' && uv pip install --python {python} -r {lock}',
-            file=sys.stderr,
-        )
-        return verifycore.EXIT_NO_TOOLCHAIN
-    if args.words:
-        return verifycore.runWords(args, args.paths)
-
-    unreadable = [path for path in args.paths if path.is_file() and not (wording.isPage(path) or readable(path))]
-    for path in unreadable:
-        print(f'verify.py: no comment reader for {path}. For Python or Java, run the verify.py of that skill')
-    if unreadable:
-        return verifycore.EXIT_NO_TOOLCHAIN
-
-    try:
-        run = verifycore.prepareRun(args, python, discoverSources, page_command=['verify.py', '--no-fix'])
-    except verifycore.RunSetupError as exc:
-        print(f'verify.py: {exc}', file=sys.stderr)
-        return verifycore.EXIT_NO_TOOLCHAIN
-
-    return verifycore.finishRun(run, checkRun(run, fix=not args.no_fix))
-
-
-def checkRun(run: VerifyRun, *, fix: bool) -> list[Result]:
-    """Re-wrap the comments unless `fix` is False, then run the wording checks and agentverbs.py.
-
-    Returns:
-        One result for each check, in the order the checks ran.
+    Raises:
+        ToolchainError: a named file doesn't have a check.
     """
+    roots = [path for path in paths if path.is_dir() or path.suffix not in {'.py', '.java'}]
+    for path in roots:
+        if not (path.is_dir() or wording.isPage(path) or codeprose.readable(path.suffix)):
+            raise ToolchainError(f'no check for {path}')
+    return roots if paths else [Path()]
+
+
+def discoverSources(roots: list[Path]) -> list[Path]:
+    """Find every file at or below the roots that codeprose.py reads. Build and vendored directories are skipped."""
+    found: list[Path] = []
+    for root in roots:
+        if root.is_dir():
+            found.extend(wording.findFiles(root, *codeprose.GIT_PATTERNS, skipped=SKIPPED))
+        elif codeprose.readable(root.suffix):
+            found.append(root)
+    return found
+
+
+def checkFiles(run: VerifyRun, args: argparse.Namespace) -> Checked:
+    """Re-wrap the comments unless --no-fix is given, then run the wording checks and agentverbs.py."""
     results: list[Result] = []
-    if fix:
+    if run.sources and not args.no_fix:
         results.append(rewrapSources(run.sources, run.changed))
-    results.append(checkWording(run.sources, run.pages, run.changed))
+    results.append(checkWording(run.sources, run.pages, run.changed, pr_body=args.pr_body))
     targets = [str(path) for path in [*run.sources, *run.pages]]
     since = ['--since', run.since] if run.since else []
     cache = ['--cache', str(run.cache_dir / 'prose-cache.json')]
-    agent_verbs = Path(__file__).resolve().parent / 'agentverbs.py'
-    results.append(gradeAgentVerbs(verifycore.runTool([str(run.python), str(agent_verbs), *targets, *since, *cache])))
-    return results
-
-
-def discoverSources(paths: list[Path]) -> list[Path]:
-    """Find every file at or below the given paths that codeprose.py reads. Build and vendored directories are
-    skipped."""
-    found: list[Path] = []
-    for target in paths:
-        if target.is_dir():
-            below = wording.findFiles(target, *codeprose.GIT_PATTERNS)
-            found.extend(path for path in below if not SKIPPED & set(path.relative_to(target).parts))
-        elif codeprose.readable(target.suffix):
-            found.append(target)
-    return found
+    agent_verbs = verifycore.CORE_TOOLS / 'agentverbs.py'
+    results.append(gradeAgentVerbs(verifycore.runScript(run.python, agent_verbs, *targets, *since, *cache)))
+    return Checked(results)
 
 
 def rewrapSources(sources: Sequence[Path], changed: ChangedLines | None) -> Result:
@@ -192,8 +114,18 @@ def rewrapSources(sources: Sequence[Path], changed: ChangedLines | None) -> Resu
     return Result('rewrap', True, f'{len(rewrapped)} files re-wrapped', '', note='\n'.join(rewrapped))
 
 
-def checkWording(sources: Sequence[Path], pages: Sequence[Path], changed: ChangedLines | None) -> Result:
-    """Run the wording checks and NAR125 over each file, and the wording checks over each page."""
+def checkWording(
+    sources: Sequence[Path],
+    pages: Sequence[Path],
+    changed: ChangedLines | None,
+    *,
+    pr_body: bool,
+) -> Result:
+    """Run the wording checks and NAR125 over each file, and the wording checks over each page.
+
+    The rule against changelog wording doesn't cover the body of a pull request, so NAR015 doesn't run on a page under
+    `pr_body`.
+    """
     findings: list[Finding] = []
     for source_path in sources:
         found = checkSource(source_path)
@@ -202,7 +134,7 @@ def checkWording(sources: Sequence[Path], pages: Sequence[Path], changed: Change
             found = [f for f in found if f.code == 'NAR000' or wording.inChange(changed_lines, spans, f.line)]
         findings.extend(found)
     for page in pages:
-        found = wording.checkPage(page)
+        found = [f for f in wording.checkPage(page) if not (pr_body and f.code == 'NAR015')]
         if (changed_lines := wording.changedLinesOf(changed, page)) is not None:
             spans = wording.pageSpans(page)
             found = [f for f in found if f.code == 'NAR000' or wording.inChange(changed_lines, spans, f.line)]
@@ -385,14 +317,6 @@ def prettierWidth(directory: Path) -> int | None:
     return width if isinstance(width, int) else PRETTIER_WIDTH
 
 
-def readable(source_path: Path) -> bool:
-    return codeprose.readable(source_path.suffix)
-
-
 def gradeAgentVerbs(output: Output) -> Result:
     found = sum(1 for line in output.text.splitlines() if re.match(r'^\S+:\d+: NAR\d{3}', line))
     return Result('agentverbs.py', output.code == 0, 'clean' if output.code == 0 else f'{found} findings', output.text)
-
-
-if __name__ == '__main__':
-    sys.exit(verifycore.runRecordingOutput(main))

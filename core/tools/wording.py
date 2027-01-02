@@ -59,18 +59,18 @@ RULES = {
 # and the pronoun sentences of agentverbs.py
 LIST_PAGE = 1000
 # matches the last line of a list cut by listPage():
-# `... 412 left out of 1412 sentences. For the next 1000: checks.py --prose --from-sentence 1001 src/`
+# `... 412 left out of 1412 sentences. For the next 1000: verify.py --no-fix --from-sentence 1001 src/`
 LEFT_OUT = re.compile(r'^\.\.\. \d+ left out of (?P<total>\d+) ')
 # the heading of the section list of verify.py
 SECTIONS_HEADING = (
     '--- each section of each page, with the words and the lines: what does the reader of the page do with the'
     ' section? Label the section keep, move or cut ---'
 )
-# the git pathspecs of a page
-PAGE_PATTERNS = tuple(sorted(f'*{suffix}' for suffix in prose.PROSE_SUFFIXES))
+# the git pathspecs of a page. The suffix of a page has any case, such as README.MD
+PAGE_PATTERNS = tuple(sorted(f':(icase)*{suffix}' for suffix in prose.PROSE_SUFFIXES))
 # the snapshot of the cleanup for verify.py --cleanup, in the cache directory of the run. The hooks of the nar plugin
-# write the file before the run. verify.py deletes snapshot.json after the read, so a later run by hand doesn't read a
-# snapshot of an old session
+# write the file before the run. verify.py deletes snapshot.json at the end of the run, so a later run by hand doesn't
+# read a snapshot of an old session
 SNAPSHOT_NAME = 'snapshot.json'
 # the name of the base in the lines of --cleanup when the base is the snapshot of the hooks
 SNAPSHOT_BASE_NAME = 'the snapshot'
@@ -276,19 +276,13 @@ def compareProse(
         GitError: The files aren't in a git repository, or the base isn't a commit or a tree.
     """
     anchor = checked_files[0] if checked_files else roots[0]
-    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], anchor.resolve().parent).strip())
+    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], nearestDirectory(anchor)).strip()).resolve()
     resolved = base.within(repo_root)
     base_id = runGit(['rev-parse', resolved.ref], repo_root).strip()
-    resolved_roots = [root.resolve() for root in roots]
-    deleted = [
-        repo_root / name
-        for name in runGit(['diff', '--name-only', '--diff-filter=D', base_id, '--', *patterns], repo_root).splitlines()
-        if any((repo_root / name).is_relative_to(root) for root in resolved_roots)
-    ]
-    sources = sorted({path.resolve() for path in checked_files} | set(deleted))
+    sources = sorted({path.resolve() for path in checked_files} | set(listDeleted(roots, base, *patterns)))
     differing = {
-        *runGit(['diff', '--name-only', base_id, '--', *patterns], repo_root).splitlines(),
-        *runGit(['ls-files', '--others', '--exclude-standard', '--', *patterns], repo_root).splitlines(),
+        *listGitPaths(['diff', '--name-only', base_id], patterns, repo_root),
+        *listGitPaths(['ls-files', '--others', '--exclude-standard'], patterns, repo_root),
     }
     relatives = [source_path.relative_to(repo_root).as_posix() for source_path in sources]
     base_texts = readBaseTexts(base_id, [relative for relative in relatives if relative in differing], repo_root)
@@ -314,6 +308,26 @@ def compareProse(
         code_changed=tuple(code_changed),
         missing=resolved.missing,
     )
+
+
+def listDeleted(roots: Sequence[Path], base: CleanupBase, *patterns: str) -> list[Path]:
+    """List the files below the roots that the base has and the change deleted.
+
+    Raises:
+        GitError: The roots aren't in a git repository, or the base isn't a commit or a tree.
+    """
+    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], nearestDirectory(roots[0])).strip()).resolve()
+    resolved_roots = [root.resolve() for root in roots]
+    base_ref = base.within(repo_root).ref
+    names = listGitPaths(['diff', '--name-only', '--diff-filter=D', base_ref], patterns, repo_root)
+    return [
+        repo_root / name for name in names if any((repo_root / name).is_relative_to(root) for root in resolved_roots)
+    ]
+
+
+def nearestDirectory(path: Path) -> Path:
+    resolved = path.resolve()
+    return next(directory for directory in (resolved, *resolved.parents) if directory.is_dir())
 
 
 def readBaseTexts(base_id: str, relatives: list[str], repo_root: Path) -> dict[str, str]:
@@ -355,7 +369,7 @@ def readBaseTexts(base_id: str, relatives: list[str], repo_root: Path) -> dict[s
 
 def readCleanupBase(cache_dir: Path, cleanup_base: str | None) -> CleanupBase:
     """Read the base of verify.py --cleanup: the commit of --cleanup-base, else the snapshot of the cleanup in
-    snapshot.json, else HEAD with the cause of the missing snapshot. Delete snapshot.json.
+    snapshot.json, else HEAD with the cause of the missing snapshot.
     """
     snapshot_path = cache_dir / SNAPSHOT_NAME
     try:
@@ -364,7 +378,6 @@ def readCleanupBase(cache_dir: Path, cleanup_base: str | None) -> CleanupBase:
         record = None
     except (OSError, ValueError):
         record = {'cause': 'error'}
-    snapshot_path.unlink(missing_ok=True)
     if cleanup_base is not None:
         return CleanupBase(cleanup_base, cleanup_base, repo=None, missing=None)
     if not isinstance(record, dict):
@@ -386,7 +399,7 @@ def sinceBase(since: str, any_repo_path: Path) -> CleanupBase:
     Raises:
         GitError: The path isn't in a git repository, or `since` isn't a commit.
     """
-    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], any_repo_path.resolve().parent).strip())
+    repo_root = Path(runGit(['rev-parse', '--show-toplevel'], nearestDirectory(any_repo_path)).strip())
     return CleanupBase(runGit(['merge-base', 'HEAD', since], repo_root).strip(), since, repo=None, missing=None)
 
 
@@ -454,26 +467,52 @@ def describeChange(old: int, new: int) -> str:
 
 
 def writeComparison(comparison: ProseComparison, comparison_path: Path) -> None:
-    """Write the measurements of verify.py --cleanup to a JSON file. The hooks of the nar plugin read the file."""
+    """Write the measurements of verify.py --cleanup to a JSON file. The hooks of the nar plugin read the file.
+
+    verify.py deletes the file before the run. When an earlier language of the run wrote the file, the record gets the
+    sum of the languages.
+    """
     before, now = comparison.totals()
+    changed, code_changed = list(comparison.changed), list(comparison.code_changed)
+    if comparison_path.is_file():
+        earlier = json.loads(comparison_path.read_text(encoding='utf-8'))
+        before = before.plus(ProseSize(*(earlier['before'][measure] for measure in PROSE_MEASURES)))
+        now = now.plus(ProseSize(*(earlier['now'][measure] for measure in PROSE_MEASURES)))
+        changed, code_changed = [*earlier['changed'], *changed], [*earlier['code_changed'], *code_changed]
     record = {
         'base': comparison.base,
         'base_name': comparison.base_name,
         'before': dict(zip(PROSE_MEASURES, before.counts(), strict=True)),
         'now': dict(zip(PROSE_MEASURES, now.counts(), strict=True)),
-        'grew': comparison.grew(),
-        'changed': list(comparison.changed),
-        'code_changed': list(comparison.code_changed),
+        'grew': listGrown(before, now),
+        'changed': changed,
+        'code_changed': code_changed,
         'missing': comparison.missing,
     }
     comparison_path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
 
 
+def listGrown(before: ProseSize, now: ProseSize) -> list[str]:
+    """List the measures above the base: code lines, prose words, or both.
+
+    The comment words and the docstring words count together as prose. A cut of a docstring that adds a comment of the
+    same words isn't growth.
+    """
+    grown = []
+    if now.code_lines > before.code_lines:
+        grown.append('code lines')
+    if now.comment_words + now.docstring_words > before.comment_words + before.docstring_words:
+        grown.append('comment and docstring words')
+    return grown
+
+
 def writePagesComparison(base: CleanupBase, comparison_path: Path) -> None:
     """Write the record of a verify.py --cleanup run over pages only, without a source file. The record doesn't have
     `changed`, `code_changed` or `grew`, so listRefusals() of narrative_hooks.py doesn't return a refusal for the
-    record.
+    record. A record of the source files of an earlier language stays.
     """
+    if comparison_path.is_file():
+        return
     record: dict[str, object] = {'base': base.ref, 'base_name': base.name, 'sources': [], 'missing': base.missing}
     comparison_path.write_text(json.dumps(record, indent=1) + '\n', encoding='utf-8')
 
@@ -636,8 +675,7 @@ def listPage(
     first: int,
     *,
     unit: str,
-    option: list[str],
-    arguments: Sequence[Path | str],
+    hint: str,
 ) -> list[str]:
     """Cut a review list to LIST_PAGE entries from entry `first`, counted from 1.
 
@@ -645,17 +683,15 @@ def listPage(
         listed: Every entry of the list.
         first: The first entry to keep.
         unit: The entries in the plural, such as `sentences`, for the line on the entries left out.
-        option: The program and the options of the command for the next entries, up to the number.
-        arguments: The paths and options of the command for the next entries, after the number.
+        hint: The sentence on the command or the option for the entries left out.
 
     Returns:
-        The entries, then a line with the number left out and the command for the next entries.
+        The entries, then a line with the number left out and the hint.
     """
     end = first - 1 + LIST_PAGE
     page = listed[first - 1 : end]
     if end < len(listed):
-        command = ' '.join([*option, str(end + 1), *(str(argument) for argument in arguments)])
-        page.append(f'... {len(listed) - end} left out of {len(listed)} {unit}. For the next {LIST_PAGE}: {command}')
+        page.append(f'... {len(listed) - end} left out of {len(listed)} {unit}. {hint}')
     return page
 
 
@@ -680,15 +716,20 @@ def readChangedLines(since: str, any_repo_path: Path, *patterns: str) -> Changed
     current: Path | None = None
     for diff_line in runGit(['diff', '-M', '--unified=0', base, '--', *patterns], repo_root).splitlines():
         if diff_line.startswith('+++ '):
-            new_name = diff_line.removeprefix('+++ ')
+            # git adds a tab after a name with a space
+            new_name = diff_line.removeprefix('+++ ').rstrip('\t')
             current = None if new_name == '/dev/null' else (repo_root / new_name.removeprefix('b/')).resolve()
         elif current is not None and (hunk := HUNK.match(diff_line)):
             start, count = int(hunk['start']), int(hunk['count'] or '1')
             changed.setdefault(current, set()).update(range(start, start + count) if count else {start + 1})
 
-    for untracked in runGit(['ls-files', '--others', '--exclude-standard', '--', *patterns], repo_root).splitlines():
+    for untracked in listGitPaths(['ls-files', '--others', '--exclude-standard'], patterns, repo_root):
         untracked_path = (repo_root / untracked).resolve()
-        line_count = len(untracked_path.read_text(encoding='utf-8', errors='replace').splitlines())
+        try:
+            line_count = len(untracked_path.read_text(encoding='utf-8', errors='replace').splitlines())
+        except OSError:
+            # a symbolic link can lack a target
+            continue
         changed.setdefault(untracked_path, set()).update(range(1, line_count + 1))
     return changed
 
@@ -718,8 +759,9 @@ def countEntries(listed: list[str]) -> int:
     return len(entries)
 
 
-def findFiles(directory: Path, *patterns: str) -> list[Path]:
-    """Find the files below a directory whose names match one of the globs.
+def findFiles(directory: Path, *patterns: str, skipped: frozenset[str] = frozenset()) -> list[Path]:
+    """Find the files below a directory whose names match one of the globs. The walk doesn't enter a directory with a
+    name of `skipped`, such as `build`. The names of `directory` and of the directories above are of no concern.
 
     A directory below with a `.git` entry is another checkout, such as the worktree of another branch in
     .claude/worktrees/, or a submodule. The files of another checkout are not the files of this one, so the walk does
@@ -730,7 +772,9 @@ def findFiles(directory: Path, *patterns: str) -> list[Path]:
     """
     found: list[Path] = []
     for current, subdirectories, names in os.walk(directory):
-        subdirectories[:] = [name for name in subdirectories if not (Path(current) / name / '.git').exists()]
+        subdirectories[:] = [
+            name for name in subdirectories if name not in skipped and not (Path(current) / name / '.git').exists()
+        ]
         found.extend(
             Path(current) / name for name in names if any(fnmatch.fnmatch(name, pattern) for pattern in patterns)
         )
@@ -743,10 +787,17 @@ def runGit(arguments: list[str], repo_path: Path) -> str:
     Raises:
         GitError: git exits nonzero.
     """
-    result = subprocess.run(['git', '-C', str(repo_path), *arguments], capture_output=True, text=True, check=False)
+    # by default, git writes a name with a letter outside ASCII as `caf\303\251.py`
+    command = ['git', '-C', str(repo_path), '-c', 'core.quotePath=false', *arguments]
+    result = subprocess.run(command, capture_output=True, encoding='utf-8', errors='replace', check=False)
     if result.returncode != 0:
         raise GitError(f'git {" ".join(arguments)} failed: {result.stderr.strip()}')
     return result.stdout
+
+
+def listGitPaths(arguments: list[str], patterns: Sequence[str], repo_root: Path) -> list[str]:
+    # the option -z ends each name with a NUL, because a name can have spaces
+    return [name for name in runGit([*arguments, '-z', '--', *patterns], repo_root).split('\0') if name]
 
 
 def inChange(changed_lines: set[int], spans: Spans, line: int) -> bool:
@@ -852,18 +903,7 @@ class ProseComparison:
         return before, now
 
     def grew(self) -> list[str]:
-        """List the measures whose total is above the base: code lines, prose words, or both.
-
-        The comment words and the docstring words count together as prose. A cut of a docstring that adds a comment of
-        the same words isn't growth.
-        """
-        before, now = self.totals()
-        grown = []
-        if now.code_lines > before.code_lines:
-            grown.append('code lines')
-        if now.comment_words + now.docstring_words > before.comment_words + before.docstring_words:
-            grown.append('comment and docstring words')
-        return grown
+        return listGrown(*self.totals())
 
 
 # the changed lines of each file, by resolved path
