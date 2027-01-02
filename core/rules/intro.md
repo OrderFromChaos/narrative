@@ -12,20 +12,19 @@ In these rules, a docstring is the doc comment of the language, such as a javado
 function is a function or a method. `nar:<language>` names the language skill of the file, such as
 `nar:python` for Python and `nar:gtnh` for Java in a GTNH mod.
 
-Load this skill together with the other skills for the text, and run the `verify.py` of one skill:
-- For code in a language with a Narrative skill, load `nar:repo` and `nar:<language>`, and run the
-  `verify.py` of `nar:<language>`.
+Load this skill together with the other skills for the text:
+- For code in a language with a Narrative skill, load `nar:repo` and `nar:<language>`.
 - For code in a language without a Narrative skill, such as C, C++, JavaScript, or Verilog, load
-  `nar:repo`, and run the `verify.py` of this skill.
-- For a page outside a code repository, load `nar:page`, and run the `verify.py` of `nar:page`.
+  `nar:repo`.
+- For a page outside a code repository, load `nar:page`.
 
-Run the `verify.py` of this skill with this command:
+One `verify.py` checks files of every language, and pages. Name the files that you changed, or pass `--since`:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" . --since origin/main
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" . --since origin/main
 ```
 
-**For a cleanup of comments, pass `--cleanup` to the `verify.py` that you run.** (R15-refactor-first, R15-cleanup-start)
+**For a cleanup of comments, pass `--cleanup` to `verify.py`.** (R15-refactor-first, R15-cleanup-start)
 `verify.py` prints the code lines, the comment words, and the docstring words of each changed file, at the base and now.
 Then `verify.py` prints the net LOC (the change of the lines of code) and the net word count (the change of the comment
 words and the docstring words) of the change. The base is the files at the start of the turn of the first `verify.py

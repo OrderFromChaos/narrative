@@ -42,7 +42,7 @@ MANIFEST_PATH = ROOT / 'skills.toml'
 # the plugin's name, before the colon of a skill command such as /nar:python
 PLUGIN_NAME = 'nar'
 # the languages of the `suffixes` of core. Narrative doesn't have a skill for these languages. For their files,
-# loadList() adds repo to the skills to load, and the verify.py of core checks the comments
+# loadList() adds repo to the skills to load, and verify.py checks the comments
 CORE_LANGUAGES = 'C, C++, JavaScript, TypeScript, Verilog, or CSS'
 # the directories left out of a walk of a directory with no git repository
 SKIPPED_DIRECTORIES = frozenset({'.git', '.gradle', 'build', 'node_modules', '.venv', '__pycache__'})
@@ -247,8 +247,8 @@ def loadList(manifest: Manifest, combined: CombinedSkill, directory: Path) -> st
             )
     if core_count:
         paragraph += (
-            f'The repository has {core_count} {CORE_LANGUAGES} files. After an edit of one of those files, run the'
-            f' verify.py of `{PLUGIN_NAME}:core` with --since. '
+            f'The repository has {core_count} {CORE_LANGUAGES} files. After an edit of one of those files, run'
+            ' verify.py with --since. '
         )
     commands = ', '.join(f'`{PLUGIN_NAME}:{name}`' for name in to_load)
     return (

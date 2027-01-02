@@ -7,14 +7,14 @@ Linux and macOS:
 
 ```bash
 uv venv --python 3.11 ~/.local/share/narrative/lintenv
-uv pip install --python ~/.local/share/narrative/lintenv/bin/python -r "${CLAUDE_SKILL_DIR}/requirements-lock.txt"
+uv pip install --python ~/.local/share/narrative/lintenv/bin/python -r "${CLAUDE_PLUGIN_ROOT}/core/tools/requirements-lock.txt"
 ```
 
 Windows (PowerShell):
 
 ```powershell
 uv venv --python 3.11 $env:LOCALAPPDATA\narrative\lintenv
-uv pip install --python $env:LOCALAPPDATA\narrative\lintenv\Scripts\python.exe -r "${CLAUDE_SKILL_DIR}/requirements-lock.txt"
+uv pip install --python $env:LOCALAPPDATA\narrative\lintenv\Scripts\python.exe -r "${CLAUDE_PLUGIN_ROOT}/core/tools/requirements-lock.txt"
 ```
 
 The Gradle toolchains of the project provide the JDK of the project (8, 17, or 25), and a JDK 25 for Checkstyle and

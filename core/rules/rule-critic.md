@@ -24,12 +24,11 @@ Load `nar:core` and `nar:page` with the Skill tool before step 1.
 
 ## 1. Lint
 
-Run the `verify.py` of `nar:page` on the proposal page and on each changed rule file. Leave out `PROPOSAL.md` when the
-draft doesn't have a proposal page. In narrative-python, the `verify.py` of `nar:page` is `skills/page/verify.py`. In
-another repository, use the `verify.py` in the base directory of the loaded `nar:page` skill:
+Run `verify.py` on the proposal page and on each changed rule file. Leave out `PROPOSAL.md` when the draft doesn't have a
+proposal page:
 
 ```bash
-python3 skills/page/verify.py PROPOSAL.md RULE_FILE.md --no-fix --cache-dir S/lint
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" PROPOSAL.md RULE_FILE.md --no-fix --cache-dir S/lint
 ```
 
 Handle each finding of the run by the steps under **Treat a finding as information** in `nar:core`, and each review list

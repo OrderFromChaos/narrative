@@ -5,8 +5,5 @@ scope, make the refactors and the renames, clean up the comments, and review the
 subagent from the subagent's template in this skill, and copy each report part with a placeholder in the template into
 the brief. Each subagent must load the skills of the subagent's step.
 
-VERIFY in this skill is the `verify.py` command of the files' language skill:
-- Java in a GTNH mod: `python3 ${CLAUDE_SKILL_DIR}/../gtnh/verify.py`
-- Python: `python3 ${CLAUDE_SKILL_DIR}/../python/verify.py`
-- a language without a Narrative skill, such as C or JavaScript: `python3 ${CLAUDE_SKILL_DIR}/../core/verify.py`
+VERIFY in this skill is the command `python3 "${CLAUDE_PLUGIN_ROOT}/verify.py"`.
 

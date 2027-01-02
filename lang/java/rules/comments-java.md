@@ -103,7 +103,7 @@ Keep these findings only when the user approves:
 Ask the user about each finding of these three kinds. If the user approves, add the finding to the keep-list:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
 ```
 
 The keep-list is `.git/info/narrative-keep`. Files in `.git/info` are not part of any commit. A
@@ -112,17 +112,17 @@ of the finding changes, the finding is printed again. (R11-findings, J1-no-noqa)
 
 ### Pages
 
-Name each page to `verify.py`, which then runs the prose checks only, with no Gradle project:
+Name each page to `verify.py`, which runs the prose checks only on a page, with no Gradle project:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" README.md docs/report.html
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" README.md docs/report.html
 ```
 
-When the command line has pages and Java sources, `verify.py` checks both and prints one list of findings. A run
+When the command line has pages and Java sources, `verify.py` checks both. A run
 with pages only doesn't check a Java source, so for a change to code and a page, name both:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" src/main/java README.md
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" src/main/java README.md
 ```
 (R10-published-prose, J1-F15)
 

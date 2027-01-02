@@ -244,12 +244,10 @@ gh pr create --title "<title>" --body-file .narrative_cache/pr-body.md
 
 ## Verify the PR body
 
-Run the `verify.py` of `nar:page` on the body file with `--pr-body`. The folder of this skill
-doesn't have a `verify.py`. The folder of `nar:page` is the base directory on the first line of
-`nar:page` after the skill loads.
+Run `verify.py` on the body file with `--pr-body`:
 
 ```bash
-python3 "<base directory of nar:page>/verify.py" .narrative_cache/pr-body.md --pr-body --no-fix
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" .narrative_cache/pr-body.md --pr-body --no-fix
 ```
 
 Follow **Prose review** of `nar:core` for each review list in the output of `verify.py`. Then check

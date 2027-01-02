@@ -1,12 +1,9 @@
 ### Published prose
 
 Apply the prose rules of this skill to a README, a doc page, or an HTML report that you write, as to
-a comment. The scope of the rules and the `verify.py` of a page depend on where the page is:
-- For a page in a code repository, the scope is under **Scope of a change** in `nar:repo`. Pass the
-  path of the page to the `verify.py` of `nar:<language>`, by **Pages** in **Comments in
-  <language>** of `nar:<language>`.
-- For a page outside a code repository, the scope is under **Verify a page** in `nar:page`. Pass the
-  path of the page to the `verify.py` of `nar:page`.
+a comment. Pass the path of the page to `verify.py`. The scope of the rules depends on where the page is:
+- For a page in a code repository, the scope is under **Scope of a change** in `nar:repo`.
+- For a page outside a code repository, the scope is under **Verify a page** in `nar:page`.
 
 Write a page about current code and data, with no changelog wording such as `now`, `no longer`, or
 `was changed to`. Put changelog wording only in a changelog file that already exists in the

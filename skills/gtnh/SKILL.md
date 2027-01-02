@@ -154,7 +154,7 @@ public final class PlanFiles {
   comment can have short lines after an edit: `The product is` / `a` / `float, …`. Before Gradle runs, `verify.py`
   re-wraps each javadoc paragraph and each whole-line `//` comment to 120 columns, so spotless doesn't split a line.
   With `verify.py --no-fix`, `NAR125` flags each paragraph that `javachecks.py --rewrap` would change.
-  `javachecks.py --rewrap FILE` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
+  `verify.py FILE --prose-only` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
 
 - Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group must
   stay grouped. (R3a-01)
@@ -876,7 +876,7 @@ Keep these findings only when the user approves:
 Ask the user about each finding of these three kinds. If the user approves, add the finding to the keep-list:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" --keep src/main/java/com/example/Scan.java:57:NAR142 --reason 'GT machine code'
 ```
 
 The keep-list is `.git/info/narrative-keep`. Files in `.git/info` are not part of any commit. A
@@ -885,17 +885,17 @@ of the finding changes, the finding is printed again. (R11-findings, J1-no-noqa)
 
 ### Pages
 
-Name each page to `verify.py`, which then runs the prose checks only, with no Gradle project:
+Name each page to `verify.py`, which runs the prose checks only on a page, with no Gradle project:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" README.md docs/report.html
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" README.md docs/report.html
 ```
 
-When the command line has pages and Java sources, `verify.py` checks both and prints one list of findings. A run
+When the command line has pages and Java sources, `verify.py` checks both. A run
 with pages only doesn't check a Java source, so for a change to code and a page, name both:
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py" src/main/java README.md
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" src/main/java README.md
 ```
 (R10-published-prose, J1-F15)
 
@@ -914,14 +914,14 @@ Linux and macOS:
 
 ```bash
 uv venv --python 3.11 ~/.local/share/narrative/lintenv
-uv pip install --python ~/.local/share/narrative/lintenv/bin/python -r "${CLAUDE_SKILL_DIR}/requirements-lock.txt"
+uv pip install --python ~/.local/share/narrative/lintenv/bin/python -r "${CLAUDE_PLUGIN_ROOT}/core/tools/requirements-lock.txt"
 ```
 
 Windows (PowerShell):
 
 ```powershell
 uv venv --python 3.11 $env:LOCALAPPDATA\narrative\lintenv
-uv pip install --python $env:LOCALAPPDATA\narrative\lintenv\Scripts\python.exe -r "${CLAUDE_SKILL_DIR}/requirements-lock.txt"
+uv pip install --python $env:LOCALAPPDATA\narrative\lintenv\Scripts\python.exe -r "${CLAUDE_PLUGIN_ROOT}/core/tools/requirements-lock.txt"
 ```
 
 The Gradle toolchains of the project provide the JDK of the project (8, 17, or 25), and a JDK 25 for Checkstyle and
@@ -933,8 +933,8 @@ Run `verify.py` from the root of the mod, and don't run Spotless, javac, Checkst
 directly.
 
 ```bash
-python3 "${CLAUDE_SKILL_DIR}/verify.py"
-python3 "${CLAUDE_SKILL_DIR}/verify.py" --since origin/dev
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" --since origin/dev
 ```
 
 **To check only what changed, pass `--since` with the commit before your edits**, in any repository: `--since HEAD`
@@ -958,14 +958,14 @@ level of **Scope**:
 
 1. `spotlessApply` (or `spotlessCheck` under `--no-fix`)
 2. `compileJava` with the raw-type and unchecked warnings of javac
-3. Checkstyle and PMD with the configs beside `verify.py`
+3. Checkstyle and PMD with the configs in `lang/java/tools/` beside `verify.py`
 
 `javachecks.py` then reads the comments, runs the prose checks, and merges the three reports into
 one list with NAR codes. When Gradle succeeds, `verify.py` writes seven lists to
-`.narrative_cache/review-lists.txt`, and an eighth list of the sections when a page is named, the input to **Prose
-review**:
+`.narrative_cache/review-lists.txt`, the input to **Prose review**. Each language of the run has a heading in the file,
+and a named page is under `other`, with an eighth list of the sections:
 
-- sentences of comments, javadocs, and the pages passed as paths
+- sentences of comments and javadocs
 - every verb whose subject cannot act
 - every sentence with a pronoun
 - every sentence with a free modifier
@@ -975,9 +975,9 @@ review**:
 
 The `NAR116` list comes from the PMD report, and the `NAR131` list from the Checkstyle report, so a run with
 `--prose-only` doesn't have these two lists. The file and the number of entries in each list are on the last line of the
-output. When Gradle fails, such as on code that does not compile, `verify.py` writes the lists without `NAR116` and
-`NAR131`. When `--since` is given, the lists cover only the changed lines of the code and the pages. Otherwise each list
-stops after 1000 entries, with the command for the next 1000. (J1-F01, J1-F09, J1-F14, J1-F15, J1-F16,
+output of the language. When Gradle fails, such as on code that does not compile, `verify.py` writes the lists without
+`NAR116` and `NAR131`. When `--since` is given, the lists cover only the changed lines of the code and the pages. Otherwise each list
+stops after 1000 entries, and the last line of the list has the command or the option for the rest. (J1-F01, J1-F09, J1-F14, J1-F15, J1-F16,
 R11-same-workflow)
 
 | exit | meaning |
@@ -1002,6 +1002,7 @@ that break rules of this skill are in `tooling.md`. Open `tooling.md` before you
 the comments, runs the prose checks, and writes the five review lists without a Gradle report, in a few seconds.
 Make the last run before the report a run without `--prose-only`.
 
+The run checks the Python files and the other files of the mod too. Name the changed files to check only those.
 `--project DIR` makes `verify.py` check the mod in DIR. `--cache-dir DIR` puts `.narrative_cache`
 in DIR, for a checkout that the agent may not write to. Pass `-` as a path to make `verify.py` read a page from
 stdin, such as a draft that is not in a file yet.

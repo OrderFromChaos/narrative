@@ -1,10 +1,13 @@
 # The entry skills of Narrative. A table with `modules` is the skill of one language: the rules are
-# the modules in the order given, the tools are the files in `files`, and `suffixes` names the
-# language's source files. `marker`, when given, names build files at the repository root and a text
-# that one of them must contain, or a combined skill does not load the skill. A table with `combines`
-# is a skill for a repository with several languages: the rules of each combined language that the
-# repository has. A table with `source` names a whole SKILL.md that build_skills.py copies as written,
-# such as the command of a hook, and the files of the skill in `files`.
+# the modules in the order given, `files` names the documents that the rules refer to, and `suffixes`
+# names the language's source files. `marker`, when given, names build files at the repository root
+# and a text that one of them must contain, or a combined skill does not load the skill. A table with
+# `combines` is a skill for a repository with several languages: the rules of each combined language
+# that the repository has. A table with `source` names a whole SKILL.md that build_skills.py copies as
+# written, such as the command of a hook, and the files of the skill in `files`.
+#
+# The checks aren't part of a skill. Every skill runs verify.py at the root of the plugin, and the
+# tools are in core/tools/ and lang/<language>/tools/.
 #
 # build_skills.py writes skills/<name>/: a SKILL.md with the frontmatter and one line that runs
 # assemble.py when the skill loads, and a copy of each file in `files`. skills/ is generated. Edit
@@ -42,21 +45,6 @@ modules = [
 files = [
     "lang/python/architecture.md",
     "lang/python/tooling.md",
-    "lang/python/tools/checks.py",
-    "lang/python/tools/codeprose.py",
-    "lang/python/tools/codeshape.py",
-    "lang/python/tools/codenames.py",
-    "core/tools/refactors.py",
-    "core/tools/rewrap.py",
-    "lang/python/tools/verify.py",
-    "core/tools/verifycore.py",
-    "lang/python/tools/pyproject-snippet.toml",
-    "core/tools/agentverbs.py",
-    "core/tools/referents.py",
-    "core/tools/prose.py",
-    "core/tools/wording.py",
-    "core/tools/words.json",
-    "core/tools/requirements-lock.txt",
 ]
 suffixes = [".py"]
 requires = ["core", "repo"]
@@ -116,29 +104,8 @@ modules = [
     "core/rules/prose-review.md",
     "core/rules/published-prose.md",
 ]
-files = [
-    "lang/other/tools/verify.py",
-    "core/tools/verifycore.py",
-    "lang/other/tools/codeprose.py",
-    "lang/other/tools/codeshape.py",
-    "lang/other/tools/codenames.py",
-    "core/tools/refactors.py",
-    "lang/other/tools/slashcomments.py",
-    "lang/other/tools/ccomments.py",
-    "lang/other/tools/jscomments.py",
-    "lang/other/tools/verilogcomments.py",
-    "lang/other/tools/csscomments.py",
-    "core/tools/rewrap.py",
-    "core/tools/agentverbs.py",
-    "core/tools/referents.py",
-    "core/tools/prose.py",
-    "core/tools/wording.py",
-    "core/tools/words.json",
-    "core/tools/requirements-lock.txt",
-    "core/tools/requirements-names.txt",
-]
-# the suffixes that codeprose.py of nar:core reads, for nar:code. tests/core/run_comments.py fails when the two lists
-# differ
+# the suffixes that codeprose.py in lang/other/tools/ reads, for nar:code. tests/core/run_comments.py fails when the two
+# lists differ
 suffixes = [
     ".c", ".C", ".c++", ".cc", ".cpp", ".cppm", ".cu", ".cuh", ".cxx", ".h", ".h++", ".hh", ".hpp", ".hxx", ".inl",
     ".ipp", ".ixx", ".tcc", ".tpp",
@@ -165,21 +132,6 @@ modules = [
     "page/rules/verify.md",
 ]
 files = [
-    "lang/python/tools/checks.py",
-    "lang/python/tools/codeprose.py",
-    "lang/python/tools/codeshape.py",
-    "lang/python/tools/codenames.py",
-    "core/tools/refactors.py",
-    "core/tools/rewrap.py",
-    "lang/python/tools/verify.py",
-    "core/tools/verifycore.py",
-    "lang/python/tools/pyproject-snippet.toml",
-    "core/tools/agentverbs.py",
-    "core/tools/referents.py",
-    "core/tools/prose.py",
-    "core/tools/wording.py",
-    "core/tools/words.json",
-    "core/tools/requirements-lock.txt",
     "page/a11y-dark.css",
 ]
 requires = ["core"]
@@ -221,7 +173,7 @@ modules = [
 requires = ["page"]
 
 [repo]
-description = "The Narrative rules for a change in a code repository, such as a change to code, comments, docstrings, error messages or a README. The rules cover the scope of a change, and apply to the lines you changed, checked with verify.py --since. nar:python and nar:gtnh load this skill between nar:core and the rules of the language. For C, C++, JavaScript, TypeScript, Verilog, or CSS, load this skill directly, and run the verify.py of nar:core."
+description = "The Narrative rules for a change in a code repository, such as a change to code, comments, docstrings, error messages or a README. The rules cover the scope of a change, and apply to the lines you changed, checked with verify.py --since. nar:python and nar:gtnh load this skill between nar:core and the rules of the language. For C, C++, JavaScript, TypeScript, Verilog, or CSS, load this skill directly."
 modules = [
     "repo/rules/load-core.md",
     "repo/rules/intro.md",
@@ -258,24 +210,6 @@ modules = [
 files = [
     "lang/java/architecture.md",
     "lang/java/tooling.md",
-    "lang/java/tools/javachecks.py",
-    "lang/java/tools/codeprose.py",
-    "lang/java/tools/codeshape.py",
-    "lang/java/tools/codenames.py",
-    "core/tools/refactors.py",
-    "core/tools/rewrap.py",
-    "lang/java/tools/verify.py",
-    "core/tools/verifycore.py",
-    "lang/java/tools/narrative.init.gradle",
-    "lang/java/tools/checkstyle.xml",
-    "lang/java/tools/pmd-ruleset.xml",
-    "core/tools/agentverbs.py",
-    "core/tools/referents.py",
-    "core/tools/prose.py",
-    "core/tools/wording.py",
-    "core/tools/words.json",
-    "core/tools/requirements-lock.txt",
-    "core/tools/requirements-names.txt",
 ]
 suffixes = [".java"]
 # a GTNH build applies the GTNH settings plugin in settings.gradle or settings.gradle.kts
@@ -283,7 +217,7 @@ marker = { files = ["settings.gradle", "settings.gradle.kts"], contains = "com.g
 requires = ["core", "repo"]
 
 [code]
-description = "Write or review code in the Narrative house style in a repository with more than one language, such as a GTNH mod with Python scripts. Loads the rules of each language the repository has: Python, and Java in a GTNH build. Use when a change spans languages; for one language, nar:python or nar:gtnh load less. For C, C++, JavaScript, TypeScript, Verilog, or CSS files, nar:code also loads nar:repo and names the verify.py of nar:core."
+description = "Write or review code in the Narrative house style in a repository with more than one language, such as a GTNH mod with Python scripts. Loads the rules of each language the repository has: Python, and Java in a GTNH build. Use when a change spans languages; for one language, nar:python or nar:gtnh load less. For C, C++, JavaScript, TypeScript, Verilog, or CSS files, nar:code also loads nar:repo."
 combines = ["python", "gtnh"]
 
 [cleanup]

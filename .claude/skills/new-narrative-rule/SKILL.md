@@ -17,7 +17,7 @@ description: Add or change a rule in the Narrative skill, tested on fresh agents
    each output (**Scoring**). These scores are the baseline.
 3. **Design the rule, and get the user's acceptance.** Show the rule text and the before and after for the dataset, then
    ask. The rule must fix narrative output. The text before narrative is only the baseline. Write the proposal as a page
-   by the skill `nar:proposal`: load the skill, run the `verify.py` of `nar:page` on the page, and read the page against
+   by the skill `nar:proposal`: load the skill, run `verify.py` on the page, and read the page against
    the checklist of `nar:page` and each rule of `nar:proposal`. Before you show a draft, take the **Failure check** on
    the draft, then de-poison the draft by step 5.
 4. **Generalize the rule.** Rewrite each example in another domain, so the examples aren't from the
