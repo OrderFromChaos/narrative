@@ -6,7 +6,7 @@ package com.example.planner.data;
 import java.nio.file.Path;                           // import order and groups are a spotless setting
 import java.util.List;
 
-/** Each plan is a file in {@code config/planner/}. */
+/** Reads machine plans from the files in {@code config/planner/}. */
 public final class PlanFiles {
 
     public static final String PLAN_SUFFIX = ".plan";   // constants first, grouped BY CONCERN

@@ -113,7 +113,7 @@ package com.example.planner.data;
 import java.nio.file.Path;                           // import order and groups are a spotless setting
 import java.util.List;
 
-/** Each plan is a file in {@code config/planner/}. */
+/** Reads machine plans from the files in {@code config/planner/}. */
 public final class PlanFiles {
 
     public static final String PLAN_SUFFIX = ".plan";   // constants first, grouped BY CONCERN
@@ -633,10 +633,18 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   literals.** (J1-S11)
 ## Javadoc
 
-**Write a javadoc on each top-level type, with a fact about the purpose of the type that the name and the members
-don't give.** A noun phrase made of the words of the name isn't such a fact. How the type works is in the code. Give
-the javadoc of a type with `main`, such as a dev tool, a usage example, and each exit code of `main` other than 0.
-`NAR118` flags a top-level type without a javadoc. (J1-F3, R5-02)
+**Open the javadoc of each top-level type with a summary sentence about what the whole type does, or what an instance
+of the type is.** Give a fact that the name doesn't give, such as the main input or output. Keep the summary sentence
+when the members show the same fact. Rewrite an opening with only the words of the name, and an opening about one part
+of the behaviour:
+- `Invoice printer.` → `Prints invoices from one billing run to a PDF file.`
+- `Invoices without a due date are printed last.` → `Prints invoices from one billing run to a PDF file.`
+- `The amount is in cents.` on a record `CreditNote` → `A credit note is a refund on one paid invoice.`
+
+In the javadoc of a top-level type, apply the cut rules of **Comments** and **Javadoc rules** only to the sentences
+after the summary sentence. How the type works is in the code. Give the javadoc of a type with `main`, such as a dev
+tool, a usage example, and each exit code of `main` other than 0. `NAR118` flags a top-level type without a javadoc.
+(R16-type-summary, J1-F3, R5-02)
 
 **Write for a professional developer who has the file open.** That reader knows Java, Forge, and the terms of
 Minecraft modding, so `API`, `idempotent`, and `NBT` are the right words. Put one idea in each sentence. **Use one
@@ -686,15 +694,16 @@ Write a conversion as a table of cases:
 ### Javadoc rules
 
 **Don't give most members a javadoc.** Write a javadoc for a top-level type (`NAR118`), and for a method when a reader
-can't learn from the method name and the comments in the method body what the method does. Keep a one-sentence summary
-on a top-level type even when the facts of the summary are in the declaration. Give any other field, constant, or method
-a javadoc only for a fact that the name, type, value, and signature do not show. A javadoc whose facts are already in
-the declaration only costs the reader time. Cut such a javadoc whole. (J1-F07)
+can't learn from the method name and the comments in the method body what the method does. Give any other field,
+constant, or method a javadoc only for a fact that the name, type, value, and signature do not show. A javadoc whose
+facts are already in the declaration only costs the reader time. Cut such a javadoc whole, except the summary sentence
+of a top-level type (R16-type-summary). (J1-F07)
 
 **Review each entry of the `NAR116` review list of `verify.py`.** Write a javadoc on a listed method that fails the
-method test of **Don't give most members a javadoc**. Cut a listed javadoc or comment, on a type, a field, an enum
-constant, or a method, when each fact of the javadoc or the comment is in the name or the code already. (J1-P34, Q05,
-R8-D18-resolved, R12-nar116-review)
+method test of **Don't give most members a javadoc**. Cut a listed javadoc or comment, on a nested type, a field, an
+enum constant, or a method, when each fact of the javadoc or the comment is in the name or the code already. In a
+listed javadoc of a top-level type, keep the summary sentence, and cut each other sentence whose facts are in the name
+or the code already. (J1-P34, Q05, R8-D18-resolved, R12-nar116-review)
 
 **State each fact once**, on the declaration the fact belongs to. Elsewhere, link to that
 declaration. (J1-F07)
