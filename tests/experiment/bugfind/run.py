@@ -434,6 +434,9 @@ async def prepareAgent(arguments: argparse.Namespace) -> AgentSettings:
         if not (built / 'SKILL.md').is_file():
             raise HarnessError(f'{built} has no SKILL.md. Run python3 build_skills.py')
         shutil.copytree(built, plugin_dir / 'skills' / skill, ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copyfile(REPO_DIR / 'verify.py', plugin_dir / 'verify.py')
+    for folder in ('core', 'lang'):
+        shutil.copytree(REPO_DIR / folder, plugin_dir / folder, ignore=shutil.ignore_patterns('__pycache__'))
     return AgentSettings(
         claude_binary=arguments.claude or findNewestClaude(),
         config_dir=arguments.config_dir,

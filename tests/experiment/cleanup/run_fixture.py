@@ -55,7 +55,7 @@ EVAL_RUN_PATH = REPO_ROOT / 'tests' / 'eval' / 'run.py'
 DEFAULT_OUT_DIR = Path.home() / '.cache' / 'narrative-eval' / 'cleanup'
 WORKTREE_SOURCE = 'worktree'
 NO_PLUGIN_SOURCE = 'none'
-PLUGIN_PARTS = ('skills', 'hooks', 'agents')
+PLUGIN_PARTS = ('skills', 'hooks', 'agents', 'verify.py', 'core', 'lang')
 DEFAULT_TIMEOUT_MINUTES = 180
 PLAN_MODE_EDIT_TOOLS = ('Edit', 'Write', 'NotebookEdit')
 # the confinement sentence of tests/eval/run.py, less the folders of the skill and the lint venv
@@ -198,6 +198,8 @@ def buildPlugin(source: str, plugins_dir: Path) -> Path:
         for part in PLUGIN_PARTS:
             if (REPO_ROOT / part).is_dir():
                 shutil.copytree(REPO_ROOT / part, staging / part, ignore=shutil.ignore_patterns('__pycache__', 'tests'))
+            elif (REPO_ROOT / part).is_file():
+                shutil.copyfile(REPO_ROOT / part, staging / part)
     else:
         # a ref from before the agent types doesn't have agents/, and git archive fails on a missing path
         parts = [part for part in PLUGIN_PARTS if refHasPath(source, part)]
@@ -285,7 +287,7 @@ def prepareSession(
         confinement = CONFINEMENT_WITHOUT_PLUGIN
         if plugin_dir is not None:
             confinement = eval_run.EDIT_CONFINEMENT.format(
-                skill_dir=plugin_dir / 'skills',
+                plugin_dir=plugin_dir,
                 lint_venv=eval_run.LINT_VENV,
             )
         prompt = f'{prompt} {confinement}'

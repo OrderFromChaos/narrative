@@ -29,12 +29,13 @@ import tempfile
 from pathlib import Path
 
 
-SKILL_DIR = Path(__file__).resolve().parents[3] / 'skills' / 'python'
+REPO_ROOT = Path(__file__).resolve().parents[3]
+TOOL_DIRS = (REPO_ROOT / 'lang' / 'python' / 'tools', REPO_ROOT / 'core' / 'tools')
 
 
 def main() -> int:
-    # agentverbs.py imports the modules beside agentverbs.py by bare name
-    sys.path.insert(0, str(SKILL_DIR))
+    # agentverbs.py imports the modules of both directories by bare name
+    sys.path[:0] = map(str, TOOL_DIRS)
     agentverbs = importlib.import_module('agentverbs')
     blocks = json.load(sys.stdin)
     source_lines: list[str] = []
