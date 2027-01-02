@@ -1,4 +1,4 @@
-"""Check verify.py --cleanup of nar:gtnh on a temporary git repository with one Java file, with no Gradle run.
+"""Check verify.py --cleanup on a temporary git repository with one Java file, with no Gradle run.
 
 Each step edits the committed file, runs `verify.py --prose-only --cleanup --cleanup-base HEAD`, reads cleanup.json, and
 restores the file. The steps:
@@ -25,7 +25,7 @@ import tempfile
 from pathlib import Path
 
 
-VERIFY_PATH = Path(__file__).resolve().parents[2] / 'skills' / 'gtnh' / 'verify.py'
+VERIFY_PATH = Path(__file__).resolve().parents[2] / 'verify.py'
 JAVA_NAME = 'Plan.java'
 SOURCE = (
     'package plan;\n'

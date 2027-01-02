@@ -1,10 +1,9 @@
 """Read the comments and docstrings of a Python file as passages, for the prose checks of every language.
 
-Each language of Narrative has a module named codeprose.py, and the language's skill directory has that module beside
-agentverbs.py and wording.py. The prose checks read source files only through the names below, so the checks run on any
-language with a codeprose.py. verifycore.py has the names and their types in `CommentReader`, and verify.py exits when a
-name is missing. The second argument of each function is the suffix of the file, for a codeprose.py that reads several
-languages.
+Each language of Narrative has a module named codeprose.py in lang/<language>/tools/. The prose checks of core/tools/
+read source files only through the names below, so the checks run on any language with a codeprose.py. verifycore.py has
+the names and their types in `CommentReader`, and verify.py exits when a name is missing. The second argument of each
+function is the suffix of the file, for a codeprose.py that reads several languages.
 
 - `GIT_PATTERNS`: the git pathspecs of the source files of the language
 - `NOQA`: the comment that silences a finding on one line

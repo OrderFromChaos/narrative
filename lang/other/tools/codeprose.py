@@ -1,10 +1,9 @@
-"""Read the comments of a C, C++, JavaScript, TypeScript, Verilog, or CSS file as passages for the prose checks of
-nar:core.
+"""Read the comments of a C, C++, JavaScript, TypeScript, Verilog, or CSS file as passages for the prose checks.
 
-Each language of Narrative has a module named codeprose.py, and the skill directory has that module beside agentverbs.py
-and wording.py. The prose checks read source files only through the names below, so the checks run on any language with
-a codeprose.py. Here the language of a file comes from the file's suffix, and the file is read through slashcomments.py
-and the module of the language: ccomments.py, jscomments.py, verilogcomments.py, or csscomments.py.
+Each language of Narrative has a module named codeprose.py in lang/<language>/tools/. The prose checks of core/tools/
+read source files only through the names below, so the checks run on any language with a codeprose.py. Here the language
+of a file comes from the file's suffix, and the file is read through slashcomments.py and the module of the language:
+ccomments.py, jscomments.py, verilogcomments.py, or csscomments.py.
 
 verifycore.py has the names below and their types in `CommentReader`, and verify.py exits when a name is missing.
 

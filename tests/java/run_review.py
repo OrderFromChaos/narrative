@@ -22,7 +22,7 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-VERIFY_PATH = TESTS_DIR.parents[1] / 'skills' / 'gtnh' / 'verify.py'
+VERIFY_PATH = TESTS_DIR.parents[1] / 'verify.py'
 PAIRS_HEADER = '--- every subject that cannot act'
 EXIT_SUCCESS = 0
 EXIT_MISMATCH = 1

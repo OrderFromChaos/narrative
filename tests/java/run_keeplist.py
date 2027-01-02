@@ -17,6 +17,7 @@ Exit codes:
 
 from __future__ import annotations
 
+import os
 import shutil
 import subprocess
 import sys
@@ -25,7 +26,9 @@ from pathlib import Path
 
 
 TESTS_DIR = Path(__file__).resolve().parent
-JAVACHECKS_PATH = TESTS_DIR.parents[1] / 'skills' / 'gtnh' / 'javachecks.py'
+JAVACHECKS_PATH = TESTS_DIR.parents[1] / 'lang' / 'java' / 'tools' / 'javachecks.py'
+# the modules of core/tools, which verifycore.py puts on the path in a run of verify.py
+ENVIRONMENT = {**os.environ, 'PYTHONPATH': str(TESTS_DIR.parents[1] / 'core' / 'tools')}
 FIXTURE_PATH = TESTS_DIR / 'fixtures' / 'NAR120' / 'Flagged.java'
 # the line of the fixture with the return contract
 CONTRACT_LINE = 9
@@ -77,7 +80,7 @@ def main() -> int:
 
 def runJavachecks(work_dir: Path, arguments: list[str]) -> str:
     command = [sys.executable, str(JAVACHECKS_PATH), *arguments]
-    return subprocess.run(command, cwd=work_dir, capture_output=True, text=True, check=False).stdout
+    return subprocess.run(command, cwd=work_dir, env=ENVIRONMENT, capture_output=True, text=True, check=False).stdout
 
 
 def expect(failures: list[str], step: str, output: str, *, code: str | None, count_line: str) -> None:
