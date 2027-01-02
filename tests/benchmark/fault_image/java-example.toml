@@ -1,0 +1,190 @@
+# The code is written for the image. Each fault is a finding of verify.py of nar:gtnh on the code, with the imports and
+# the two helper methods that the image leaves out.
+
+title = "Java example"
+fault_header = "Rule"
+
+[[faults]]
+key = "javadoc"
+label = "class without a javadoc"
+colour = "#009988"
+sample = "class X"
+lint_code = "NAR118"
+
+[[faults]]
+key = "static"
+label = "mutable static field"
+colour = "#998800"
+sample = "static int"
+lint_code = "NAR110"
+
+[[faults]]
+key = "collection"
+label = "concrete collection type"
+colour = "#ffffee"
+sample = "ArrayList"
+lint_code = "NAR140"
+
+[[faults]]
+key = "final"
+label = "field that could be `final`"
+colour = "#ff3333"
+sample = "private x"
+lint_code = "NAR141"
+
+[[faults]]
+key = "order"
+label = "method above the first caller"
+colour = "#229900"
+sample = "colour()"
+lint_code = "NAR101"
+
+[[faults]]
+key = "default"
+label = "`default` in a `switch` over an enum"
+colour = "#00ffdd"
+sample = "default"
+lint_code = "NAR107"
+
+[[faults]]
+key = "allocation"
+label = "allocation in a draw method"
+colour = "#ddccff"
+sample = "new X()"
+lint_code = "NAR114-gtnh"
+
+[[faults]]
+key = "grouping"
+label = "`&&` inside `||` without parentheses"
+colour = "#0088dd"
+sample = "a && b ||"
+lint_code = "NAR123"
+
+[[faults]]
+key = "joined"
+label = "joined text that players read"
+colour = "#ffdd00"
+sample = '"x" + n'
+lint_code = "NAR112-gtnh"
+
+[[faults]]
+key = "nulls"
+label = "two or more `null` arguments"
+colour = "#ee3399"
+sample = "null, null"
+lint_code = "NAR102"
+
+[[faults]]
+key = "ordinal"
+label = "`ordinal()` in saved data"
+colour = "#999999"
+sample = "ordinal()"
+lint_code = "NAR105"
+
+[[faults]]
+key = "log"
+label = "log message with `+`"
+colour = "#99ff44"
+sample = '"x" + n'
+lint_code = "NAR111"
+
+[[faults]]
+key = "cause"
+label = "exception without the cause"
+colour = "#ffaaaa"
+sample = "throw"
+lint_code = "NAR144"
+
+[[faults]]
+key = "broad"
+label = "catch of `Exception`"
+colour = "#ff8800"
+sample = "Exception"
+lint_code = "NAR142"
+
+[[faults]]
+key = "literal"
+label = "text outside the lang file"
+colour = "#9966ff"
+sample = '"text"'
+lint_code = "NAR113-gtnh"
+
+[[faults]]
+key = "array"
+label = "array in a record"
+colour = "#33ccee"
+sample = "int[]"
+lint_code = "NAR108"
+
+[[blocks]]
+title = "TankPanel.java"
+code = '''
+public final class TankPanel {
+
+    private static final Logger LOG = LogManager.getLogger("demo");
+    private static int drawCount;
+    private ArrayList<Tank> tanks = new ArrayList<>();
+
+    private static int colour(Mode mode) {
+        return switch (mode) {
+            case INPUT -> 0x3366FF;
+            default -> 0xFF9933;
+        };
+    }
+
+    public void drawTanks(boolean isPaused, boolean isAdmin) {
+        drawCount++;
+        setColour(colour(Mode.INPUT));
+        final List<Tank> visible = new ArrayList<>(tanks);
+        if (isPaused && !visible.isEmpty() || isAdmin) {
+            drawText(StatCollector.translateToLocal("tank.count") + visible.size(), null, null);
+        }
+    }
+
+    public void save(NBTTagCompound compound, Mode mode) {
+        compound.setInteger("mode", mode.ordinal());
+        LOG.info("saved " + tanks.size() + " tanks");
+    }
+
+    public static String load(Path tankPath) {
+        try {
+            return Files.readString(tankPath);
+        } catch (IOException exception) {
+            throw new IllegalStateException("can't read " + tankPath);
+        }
+    }
+
+    public static ChatComponentText reset(Runnable action) {
+        try {
+            action.run();
+        } catch (Exception exception) {
+            LOG.warn("tank.reset.failed");
+        }
+        return new ChatComponentText("Tanks reset");
+    }
+
+    /** A tank fills or drains. */
+    public enum Mode { INPUT, OUTPUT }
+
+    /** `amounts` has one entry per fluid, in millibuckets. */
+    public record Tank(int[] amounts) {}
+}
+'''
+marks = [
+    { line = 1, fault = "javadoc", words = "class TankPanel" },
+    { line = 4, fault = "static", words = "private static int drawCount" },
+    { line = 5, fault = "collection", words = "ArrayList<Tank>" },
+    { line = 5, fault = "final", words = "private" },
+    { line = 7, fault = "order", words = "colour(Mode mode)" },
+    { line = 10, fault = "default", words = "default" },
+    { line = 17, fault = "allocation", words = "new ArrayList<>(tanks)" },
+    { line = 18, fault = "grouping", words = "isPaused && !visible.isEmpty() ||" },
+    { line = 19, fault = "joined", words = 'translateToLocal("tank.count") + visible.size()' },
+    { line = 19, fault = "nulls", words = "null, null" },
+    { line = 24, fault = "ordinal", words = "mode.ordinal()" },
+    { line = 25, fault = "log", words = '"saved " + tanks.size() + " tanks"' },
+    { line = 32, fault = "cause", words = "new IllegalStateException(\"can't read \" + tankPath)" },
+    { line = 39, fault = "broad", words = "Exception" },
+    { line = 42, fault = "literal", words = '"Tanks reset"' },
+    { line = 49, fault = "array", words = "int[] amounts" },
+]

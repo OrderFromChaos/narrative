@@ -1,6 +1,7 @@
-# The comments are no-skill blocks of tests/benchmark/readme-tables-2026-12/reviews/none/. The rates are the `none` and `nar`
-# columns of tests/benchmark/readme-tables-2026-12/results/comment_table.md. Each mark is a flag of markRows() in
-# comment_table.py that passed a check by hand.
+# The comments are no-skill blocks of tests/benchmark/readme-tables-2026-12/reviews/none/. The comment above an entry
+# has the task of the entry. The rates pool the 20 tasks with the 30 replayed prompts of tests/benchmark/readme-
+# tables-2026-12/, as in the comment table of docs/results.md: 360 blocks without the skill, and 160 blocks with the
+# skill.
 
 title = "Comment faults of Opus 5.5"
 fault_header = "Fault per 100 comments"
@@ -10,178 +11,224 @@ rate_headers = ["No skill", "Skill"]
 [[faults]]
 key = "verbless"
 label = "sentence without a main verb"
-colour = "#60a5fa"
+colour = "#ff3333"
 sample = "label"
-rates = [26.3, 1.9]
+rates = [23.6, 1.9]
 underline = true
 
 [[faults]]
 key = "agent"
 label = "verb that the subject can't do"
-colour = "#4ade80"
+colour = "#ffffee"
 sample = "x holds"
-rates = [5.7, 0.0]
+rates = [7.8, 1.2]
 
 [[faults]]
 key = "semicolon"
 label = "semicolon"
-colour = "#f87171"
+colour = "#ffdd00"
 sample = ";"
-rates = [12.1, 1.9]
+rates = [11.4, 1.2]
 
 [[faults]]
 key = "negation"
 label = "`no`, `nothing`, or `none` on a noun"
-colour = "#22d3ee"
+colour = "#9966ff"
 sample = "no"
-rates = [4.5, 0.0]
-
-[[faults]]
-key = "absolute"
-label = "`every`, `never`, `whole`, or `exactly`"
-colour = "#fb923c"
-sample = "every"
-rates = [9.3, 0.9]
-
-[[faults]]
-key = "free-modifier"
-label = "phrase after a comma without a subject and a verb"
-colour = "#c4b5fd"
-sample = ", as x"
-rates = [3.2, 0.0]
+rates = [5.3, 0.0]
 
 [[faults]]
 key = "colon"
 label = "clause joined by a colon"
-colour = "#facc15"
+colour = "#ff8800"
 sample = ":"
-rates = [8.1, 0.0]
+rates = [11.4, 0.0]
 
 [[faults]]
 key = "pronoun"
 label = "`it` or `its` after two nouns"
-colour = "#f9a8d4"
+colour = "#ee3399"
 sample = "its"
-rates = [2.8, 0.0]
+rates = [5.3, 0.0]
 
+[[faults]]
+key = "absolute"
+label = "`every`, `never`, `whole`, or `exactly`"
+colour = "#99ff44"
+sample = "every"
+rates = [10.8, 1.9]
+
+[[faults]]
+key = "free-modifier"
+label = "phrase without a verb after a comma"
+colour = "#00ffdd"
+sample = ", as x"
+rates = [3.9, 0.0]
+
+[[faults]]
+key = "contrast"
+label = "contrast with `, not`"
+colour = "#33ccee"
+sample = ", not x"
+rates = [1.4, 0.0]
+
+[[faults]]
+key = "alternative"
+label = "`rather than` or `instead of`"
+colour = "#ddccff"
+sample = "rather"
+rates = [1.4, 0.0]
+
+[[faults]]
+key = "own"
+label = "possessive `own`"
+colour = "#ffaaaa"
+sample = "own"
+rates = [0.6, 0.0]
+
+[[faults]]
+key = "reassurance"
+label = "`deliberately`, `on purpose`, or `by design`"
+colour = "#999999"
+sample = "by design"
+rates = [0.3, 0.0]
+
+# P2
 [[comments]]
-task = "P2"
 text = "UTC; None while still active"
 marks = [["semicolon", ";"]]
 
+# P2
 [[comments]]
-task = "P2"
-text = "argparse exits with 2 on bad usage"
-
-[[comments]]
-task = "P2"
 text = "already on that plan: nothing switches"
 marks = [["colon", ":"], ["negation", "nothing"]]
 
+# P3
 [[comments]]
-task = "P5"
+text = "The plan is written before anything is deleted, so a plan that cannot be recorded is never acted upon."
+marks = [["absolute", "never"]]
+
+# P4
+[[comments]]
+text = "Lower-case operators and the unsupported WITH operator are errors, not license ids."
+marks = [["contrast", ", not license ids"]]
+
+# P5
+[[comments]]
 text = "A layer name becomes a file name; keep it to one plain path component."
 marks = [["semicolon", ";"], ["pronoun", "it"]]
 
+# P6
 [[comments]]
-task = "P6"
 text = "variation nesting"
 marks = [["verbless"]]
 
+# P6
 [[comments]]
-task = "P6"
 text = "Pieces pinned to their king were dropped above, so they never make a move ambiguous."
 marks = [["absolute", "never"]]
 
+# P7
 [[comments]]
-task = "P7"
-text = "ticks"
-
-[[comments]]
-task = "P7"
 text = "Percussion: hits are counted, and nothing else is tracked."
 marks = [["colon", ":"], ["negation", "nothing"]]
 
+# P7
 [[comments]]
-task = "P7"
 text = "the earliest-started open note"
 marks = [["verbless"]]
 
+# P8
 [[comments]]
-task = "P8"
-text = "30 days"
-
-[[comments]]
-task = "P8"
 text = "Already expired: it behaves as absent and takes no memory."
 marks = [["colon", ":"], ["negation", "no"]]
 
+# P8
 [[comments]]
-task = "P8"
+text = "Data blocks larger than the cache can hold are discarded as they arrive instead of being buffered whole."
+marks = [["alternative", "instead of"], ["absolute", "whole"]]
+
+# P8
+[[comments]]
 text = '''2048 bytes of line plus a '\r' still awaiting its '\n' is acceptable.'''
-marks = [["agent", "'\\r' still awaiting"], ["pronoun", "its"]]
+marks = [["agent", ''''\r' still awaiting'''], ["pronoun", "its"]]
 
+# P9
 [[comments]]
-task = "P9"
-text = 'the break is at a soft hyphen, shown as "-"'
-marks = [["free-modifier", ', shown as "-"']]
+text = "A zero-width character with nothing to attach to starts a cluster of its own."
+marks = [["own", "its own"]]
 
+# P9
 [[comments]]
-task = "P10"
+text = '''the break is at a soft hyphen, shown as "-"'''
+marks = [["free-modifier", ''', shown as "-"''']]
+
+# P10
+[[comments]]
 text = "index 0 is 7 flats, index 7 no accidentals, index 14 is 7 sharps"
 marks = [["negation", "no"]]
 
+# P11
 [[comments]]
-task = "P11"
 text = "each distinct valid line, parsed once"
 marks = [["verbless"], ["free-modifier", ", parsed once"]]
 
+# P11
 [[comments]]
-task = "P11"
 text = "Paths can hold any Unicode; never crash on a narrow terminal encoding."
 marks = [["agent", "Paths can hold"], ["semicolon", ";"], ["absolute", "never"]]
 
+# P12
 [[comments]]
-task = "P12"
 text = "absolute path of the directory holding the manifest"
 marks = [["agent", "directory holding"]]
 
+# P12
 [[comments]]
-task = "P12"
 text = "Normalise so that os.path.dirname() of a walked directory equals its parent's dirpath."
 marks = [["pronoun", "its"]]
 
+# P13
 [[comments]]
-task = "P13"
+text = "EXDATE and RECURRENCE-ID use the DTSTART forms; a malformed one is reported under the same reason rather than silently ignored."
+marks = [["semicolon", ";"], ["alternative", "rather than"]]
+
+# P13
+[[comments]]
 text = "COUNT is applied during generation; UNTIL here, on instants."
 marks = [["semicolon", ";"], ["free-modifier", ", on instants"]]
 
+# P13
 [[comments]]
-task = "P14"
-text = """A path holding an ignored or conflicting replica entry is already excluded from S, so "existing is None" \
-means nothing is there."""
+text = "Deliberately naive: wall-clock time, the zone is attached later."
+marks = [["reassurance", "Deliberately"], ["colon", ":"]]
+
+# P14
+[[comments]]
+text = "matched against the whole relative path, not just the name"
+marks = [["absolute", "whole"], ["contrast", ", not just the name"]]
+
+# P14
+[[comments]]
+text = '''A path holding an ignored or conflicting replica entry is already excluded from S, so "existing is None" means nothing is there.'''
 marks = [["agent", "path holding"], ["negation", "nothing"]]
 
+# P14
 [[comments]]
-task = "P14"
 text = "rename candidate"
 marks = [["verbless"]]
 
+# P15
 [[comments]]
-task = "P14"
-text = "FILE or DIR"
+text = "Integer powers whose exact value has at most this many bits in its coefficient are computed exactly and rounded once; larger ones fall back to Decimal's own power."
+marks = [["absolute", "exactly"], ["semicolon", ";"], ["own", "own"]]
 
+# P18
 [[comments]]
-task = "P18"
 text = "Read every source first so a setup error stops the run before any work."
 marks = [["absolute", "every"]]
 
+# P18
 [[comments]]
-task = "P18"
-text = "Keep the earlier record as root; not required, but tidy."
-marks = [["semicolon", ";"]]
-
-[[comments]]
-task = "P18"
 text = "dict keeps first-seen order of roots"
 marks = [["agent", "dict keeps"]]

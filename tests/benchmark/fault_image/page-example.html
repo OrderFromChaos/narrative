@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page example</title>
+<style>
+html, body { margin: 0; background: #18181b; }
+body { color: #e4e4e7; font: 15px/1.45 system-ui, sans-serif; padding: 22px 28px 18px; width: 1044px; }
+h1 { font-size: 21px; margin: 0 0 12px; }
+h2 { font-size: 14px; font-weight: 600; color: #a1a1aa; margin: 14px 0 6px; }
+code, .list, .entry > span:first-child { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; }
+.list { font-size: 15px; line-height: 1.6; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
+  padding: 10px 14px; }
+.row { white-space: pre; min-height: 0.7em; }
+.row.first::before { content: '# '; color: #71717a; }
+.row.wrapped { padding-left: 2ch; }
+mark { color: #111; border-radius: 3px; padding: 1px 2px; }
+[data-number]::after { content: attr(data-number); font: 600 9px system-ui, sans-serif; vertical-align: super;
+  line-height: 0; margin-left: 1px; }
+span[data-number]::after { color: #a1a1aa; }
+.legend { display: grid; grid-template-columns: repeat(2, max-content 1fr max-content); column-gap: 10px; row-gap: 4px;
+  align-items: baseline; font-size: 14px; margin-top: 14px; }
+.legend.rated { grid-template-columns: repeat(2, max-content 1fr 56px 38px); }
+.legend > div { display: contents; }
+.legend > div:nth-child(even) > span:first-child { margin-left: 30px; }
+.entry > span { white-space: nowrap; }
+.head { font-size: 13px; color: #a1a1aa; }
+.rate { text-align: right; font-variant-numeric: tabular-nums; }
+p code, .label code { background: #2e2e34; border-radius: 3px; padding: 0 3px; font-size: 13px; }
+/* the colours of page/a11y-dark.css, for the token classes of Pygments */
+[class^='syntax-c'] { color: #d4d0ab; }
+[class^='syntax-k'], .syntax-ow { color: #dcc6e0; }
+.syntax-kc, .syntax-nb, [class^='syntax-m'] { color: #f5ab35; }
+.syntax-nf, .syntax-nc { color: #00e0e0; }
+[class^='syntax-s'] { color: #abe338; }
+.f-question { background: #00ffdd; }
+.f-promotion { background: #229900; }
+.f-strawman { background: #999999; }
+.f-setup { background: #0088dd; }
+.f-intensifier { background: #ffdd00; }
+.f-release { background: #ff3333; }
+.f-label { background: #ee3399; }
+.f-agent { background: #ffffee; }
+.f-condition { background: #998800; }
+.f-negation { background: #9966ff; }
+.f-contrast { background: #33ccee; }
+.f-signpost { background: #ddccff; }
+.f-vague { background: #99ff44; }
+.f-coined { background: #ffaaaa; }
+.f-kicker { background: #009988; }
+.f-exclamation { background: #ff8800; }
+</style>
+</head>
+<body>
+<h1>Page example</h1>
+<h2>report.md</h2>
+<div class="list">
+<div class="row"># <mark class="f-question" data-number="1">Why Does the New Timetable Matter?</mark></div>
+<div class="row"></div>
+<div class="row">Our <mark class="f-promotion" data-number="2">cutting-edge</mark> timetable <mark class="f-strawman" data-number="3">isn&#x27;t just faster. It&#x27;s</mark> a <mark class="f-promotion" data-number="2">game-changing</mark> way to travel.</div>
+<div class="row"></div>
+<div class="row"><mark class="f-setup" data-number="4">The result?</mark> Delays on Route 12 fell <mark class="f-intensifier" data-number="5">significantly</mark>, and <mark class="f-release" data-number="6">older versions</mark> of the timetable are gone.</div>
+<div class="row"></div>
+<div class="row"><mark class="f-label" data-number="7">The fix:</mark> one more bus. The <mark class="f-agent" data-number="8">timetable knows</mark> which buses are late, and <mark class="f-agent" data-number="8">it sends</mark> a spare bus.</div>
+<div class="row"></div>
+<div class="row"><mark class="f-condition" data-number="9">With a full depot</mark>, the 08:10 bus waits. <mark class="f-negation" data-number="10">No driver</mark> skips a break, and breaks are 20 minutes<mark class="f-contrast" data-number="11">, not 15</mark>.</div>
+<div class="row"></div>
+<div class="row"><mark class="f-signpost" data-number="12">It&#x27;s worth noting that</mark> a <mark class="f-vague" data-number="13">big delay</mark> counts toward the <mark class="f-coined" data-number="14">Delay Window</mark>.</div>
+<div class="row"></div>
+<div class="row"><mark class="f-kicker" data-number="15">In short</mark>, everyone wins<mark class="f-exclamation" data-number="16">!</mark></div>
+</div>
+<div class="legend">
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="entry"><span><mark class="f-question" data-number="1">Why ...?</mark></span><span class="label">question as a heading</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-promotion" data-number="2">cutting-edge</mark></span><span class="label">promotional word</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-strawman" data-number="3">isn&#x27;t just</mark></span><span class="label">denial of a claim that no one made</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-setup" data-number="4">The result?</mark></span><span class="label">question before the answer</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-intensifier" data-number="5">significantly</mark></span><span class="label">intensifier</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-release" data-number="6">older</mark></span><span class="label">release without a date or a number</span><span class="rate">NAR028</span></div>
+<div class="entry"><span><mark class="f-label" data-number="7">The fix:</mark></span><span class="label">label and a colon</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-agent" data-number="8">x knows</mark></span><span class="label">verb that the subject can&#x27;t do</span><span class="rate">NAR017</span></div>
+<div class="entry"><span><mark class="f-condition" data-number="9">With x,</mark></span><span class="label">condition without a verb</span><span class="rate">NAR026</span></div>
+<div class="entry"><span><mark class="f-negation" data-number="10">No x</mark></span><span class="label"><code>no</code> on a noun</span><span class="rate">NAR025</span></div>
+<div class="entry"><span><mark class="f-contrast" data-number="11">, not x</mark></span><span class="label">contrast with <code>, not</code></span><span class="rate">NAR024</span></div>
+<div class="entry"><span><mark class="f-signpost" data-number="12">note that</mark></span><span class="label">phrase about the text itself</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-vague" data-number="13">big</mark></span><span class="label">size without a number</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-coined" data-number="14">Window</mark></span><span class="label">coined term</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-kicker" data-number="15">In short</mark></span><span class="label">closing summary</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-exclamation" data-number="16">!</mark></span><span class="label">exclamation mark</span><span class="rate"></span></div>
+</div>
+</body>
+</html>

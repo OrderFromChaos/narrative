@@ -293,10 +293,9 @@ timeouts at module level. (R3a-12)
   **The DB-API is the standing exception.** `sqlite3.executemany` takes a sequence per row and
   raises `ProgrammingError: parameters are of unsupported type` on a dataclass. Instead, use a
   `NamedTuple` for rows. It is a tuple, so `executemany` takes a `NamedTuple`. Its fields have
-  names. Use `?` placeholders, and say why in a comment. (`R8-D27`, `R10-namedtuple-rows`)
+  names. Use `?` placeholders. (`R8-D27`, `R10-namedtuple-rows`)
 
   ```python
-  # sqlite3.Cursor.executemany() rejects dataclass rows. A NamedTuple is used instead
   class FindingRow(NamedTuple):
       path: str
       line: int

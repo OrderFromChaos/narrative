@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python function before and after Narrative</title>
+<style>
+html, body { margin: 0; background: #18181b; }
+body { color: #e4e4e7; font: 15px/1.45 system-ui, sans-serif; padding: 22px 28px 18px; width: 1044px; }
+h1 { font-size: 21px; margin: 0 0 12px; }
+h2 { font-size: 14px; font-weight: 600; color: #a1a1aa; margin: 14px 0 6px; }
+code, .list, .entry > span:first-child { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; }
+.list { font-size: 15px; line-height: 1.6; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
+  padding: 10px 14px; }
+.row { white-space: pre; min-height: 0.7em; }
+.row.first::before { content: '# '; color: #71717a; }
+.row.wrapped { padding-left: 2ch; }
+mark { color: #111; border-radius: 3px; padding: 1px 2px; }
+[data-number]::after { content: attr(data-number); font: 600 9px system-ui, sans-serif; vertical-align: super;
+  line-height: 0; margin-left: 1px; }
+span[data-number]::after { color: #a1a1aa; }
+.legend { display: grid; grid-template-columns: repeat(2, max-content 1fr max-content); column-gap: 10px; row-gap: 4px;
+  align-items: baseline; font-size: 14px; margin-top: 14px; }
+.legend.rated { grid-template-columns: repeat(2, max-content 1fr 56px 38px); }
+.legend > div { display: contents; }
+.legend > div:nth-child(even) > span:first-child { margin-left: 30px; }
+.entry > span { white-space: nowrap; }
+.head { font-size: 13px; color: #a1a1aa; }
+.rate { text-align: right; font-variant-numeric: tabular-nums; }
+p code, .label code { background: #2e2e34; border-radius: 3px; padding: 0 3px; font-size: 13px; }
+/* the colours of page/a11y-dark.css, for the token classes of Pygments */
+[class^='syntax-c'] { color: #d4d0ab; }
+[class^='syntax-k'], .syntax-ow { color: #dcc6e0; }
+.syntax-kc, .syntax-nb, [class^='syntax-m'] { color: #f5ab35; }
+.syntax-nf, .syntax-nc { color: #00e0e0; }
+[class^='syntax-s'] { color: #abe338; }
+.f-name { background: #99ff44; }
+.f-annotation { background: #ff8800; }
+.f-subject { background: #ddccff; }
+.f-semicolon { background: #ffdd00; }
+.f-contrast { background: #33ccee; }
+.f-abbreviation { background: #ff3333; }
+.f-pronoun { background: #ee3399; }
+.f-agent { background: #ffffee; }
+.f-story { background: #9966ff; }
+.f-own { background: #ffaaaa; }
+.f-tuple { background: #00ffdd; }
+</style>
+</head>
+<body>
+<h1>Python function before and after Narrative</h1>
+<h2>Before</h2>
+<div class="list">
+<div class="row">def <mark class="f-name" data-number="1">nearest_enchant_dungeon</mark>(<mark class="f-annotation" data-number="2">row</mark>):</div>
+<div class="row">    &quot;&quot;&quot;Closest Roguelike dungeon whose generated layout contains an enchantment table,</div>
+<div class="row">    with the table&#x27;s exact position. <mark class="f-subject" data-number="3">Requires rows</mark> from a sweep new enough to emit</div>
+<div class="row">    enchant_tables (probe &gt;= 555df65b)<mark class="f-semicolon" data-number="4">; older</mark> rows yield None everywhere, which reads as</div>
+<div class="row">    &quot;no data&quot;<mark class="f-contrast" data-number="5">, not &quot;no dungeon&quot;</mark>.&quot;&quot;&quot;</div>
+<div class="row">    <mark class="f-abbreviation" data-number="6">sx, _, sz</mark> = row[&quot;spawn&quot;]</div>
+<div class="row">    best = None</div>
+<div class="row">    for <mark class="f-abbreviation" data-number="6">d</mark> in row.get(&quot;dungeons&quot;) or []:</div>
+<div class="row">        for <mark class="f-abbreviation" data-number="6">p</mark> in d.get(&quot;enchant_tables&quot;) or []:</div>
+<div class="row">            # Distance to the TABLE BLOCK<mark class="f-contrast" data-number="5">, not to</mark> <mark class="f-pronoun" data-number="7">its</mark> dungeon&#x27;s trigger chunk. A dungeon</div>
+<div class="row">            # sprawls, so the two differ by up to ~70 blocks: <mark class="f-agent" data-number="8">one seed reported</mark> &quot;350</div>
+<div class="row">            # <mark class="f-story" data-number="9">blocks&quot; beside a tp for a table that is actually 279 away</mark>. The prefilter&#x27;s</div>
+<div class="row">            # <mark class="f-own" data-number="10">own</mark> enchant gate measures table position, so ranking on the trigger also</div>
+<div class="row">            # <mark class="f-agent" data-number="8">disagreed</mark> with which seeds <mark class="f-agent" data-number="8">the sweep had kept</mark>.</div>
+<div class="row">            <mark class="f-abbreviation" data-number="6">dd</mark> = dist(sx, sz, p[0], p[2])</div>
+<div class="row">            if best is None or dd &lt; best[0]:</div>
+<div class="row">                best = <mark class="f-tuple" data-number="11">(dd, p[0], p[1], p[2], d.get(&quot;tower&quot;))</mark></div>
+<div class="row">    return best</div>
+</div>
+<h2>After</h2>
+<div class="list">
+<div class="row"><span class="syntax-k">def</span><span class="syntax-w"> </span><span class="syntax-nf">findNearestEnchantTable</span><span class="syntax-p">(</span><span class="syntax-n">sweep_row</span><span class="syntax-p">:</span> <span class="syntax-n">Mapping</span><span class="syntax-p">[</span><span class="syntax-nb">str</span><span class="syntax-p">,</span> <span class="syntax-n">Any</span><span class="syntax-p">])</span> <span class="syntax-o">-&gt;</span> <span class="syntax-n">EnchantTable</span> <span class="syntax-o">|</span> <span class="syntax-kc">None</span><span class="syntax-p">:</span></div>
+<div class="row">    <span class="syntax-n">spawn_x</span><span class="syntax-p">,</span> <span class="syntax-n">_</span><span class="syntax-p">,</span> <span class="syntax-n">spawn_z</span> <span class="syntax-o">=</span> <span class="syntax-n">sweep_row</span><span class="syntax-p">[</span><span class="syntax-s1">'spawn'</span><span class="syntax-p">]</span></div>
+<div class="row">    <span class="syntax-n">enchant_tables</span><span class="syntax-p">:</span> <span class="syntax-nb">list</span><span class="syntax-p">[</span><span class="syntax-n">EnchantTable</span><span class="syntax-p">]</span> <span class="syntax-o">=</span> <span class="syntax-p">[]</span></div>
+<div class="row">    <span class="syntax-k">for</span> <span class="syntax-n">dungeon</span> <span class="syntax-ow">in</span> <span class="syntax-n">sweep_row</span><span class="syntax-o">.</span><span class="syntax-n">get</span><span class="syntax-p">(</span><span class="syntax-s1">'dungeons'</span><span class="syntax-p">)</span> <span class="syntax-ow">or</span> <span class="syntax-p">[]:</span></div>
+<div class="row">        <span class="syntax-c1"># sweeps from probes older than 555df65b lack the enchant_tables key</span></div>
+<div class="row">        <span class="syntax-k">for</span> <span class="syntax-n">x</span><span class="syntax-p">,</span> <span class="syntax-n">y</span><span class="syntax-p">,</span> <span class="syntax-n">z</span> <span class="syntax-ow">in</span> <span class="syntax-n">dungeon</span><span class="syntax-o">.</span><span class="syntax-n">get</span><span class="syntax-p">(</span><span class="syntax-s1">'enchant_tables'</span><span class="syntax-p">)</span> <span class="syntax-ow">or</span> <span class="syntax-p">[]:</span></div>
+<div class="row">            <span class="syntax-c1"># an enchantment table can be 70 blocks from the dungeon's trigger chunk</span></div>
+<div class="row">            <span class="syntax-n">blocks_from_spawn</span> <span class="syntax-o">=</span> <span class="syntax-n">math</span><span class="syntax-o">.</span><span class="syntax-n">dist</span><span class="syntax-p">((</span><span class="syntax-n">spawn_x</span><span class="syntax-p">,</span> <span class="syntax-n">spawn_z</span><span class="syntax-p">),</span> <span class="syntax-p">(</span><span class="syntax-n">x</span><span class="syntax-p">,</span> <span class="syntax-n">z</span><span class="syntax-p">))</span></div>
+<div class="row">            <span class="syntax-n">enchant_tables</span><span class="syntax-o">.</span><span class="syntax-n">append</span><span class="syntax-p">(</span><span class="syntax-n">EnchantTable</span><span class="syntax-p">(</span><span class="syntax-n">blocks_from_spawn</span><span class="syntax-p">,</span> <span class="syntax-n">x</span><span class="syntax-p">,</span> <span class="syntax-n">y</span><span class="syntax-p">,</span> <span class="syntax-n">z</span><span class="syntax-p">,</span> <span class="syntax-n">dungeon</span><span class="syntax-o">.</span><span class="syntax-n">get</span><span class="syntax-p">(</span><span class="syntax-s1">'tower'</span><span class="syntax-p">)))</span></div>
+<div class="row">    <span class="syntax-k">return</span> <span class="syntax-nb">min</span><span class="syntax-p">(</span><span class="syntax-n">enchant_tables</span><span class="syntax-p">,</span> <span class="syntax-n">key</span><span class="syntax-o">=</span><span class="syntax-k">lambda</span> <span class="syntax-n">enchant_table</span><span class="syntax-p">:</span> <span class="syntax-n">enchant_table</span><span class="syntax-o">.</span><span class="syntax-n">blocks_from_spawn</span><span class="syntax-p">,</span> <span class="syntax-n">default</span><span class="syntax-o">=</span><span class="syntax-kc">None</span><span class="syntax-p">)</span></div>
+<div class="row"></div>
+<div class="row"><span class="syntax-k">class</span><span class="syntax-w"> </span><span class="syntax-nc">EnchantTable</span><span class="syntax-p">(</span><span class="syntax-n">NamedTuple</span><span class="syntax-p">):</span></div>
+<div class="row">    <span class="syntax-n">blocks_from_spawn</span><span class="syntax-p">:</span> <span class="syntax-nb">float</span></div>
+<div class="row">    <span class="syntax-n">x</span><span class="syntax-p">:</span> <span class="syntax-nb">int</span></div>
+<div class="row">    <span class="syntax-n">y</span><span class="syntax-p">:</span> <span class="syntax-nb">int</span></div>
+<div class="row">    <span class="syntax-n">z</span><span class="syntax-p">:</span> <span class="syntax-nb">int</span></div>
+<div class="row">    <span class="syntax-n">tower</span><span class="syntax-p">:</span> <span class="syntax-nb">str</span> <span class="syntax-o">|</span> <span class="syntax-kc">None</span></div>
+</div>
+<div class="legend">
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="entry"><span><mark class="f-name" data-number="1">nearest_x</mark></span><span class="label">function name without a verb</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-annotation" data-number="2">(row)</mark></span><span class="label">missing type annotation</span><span class="rate">ANN001</span></div>
+<div class="entry"><span><mark class="f-subject" data-number="3">Requires</mark></span><span class="label">sentence with the subject cut</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-semicolon" data-number="4">; x</mark></span><span class="label">semicolon</span><span class="rate">NAR013</span></div>
+<div class="entry"><span><mark class="f-contrast" data-number="5">, not x</mark></span><span class="label">contrast with <code>, not</code></span><span class="rate">NAR024</span></div>
+<div class="entry"><span><mark class="f-abbreviation" data-number="6">sx, d, dd</mark></span><span class="label">abbreviated name</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-pronoun" data-number="7">its</mark></span><span class="label"><code>its</code> after two nouns</span><span class="rate">NAR022</span></div>
+<div class="entry"><span><mark class="f-agent" data-number="8">x knows</mark></span><span class="label">verb that the subject can&#x27;t do</span><span class="rate">NAR017</span></div>
+<div class="entry"><span><mark class="f-story" data-number="9">279 away</mark></span><span class="label">story of a bug</span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-own" data-number="10">own</mark></span><span class="label">possessive <code>own</code></span><span class="rate">NAR018</span></div>
+<div class="entry"><span><mark class="f-tuple" data-number="11">(a, b, c)</mark></span><span class="label">tuple in place of a named record</span><span class="rate"></span></div>
+</div>
+</body>
+</html>

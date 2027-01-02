@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Python example</title>
+<style>
+html, body { margin: 0; background: #18181b; }
+body { color: #e4e4e7; font: 15px/1.45 system-ui, sans-serif; padding: 22px 28px 18px; width: 1044px; }
+h1 { font-size: 21px; margin: 0 0 12px; }
+h2 { font-size: 14px; font-weight: 600; color: #a1a1aa; margin: 14px 0 6px; }
+code, .list, .entry > span:first-child { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; }
+.list { font-size: 15px; line-height: 1.6; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
+  padding: 10px 14px; }
+.row { white-space: pre; min-height: 0.7em; }
+.row.first::before { content: '# '; color: #71717a; }
+.row.wrapped { padding-left: 2ch; }
+mark { color: #111; border-radius: 3px; padding: 1px 2px; }
+[data-number]::after { content: attr(data-number); font: 600 9px system-ui, sans-serif; vertical-align: super;
+  line-height: 0; margin-left: 1px; }
+span[data-number]::after { color: #a1a1aa; }
+.legend { display: grid; grid-template-columns: repeat(2, max-content 1fr max-content); column-gap: 10px; row-gap: 4px;
+  align-items: baseline; font-size: 14px; margin-top: 14px; }
+.legend.rated { grid-template-columns: repeat(2, max-content 1fr 56px 38px); }
+.legend > div { display: contents; }
+.legend > div:nth-child(even) > span:first-child { margin-left: 30px; }
+.entry > span { white-space: nowrap; }
+.head { font-size: 13px; color: #a1a1aa; }
+.rate { text-align: right; font-variant-numeric: tabular-nums; }
+p code, .label code { background: #2e2e34; border-radius: 3px; padding: 0 3px; font-size: 13px; }
+/* the colours of page/a11y-dark.css, for the token classes of Pygments */
+[class^='syntax-c'] { color: #d4d0ab; }
+[class^='syntax-k'], .syntax-ow { color: #dcc6e0; }
+.syntax-kc, .syntax-nb, [class^='syntax-m'] { color: #f5ab35; }
+.syntax-nf, .syntax-nc { color: #00e0e0; }
+[class^='syntax-s'] { color: #abe338; }
+.f-imports { background: #ffaaaa; }
+.f-value { background: #ffdd00; }
+.f-positional { background: #998800; }
+.f-contract { background: #9966ff; }
+.f-path { background: #00ffdd; }
+.f-broad { background: #ff8800; }
+.f-global { background: #ee3399; }
+.f-hasattr { background: #ffffee; }
+.f-grouping { background: #0088dd; }
+.f-fixme { background: #229900; }
+.f-annotation { background: #009988; }
+.f-docstring { background: #ddccff; }
+.f-shadow { background: #ff3333; }
+.f-raises { background: #99ff44; }
+.f-fallback { background: #33ccee; }
+</style>
+</head>
+<body>
+<h1>Python example</h1>
+<h2>billing.py</h2>
+<div class="list">
+<div class="row">import <mark class="f-imports" data-number="1">json, os</mark></div>
+<div class="row">from enum import Enum</div>
+<div class="row"></div>
+<div class="row">RATES = {}</div>
+<div class="row">RETRY_DELAY_SECONDS = 30  <mark class="f-value" data-number="2"># retry every 30 s</mark></div>
+<div class="row"></div>
+<div class="row">class Status(Enum):</div>
+<div class="row">    DRAFT = &#x27;draft&#x27;</div>
+<div class="row">    SENT = &#x27;sent&#x27;</div>
+<div class="row"></div>
+<div class="row">class Invoice:</div>
+<div class="row">    def load(<mark class="f-positional" data-number="3">self, folder, currency, strict, retries</mark>):</div>
+<div class="row">        <mark class="f-contract" data-number="4"># returns None for a missing file</mark></div>
+<div class="row">        try:</div>
+<div class="row">            with open(<mark class="f-path" data-number="5">os.path.join(folder, &#x27;invoice.json&#x27;)</mark>) as f:</div>
+<div class="row">                data = json.load(f)</div>
+<div class="row">        except <mark class="f-broad" data-number="6">Exception</mark>:</div>
+<div class="row">            return None</div>
+<div class="row">        <mark class="f-global" data-number="7">RATES.clear()</mark></div>
+<div class="row">        if <mark class="f-hasattr" data-number="8">hasattr(self, &#x27;due&#x27;)</mark> <mark class="f-grouping" data-number="9">and strict or</mark> retries &gt; 3:</div>
+<div class="row">            <mark class="f-fixme" data-number="10"># FIXME: compares a date with a string</mark></div>
+<div class="row">            self.late = self.due &lt; data[&#x27;sent&#x27;]</div>
+<div class="row">        self.data = data</div>
+<div class="row"></div>
+<div class="row">    def groupParts(self) -&gt; <mark class="f-annotation" data-number="11">dict[str, list[tuple[int, dict[str, float]]]]</mark>:</div>
+<div class="row">        return {line[&#x27;sku&#x27;]: line[&#x27;parts&#x27;] for line in self.data[&#x27;lines&#x27;]}</div>
+<div class="row"></div>
+<div class="row">    def isDraft(self) -&gt; bool:</div>
+<div class="row">        <mark class="f-docstring" data-number="12">&quot;&quot;&quot;Return whether the invoice is a draft.&quot;&quot;&quot;</mark></div>
+<div class="row">        return self.data[&#x27;status&#x27;] == &#x27;draft&#x27;</div>
+<div class="row"></div>
+<div class="row">def refreshRates(raw_rates: dict[str, float]) -&gt; None:</div>
+<div class="row">    <mark class="f-shadow" data-number="13">RATES</mark> = dict(raw_rates)</div>
+<div class="row"></div>
+<div class="row">def labelFor(status: Status) -&gt; str:</div>
+<div class="row">    <mark class="f-raises" data-number="14">&quot;&quot;&quot;Return the label on the invoice page.&quot;&quot;&quot;</mark></div>
+<div class="row">    match status:</div>
+<div class="row">        case Status.DRAFT:</div>
+<div class="row">            return &#x27;Draft&#x27;</div>
+<div class="row">        <mark class="f-fallback" data-number="15">case _</mark>:</div>
+<div class="row">            raise ValueError(status)</div>
+</div>
+<div class="legend">
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="entry"><span><mark class="f-imports" data-number="1">json, os</mark></span><span class="label">two imports on one line</span><span class="rate">E401</span></div>
+<div class="entry"><span><mark class="f-value" data-number="2">30 s</mark></span><span class="label">value of a constant in a comment</span><span class="rate">NAR027</span></div>
+<div class="entry"><span><mark class="f-positional" data-number="3">a, b, c, d</mark></span><span class="label">more than 3 positional parameters on a line</span><span class="rate">NAR003</span></div>
+<div class="entry"><span><mark class="f-contract" data-number="4">returns x</mark></span><span class="label">return contract in a comment</span><span class="rate">NAR019</span></div>
+<div class="entry"><span><mark class="f-path" data-number="5">os.path</mark></span><span class="label"><code>os.path</code> in place of <code>pathlib</code></span><span class="rate">PTH118</span></div>
+<div class="entry"><span><mark class="f-broad" data-number="6">Exception</mark></span><span class="label">catch of <code>Exception</code></span><span class="rate"></span></div>
+<div class="entry"><span><mark class="f-global" data-number="7">X.clear()</mark></span><span class="label">module state changed without <code>global</code></span><span class="rate">NAR001</span></div>
+<div class="entry"><span><mark class="f-hasattr" data-number="8">hasattr</mark></span><span class="label">attribute missing on some paths</span><span class="rate">NAR002</span></div>
+<div class="entry"><span><mark class="f-grouping" data-number="9">a and b or</mark></span><span class="label"><code>and</code> inside <code>or</code> without parentheses</span><span class="rate">NAR007</span></div>
+<div class="entry"><span><mark class="f-fixme" data-number="10">FIXME</mark></span><span class="label"><code>FIXME</code> in code that runs</span><span class="rate">NAR010</span></div>
+<div class="entry"><span><mark class="f-annotation" data-number="11">dict[...]</mark></span><span class="label">type that needs a name</span><span class="rate">NAR005</span></div>
+<div class="entry"><span><mark class="f-docstring" data-number="12">&quot;&quot;&quot;...&quot;&quot;&quot;</mark></span><span class="label">docstring on a one-line function</span><span class="rate">NAR023</span></div>
+<div class="entry"><span><mark class="f-shadow" data-number="13">X = ...</mark></span><span class="label">local that hides a module name</span><span class="rate">NAR006</span></div>
+<div class="entry"><span><mark class="f-raises" data-number="14">&quot;&quot;&quot;...&quot;&quot;&quot;</mark></span><span class="label">docstring without <code>Raises:</code></span><span class="rate">NAR004</span></div>
+<div class="entry"><span><mark class="f-fallback" data-number="15">case _</mark></span><span class="label">fallback arm in a <code>match</code> over an enum</span><span class="rate"></span></div>
+</div>
+</body>
+</html>

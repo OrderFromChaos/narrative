@@ -1,0 +1,143 @@
+# Before is a function of gtnh-determinism at commit 6d12e3e. After is the output of one agent on 2027-01-01, with the
+# skill of commit 60e0a93 and the change of R16-namedtuple-comment. The image leaves out the divider above the class. A
+# fault with a lint code is a finding of verify.py of nar:python on Before. The other faults are marked by hand.
+
+title = "Python function before and after Narrative"
+fault_header = "Rule"
+
+[[faults]]
+key = "name"
+label = "function name without a verb"
+colour = "#99ff44"
+sample = "nearest_x"
+
+[[faults]]
+key = "annotation"
+label = "missing type annotation"
+colour = "#ff8800"
+sample = "(row)"
+lint_code = "ANN001"
+
+[[faults]]
+key = "subject"
+label = "sentence with the subject cut"
+colour = "#ddccff"
+sample = "Requires"
+
+[[faults]]
+key = "semicolon"
+label = "semicolon"
+colour = "#ffdd00"
+sample = "; x"
+lint_code = "NAR013"
+
+[[faults]]
+key = "contrast"
+label = "contrast with `, not`"
+colour = "#33ccee"
+sample = ", not x"
+lint_code = "NAR024"
+
+[[faults]]
+key = "abbreviation"
+label = "abbreviated name"
+colour = "#ff3333"
+sample = "sx, d, dd"
+
+[[faults]]
+key = "pronoun"
+label = "`its` after two nouns"
+colour = "#ee3399"
+sample = "its"
+lint_code = "NAR022"
+
+[[faults]]
+key = "agent"
+label = "verb that the subject can't do"
+colour = "#ffffee"
+sample = "x knows"
+lint_code = "NAR017"
+
+[[faults]]
+key = "story"
+label = "story of a bug"
+colour = "#9966ff"
+sample = "279 away"
+
+[[faults]]
+key = "own"
+label = "possessive `own`"
+colour = "#ffaaaa"
+sample = "own"
+lint_code = "NAR018"
+
+[[faults]]
+key = "tuple"
+label = "tuple in place of a named record"
+colour = "#00ffdd"
+sample = "(a, b, c)"
+
+[[blocks]]
+title = "Before"
+code = '''
+def nearest_enchant_dungeon(row):
+    """Closest Roguelike dungeon whose generated layout contains an enchantment table,
+    with the table's exact position. Requires rows from a sweep new enough to emit
+    enchant_tables (probe >= 555df65b); older rows yield None everywhere, which reads as
+    "no data", not "no dungeon"."""
+    sx, _, sz = row["spawn"]
+    best = None
+    for d in row.get("dungeons") or []:
+        for p in d.get("enchant_tables") or []:
+            # Distance to the TABLE BLOCK, not to its dungeon's trigger chunk. A dungeon
+            # sprawls, so the two differ by up to ~70 blocks: one seed reported "350
+            # blocks" beside a tp for a table that is actually 279 away. The prefilter's
+            # own enchant gate measures table position, so ranking on the trigger also
+            # disagreed with which seeds the sweep had kept.
+            dd = dist(sx, sz, p[0], p[2])
+            if best is None or dd < best[0]:
+                best = (dd, p[0], p[1], p[2], d.get("tower"))
+    return best
+'''
+marks = [
+    { line = 1, fault = "name", words = "nearest_enchant_dungeon" },
+    { line = 1, fault = "annotation", words = "row" },
+    { line = 3, fault = "subject", words = "Requires rows" },
+    { line = 4, fault = "semicolon", words = "; older" },
+    { line = 5, fault = "contrast", words = ', not "no dungeon"' },
+    { line = 6, fault = "abbreviation", words = "sx, _, sz" },
+    { line = 8, fault = "abbreviation", words = "d" },
+    { line = 9, fault = "abbreviation", words = "p" },
+    { line = 10, fault = "contrast", words = ", not to" },
+    { line = 10, fault = "pronoun", words = "its" },
+    { line = 11, fault = "agent", words = "one seed reported" },
+    { line = 12, fault = "story", words = 'blocks" beside a tp for a table that is actually 279 away' },
+    { line = 13, fault = "own", words = "own" },
+    { line = 14, fault = "agent", words = "disagreed" },
+    { line = 14, fault = "agent", words = "the sweep had kept" },
+    { line = 15, fault = "abbreviation", words = "dd" },
+    { line = 17, fault = "tuple", words = '(dd, p[0], p[1], p[2], d.get("tower"))' },
+]
+
+[[blocks]]
+title = "After"
+language = "python"
+code = '''
+def findNearestEnchantTable(sweep_row: Mapping[str, Any]) -> EnchantTable | None:
+    spawn_x, _, spawn_z = sweep_row['spawn']
+    enchant_tables: list[EnchantTable] = []
+    for dungeon in sweep_row.get('dungeons') or []:
+        # sweeps from probes older than 555df65b lack the enchant_tables key
+        for x, y, z in dungeon.get('enchant_tables') or []:
+            # an enchantment table can be 70 blocks from the dungeon's trigger chunk
+            blocks_from_spawn = math.dist((spawn_x, spawn_z), (x, z))
+            enchant_tables.append(EnchantTable(blocks_from_spawn, x, y, z, dungeon.get('tower')))
+    return min(enchant_tables, key=lambda enchant_table: enchant_table.blocks_from_spawn, default=None)
+
+class EnchantTable(NamedTuple):
+    blocks_from_spawn: float
+    x: int
+    y: int
+    z: int
+    tower: str | None
+'''

@@ -7,20 +7,32 @@
 html, body { margin: 0; background: #18181b; }
 body { color: #e4e4e7; font: 15px/1.45 system-ui, sans-serif; padding: 22px 28px 18px; width: 1044px; }
 h1 { font-size: 21px; margin: 0 0 12px; }
+h2 { font-size: 14px; font-weight: 600; color: #a1a1aa; margin: 14px 0 6px; }
 code, .list, .entry > span:first-child { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; }
-.list { font-size: 15px; line-height: 1.7; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
+.list { font-size: 15px; line-height: 1.6; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
   padding: 10px 14px; }
-.row { display: flex; white-space: pre; }
-.task { flex: 0 0 4.5ch; color: #a1a1aa; }
+.row { white-space: pre; min-height: 0.7em; }
+.row.first::before { content: '# '; color: #71717a; }
+.row.wrapped { padding-left: 2ch; }
 mark { color: #111; border-radius: 3px; padding: 1px 2px; }
-.legend { display: grid; grid-template-columns: max-content max-content; justify-content: space-between; row-gap: 3px;
-  margin-top: 14px; }
-.entry, .head { display: grid; grid-template-columns: 76px 1fr 62px 44px; column-gap: 6px; align-items: baseline;
-  font-size: 14px; }
-.label { white-space: nowrap; }
+[data-number]::after { content: attr(data-number); font: 600 9px system-ui, sans-serif; vertical-align: super;
+  line-height: 0; margin-left: 1px; }
+span[data-number]::after { color: #a1a1aa; }
+.legend { display: grid; grid-template-columns: repeat(2, max-content 1fr max-content); column-gap: 10px; row-gap: 4px;
+  align-items: baseline; font-size: 14px; margin-top: 14px; }
+.legend.rated { grid-template-columns: repeat(2, max-content 1fr 56px 38px); }
+.legend > div { display: contents; }
+.legend > div:nth-child(even) > span:first-child { margin-left: 30px; }
+.entry > span { white-space: nowrap; }
 .head { font-size: 13px; color: #a1a1aa; }
 .rate { text-align: right; font-variant-numeric: tabular-nums; }
 p code, .label code { background: #2e2e34; border-radius: 3px; padding: 0 3px; font-size: 13px; }
+/* the colours of page/a11y-dark.css, for the token classes of Pygments */
+[class^='syntax-c'] { color: #d4d0ab; }
+[class^='syntax-k'], .syntax-ow { color: #dcc6e0; }
+.syntax-kc, .syntax-nb, [class^='syntax-m'] { color: #f5ab35; }
+.syntax-nf, .syntax-nc { color: #00e0e0; }
+[class^='syntax-s'] { color: #abe338; }
 /*FAULTS*/
 </style>
 </head>

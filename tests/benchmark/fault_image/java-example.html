@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Java example</title>
+<style>
+html, body { margin: 0; background: #18181b; }
+body { color: #e4e4e7; font: 15px/1.45 system-ui, sans-serif; padding: 22px 28px 18px; width: 1044px; }
+h1 { font-size: 21px; margin: 0 0 12px; }
+h2 { font-size: 14px; font-weight: 600; color: #a1a1aa; margin: 14px 0 6px; }
+code, .list, .entry > span:first-child { font-family: ui-monospace, 'DejaVu Sans Mono', monospace; }
+.list { font-size: 15px; line-height: 1.6; background: #0f0f12; border: 1px solid #3f3f46; border-radius: 6px;
+  padding: 10px 14px; }
+.row { white-space: pre; min-height: 0.7em; }
+.row.first::before { content: '# '; color: #71717a; }
+.row.wrapped { padding-left: 2ch; }
+mark { color: #111; border-radius: 3px; padding: 1px 2px; }
+[data-number]::after { content: attr(data-number); font: 600 9px system-ui, sans-serif; vertical-align: super;
+  line-height: 0; margin-left: 1px; }
+span[data-number]::after { color: #a1a1aa; }
+.legend { display: grid; grid-template-columns: repeat(2, max-content 1fr max-content); column-gap: 10px; row-gap: 4px;
+  align-items: baseline; font-size: 14px; margin-top: 14px; }
+.legend.rated { grid-template-columns: repeat(2, max-content 1fr 56px 38px); }
+.legend > div { display: contents; }
+.legend > div:nth-child(even) > span:first-child { margin-left: 30px; }
+.entry > span { white-space: nowrap; }
+.head { font-size: 13px; color: #a1a1aa; }
+.rate { text-align: right; font-variant-numeric: tabular-nums; }
+p code, .label code { background: #2e2e34; border-radius: 3px; padding: 0 3px; font-size: 13px; }
+/* the colours of page/a11y-dark.css, for the token classes of Pygments */
+[class^='syntax-c'] { color: #d4d0ab; }
+[class^='syntax-k'], .syntax-ow { color: #dcc6e0; }
+.syntax-kc, .syntax-nb, [class^='syntax-m'] { color: #f5ab35; }
+.syntax-nf, .syntax-nc { color: #00e0e0; }
+[class^='syntax-s'] { color: #abe338; }
+.f-javadoc { background: #009988; }
+.f-static { background: #998800; }
+.f-collection { background: #ffffee; }
+.f-final { background: #ff3333; }
+.f-order { background: #229900; }
+.f-default { background: #00ffdd; }
+.f-allocation { background: #ddccff; }
+.f-grouping { background: #0088dd; }
+.f-joined { background: #ffdd00; }
+.f-nulls { background: #ee3399; }
+.f-ordinal { background: #999999; }
+.f-log { background: #99ff44; }
+.f-cause { background: #ffaaaa; }
+.f-broad { background: #ff8800; }
+.f-literal { background: #9966ff; }
+.f-array { background: #33ccee; }
+</style>
+</head>
+<body>
+<h1>Java example</h1>
+<h2>TankPanel.java</h2>
+<div class="list">
+<div class="row">public final <mark class="f-javadoc" data-number="1">class TankPanel</mark> {</div>
+<div class="row"></div>
+<div class="row">    private static final Logger LOG = LogManager.getLogger(&quot;demo&quot;);</div>
+<div class="row">    <mark class="f-static" data-number="2">private static int drawCount</mark>;</div>
+<div class="row">    <mark class="f-final" data-number="4">private</mark> <mark class="f-collection" data-number="3">ArrayList&lt;Tank&gt;</mark> tanks = new ArrayList&lt;&gt;();</div>
+<div class="row"></div>
+<div class="row">    private static int <mark class="f-order" data-number="5">colour(Mode mode)</mark> {</div>
+<div class="row">        return switch (mode) {</div>
+<div class="row">            case INPUT -&gt; 0x3366FF;</div>
+<div class="row">            <mark class="f-default" data-number="6">default</mark> -&gt; 0xFF9933;</div>
+<div class="row">        };</div>
+<div class="row">    }</div>
+<div class="row"></div>
+<div class="row">    public void drawTanks(boolean isPaused, boolean isAdmin) {</div>
+<div class="row">        drawCount++;</div>
+<div class="row">        setColour(colour(Mode.INPUT));</div>
+<div class="row">        final List&lt;Tank&gt; visible = <mark class="f-allocation" data-number="7">new ArrayList&lt;&gt;(tanks)</mark>;</div>
+<div class="row">        if (<mark class="f-grouping" data-number="8">isPaused &amp;&amp; !visible.isEmpty() ||</mark> isAdmin) {</div>
+<div class="row">            drawText(StatCollector.<mark class="f-joined" data-number="9">translateToLocal(&quot;tank.count&quot;) + visible.size()</mark>, <mark class="f-nulls" data-number="10">null, null</mark>);</div>
+<div class="row">        }</div>
+<div class="row">    }</div>
+<div class="row"></div>
+<div class="row">    public void save(NBTTagCompound compound, Mode mode) {</div>
+<div class="row">        compound.setInteger(&quot;mode&quot;, <mark class="f-ordinal" data-number="11">mode.ordinal()</mark>);</div>
+<div class="row">        LOG.info(<mark class="f-log" data-number="12">&quot;saved &quot; + tanks.size() + &quot; tanks&quot;</mark>);</div>
+<div class="row">    }</div>
+<div class="row"></div>
+<div class="row">    public static String load(Path tankPath) {</div>
+<div class="row">        try {</div>
+<div class="row">            return Files.readString(tankPath);</div>
+<div class="row">        } catch (IOException exception) {</div>
+<div class="row">            throw <mark class="f-cause" data-number="13">new IllegalStateException(&quot;can&#x27;t read &quot; + tankPath)</mark>;</div>
+<div class="row">        }</div>
+<div class="row">    }</div>
+<div class="row"></div>
+<div class="row">    public static ChatComponentText reset(Runnable action) {</div>
+<div class="row">        try {</div>
+<div class="row">            action.run();</div>
+<div class="row">        } catch (<mark class="f-broad" data-number="14">Exception</mark> exception) {</div>
+<div class="row">            LOG.warn(&quot;tank.reset.failed&quot;);</div>
+<div class="row">        }</div>
+<div class="row">        return new ChatComponentText(<mark class="f-literal" data-number="15">&quot;Tanks reset&quot;</mark>);</div>
+<div class="row">    }</div>
+<div class="row"></div>
+<div class="row">    /** A tank fills or drains. */</div>
+<div class="row">    public enum Mode { INPUT, OUTPUT }</div>
+<div class="row"></div>
+<div class="row">    /** `amounts` has one entry per fluid, in millibuckets. */</div>
+<div class="row">    public record Tank(<mark class="f-array" data-number="16">int[] amounts</mark>) {}</div>
+<div class="row">}</div>
+</div>
+<div class="legend">
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="head"><span></span><span>Rule</span><span class="rate">Lint code</span></div>
+<div class="entry"><span><mark class="f-javadoc" data-number="1">class X</mark></span><span class="label">class without a javadoc</span><span class="rate">NAR118</span></div>
+<div class="entry"><span><mark class="f-static" data-number="2">static int</mark></span><span class="label">mutable static field</span><span class="rate">NAR110</span></div>
+<div class="entry"><span><mark class="f-collection" data-number="3">ArrayList</mark></span><span class="label">concrete collection type</span><span class="rate">NAR140</span></div>
+<div class="entry"><span><mark class="f-final" data-number="4">private x</mark></span><span class="label">field that could be <code>final</code></span><span class="rate">NAR141</span></div>
+<div class="entry"><span><mark class="f-order" data-number="5">colour()</mark></span><span class="label">method above the first caller</span><span class="rate">NAR101</span></div>
+<div class="entry"><span><mark class="f-default" data-number="6">default</mark></span><span class="label"><code>default</code> in a <code>switch</code> over an enum</span><span class="rate">NAR107</span></div>
+<div class="entry"><span><mark class="f-allocation" data-number="7">new X()</mark></span><span class="label">allocation in a draw method</span><span class="rate">NAR114-gtnh</span></div>
+<div class="entry"><span><mark class="f-grouping" data-number="8">a &amp;&amp; b ||</mark></span><span class="label"><code>&amp;&amp;</code> inside <code>||</code> without parentheses</span><span class="rate">NAR123</span></div>
+<div class="entry"><span><mark class="f-joined" data-number="9">&quot;x&quot; + n</mark></span><span class="label">joined text that players read</span><span class="rate">NAR112-gtnh</span></div>
+<div class="entry"><span><mark class="f-nulls" data-number="10">null, null</mark></span><span class="label">two or more <code>null</code> arguments</span><span class="rate">NAR102</span></div>
+<div class="entry"><span><mark class="f-ordinal" data-number="11">ordinal()</mark></span><span class="label"><code>ordinal()</code> in saved data</span><span class="rate">NAR105</span></div>
+<div class="entry"><span><mark class="f-log" data-number="12">&quot;x&quot; + n</mark></span><span class="label">log message with <code>+</code></span><span class="rate">NAR111</span></div>
+<div class="entry"><span><mark class="f-cause" data-number="13">throw</mark></span><span class="label">exception without the cause</span><span class="rate">NAR144</span></div>
+<div class="entry"><span><mark class="f-broad" data-number="14">Exception</mark></span><span class="label">catch of <code>Exception</code></span><span class="rate">NAR142</span></div>
+<div class="entry"><span><mark class="f-literal" data-number="15">&quot;text&quot;</mark></span><span class="label">text outside the lang file</span><span class="rate">NAR113-gtnh</span></div>
+<div class="entry"><span><mark class="f-array" data-number="16">int[]</mark></span><span class="label">array in a record</span><span class="rate">NAR108</span></div>
+</div>
+</body>
+</html>

@@ -1,0 +1,171 @@
+# The code is written for the image. A fault with a lint code is a finding of verify.py of nar:python on the code,
+# and the other faults are marked by hand.
+
+title = "Python example"
+fault_header = "Rule"
+
+[[faults]]
+key = "imports"
+label = "two imports on one line"
+colour = "#ffaaaa"
+sample = "json, os"
+lint_code = "E401"
+
+[[faults]]
+key = "value"
+label = "value of a constant in a comment"
+colour = "#ffdd00"
+sample = "30 s"
+lint_code = "NAR027"
+
+[[faults]]
+key = "positional"
+label = "more than 3 positional parameters on a line"
+colour = "#998800"
+sample = "a, b, c, d"
+lint_code = "NAR003"
+
+[[faults]]
+key = "contract"
+label = "return contract in a comment"
+colour = "#9966ff"
+sample = "returns x"
+lint_code = "NAR019"
+
+[[faults]]
+key = "path"
+label = "`os.path` in place of `pathlib`"
+colour = "#00ffdd"
+sample = "os.path"
+lint_code = "PTH118"
+
+[[faults]]
+key = "broad"
+label = "catch of `Exception`"
+colour = "#ff8800"
+sample = "Exception"
+
+[[faults]]
+key = "global"
+label = "module state changed without `global`"
+colour = "#ee3399"
+sample = "X.clear()"
+lint_code = "NAR001"
+
+[[faults]]
+key = "hasattr"
+label = "attribute missing on some paths"
+colour = "#ffffee"
+sample = "hasattr"
+lint_code = "NAR002"
+
+[[faults]]
+key = "grouping"
+label = "`and` inside `or` without parentheses"
+colour = "#0088dd"
+sample = "a and b or"
+lint_code = "NAR007"
+
+[[faults]]
+key = "fixme"
+label = "`FIXME` in code that runs"
+colour = "#229900"
+sample = "FIXME"
+lint_code = "NAR010"
+
+[[faults]]
+key = "annotation"
+label = "type that needs a name"
+colour = "#009988"
+sample = "dict[...]"
+lint_code = "NAR005"
+
+[[faults]]
+key = "docstring"
+label = "docstring on a one-line function"
+colour = "#ddccff"
+sample = '"""..."""'
+lint_code = "NAR023"
+
+[[faults]]
+key = "shadow"
+label = "local that hides a module name"
+colour = "#ff3333"
+sample = "X = ..."
+lint_code = "NAR006"
+
+[[faults]]
+key = "raises"
+label = "docstring without `Raises:`"
+colour = "#99ff44"
+sample = '"""..."""'
+lint_code = "NAR004"
+
+[[faults]]
+key = "fallback"
+label = "fallback arm in a `match` over an enum"
+colour = "#33ccee"
+sample = "case _"
+
+[[blocks]]
+title = "billing.py"
+code = '''
+import json, os
+from enum import Enum
+
+RATES = {}
+RETRY_DELAY_SECONDS = 30  # retry every 30 s
+
+class Status(Enum):
+    DRAFT = 'draft'
+    SENT = 'sent'
+
+class Invoice:
+    def load(self, folder, currency, strict, retries):
+        # returns None for a missing file
+        try:
+            with open(os.path.join(folder, 'invoice.json')) as f:
+                data = json.load(f)
+        except Exception:
+            return None
+        RATES.clear()
+        if hasattr(self, 'due') and strict or retries > 3:
+            # FIXME: compares a date with a string
+            self.late = self.due < data['sent']
+        self.data = data
+
+    def groupParts(self) -> dict[str, list[tuple[int, dict[str, float]]]]:
+        return {line['sku']: line['parts'] for line in self.data['lines']}
+
+    def isDraft(self) -> bool:
+        """Return whether the invoice is a draft."""
+        return self.data['status'] == 'draft'
+
+def refreshRates(raw_rates: dict[str, float]) -> None:
+    RATES = dict(raw_rates)
+
+def labelFor(status: Status) -> str:
+    """Return the label on the invoice page."""
+    match status:
+        case Status.DRAFT:
+            return 'Draft'
+        case _:
+            raise ValueError(status)
+'''
+marks = [
+    { line = 1, fault = "imports", words = "json, os" },
+    { line = 5, fault = "value", words = "# retry every 30 s" },
+    { line = 12, fault = "positional", words = "self, folder, currency, strict, retries" },
+    { line = 13, fault = "contract", words = "# returns None for a missing file" },
+    { line = 15, fault = "path", words = "os.path.join(folder, 'invoice.json')" },
+    { line = 17, fault = "broad", words = "Exception" },
+    { line = 19, fault = "global", words = "RATES.clear()" },
+    { line = 20, fault = "hasattr", words = "hasattr(self, 'due')" },
+    { line = 20, fault = "grouping", words = "and strict or" },
+    { line = 21, fault = "fixme", words = "# FIXME: compares a date with a string" },
+    { line = 25, fault = "annotation", words = "dict[str, list[tuple[int, dict[str, float]]]]" },
+    { line = 29, fault = "docstring", words = '"""Return whether the invoice is a draft."""' },
+    { line = 33, fault = "shadow", words = "RATES" },
+    { line = 36, fault = "raises", words = '"""Return the label on the invoice page."""' },
+    { line = 40, fault = "fallback", words = "case _" },
+]

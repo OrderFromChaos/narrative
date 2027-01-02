@@ -1,0 +1,144 @@
+# The report is written for the image. A fault with a lint code is a finding of verify.py of nar:page on the report.
+# The other faults are marked by hand, by the rules of nar:page.
+
+title = "Page example"
+fault_header = "Rule"
+
+[[faults]]
+key = "question"
+label = "question as a heading"
+colour = "#00ffdd"
+sample = "Why ...?"
+
+[[faults]]
+key = "promotion"
+label = "promotional word"
+colour = "#229900"
+sample = "cutting-edge"
+
+[[faults]]
+key = "strawman"
+label = "denial of a claim that no one made"
+colour = "#999999"
+sample = "isn't just"
+
+[[faults]]
+key = "setup"
+label = "question before the answer"
+colour = "#0088dd"
+sample = "The result?"
+
+[[faults]]
+key = "intensifier"
+label = "intensifier"
+colour = "#ffdd00"
+sample = "significantly"
+
+[[faults]]
+key = "release"
+label = "release without a date or a number"
+colour = "#ff3333"
+sample = "older"
+lint_code = "NAR028"
+
+[[faults]]
+key = "label"
+label = "label and a colon"
+colour = "#ee3399"
+sample = "The fix:"
+
+[[faults]]
+key = "agent"
+label = "verb that the subject can't do"
+colour = "#ffffee"
+sample = "x knows"
+lint_code = "NAR017"
+
+[[faults]]
+key = "condition"
+label = "condition without a verb"
+colour = "#998800"
+sample = "With x,"
+lint_code = "NAR026"
+
+[[faults]]
+key = "negation"
+label = "`no` on a noun"
+colour = "#9966ff"
+sample = "No x"
+lint_code = "NAR025"
+
+[[faults]]
+key = "contrast"
+label = "contrast with `, not`"
+colour = "#33ccee"
+sample = ", not x"
+lint_code = "NAR024"
+
+[[faults]]
+key = "signpost"
+label = "phrase about the text itself"
+colour = "#ddccff"
+sample = "note that"
+
+[[faults]]
+key = "vague"
+label = "size without a number"
+colour = "#99ff44"
+sample = "big"
+
+[[faults]]
+key = "coined"
+label = "coined term"
+colour = "#ffaaaa"
+sample = "Window"
+
+[[faults]]
+key = "kicker"
+label = "closing summary"
+colour = "#009988"
+sample = "In short"
+
+[[faults]]
+key = "exclamation"
+label = "exclamation mark"
+colour = "#ff8800"
+sample = "!"
+
+[[blocks]]
+title = "report.md"
+code = '''
+# Why Does the New Timetable Matter?
+
+Our cutting-edge timetable isn't just faster. It's a game-changing way to travel.
+
+The result? Delays on Route 12 fell significantly, and older versions of the timetable are gone.
+
+The fix: one more bus. The timetable knows which buses are late, and it sends a spare bus.
+
+With a full depot, the 08:10 bus waits. No driver skips a break, and breaks are 20 minutes, not 15.
+
+It's worth noting that a big delay counts toward the Delay Window.
+
+In short, everyone wins!
+'''
+marks = [
+    { line = 1, fault = "question", words = "Why Does the New Timetable Matter?" },
+    { line = 3, fault = "promotion", words = "cutting-edge" },
+    { line = 3, fault = "promotion", words = "game-changing" },
+    { line = 3, fault = "strawman", words = "isn't just faster. It's" },
+    { line = 5, fault = "setup", words = "The result?" },
+    { line = 5, fault = "intensifier", words = "significantly" },
+    { line = 5, fault = "release", words = "older versions" },
+    { line = 7, fault = "label", words = "The fix:" },
+    { line = 7, fault = "agent", words = "timetable knows" },
+    { line = 7, fault = "agent", words = "it sends" },
+    { line = 9, fault = "condition", words = "With a full depot" },
+    { line = 9, fault = "negation", words = "No driver" },
+    { line = 9, fault = "contrast", words = ", not 15" },
+    { line = 11, fault = "signpost", words = "It's worth noting that" },
+    { line = 11, fault = "vague", words = "big delay" },
+    { line = 11, fault = "coined", words = "Delay Window" },
+    { line = 13, fault = "kicker", words = "In short" },
+    { line = 13, fault = "exclamation", words = "!" },
+]
