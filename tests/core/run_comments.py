@@ -1,8 +1,8 @@
-"""Check the comment readers of core/tools against expected files, and against gcc and node.
+"""Check the comment readers of lang/other/tools against expected files, and against gcc and node.
 
 Each fixture is tests/core/comments/<directory>/<name>.<suffix>. codeprose.py reads the fixture by the language of the
 suffix.
-- `python3 core/tools/codeprose.py FILE` must print the passages of `<name>.passages`.
+- `python3 lang/other/tools/codeprose.py FILE` must print the passages of `<name>.passages`.
 - Where `<name>.expected.<suffix>` exists, the re-wrap of a copy at column 120 must equal that file, and a second
   re-wrap must change nothing.
 - An oracle reads the source with the comments that the reader found replaced by spaces. For C and C++, the text must
@@ -32,6 +32,7 @@ from __future__ import annotations
 import argparse
 import difflib
 import importlib
+import os
 import random
 import re
 import shutil
@@ -45,7 +46,10 @@ from pathlib import Path
 
 TESTS_DIR = Path(__file__).resolve().parent
 FIXTURES_DIR = TESTS_DIR / 'comments'
-CODEPROSE_PATH = TESTS_DIR.parents[1] / 'core' / 'tools' / 'codeprose.py'
+CODEPROSE_PATH = TESTS_DIR.parents[1] / 'lang' / 'other' / 'tools' / 'codeprose.py'
+CORE_TOOLS = TESTS_DIR.parents[1] / 'core' / 'tools'
+# codeprose.py imports modules of core/tools
+ENVIRONMENT = {**os.environ, 'PYTHONPATH': str(CORE_TOOLS)}
 MANIFEST_PATH = TESTS_DIR.parents[1] / 'skills.toml'
 # the gcc options of each suffix. A `.h` file is C++ to the readers, so gcc reads a `.h` file as C++ too
 C_OPTIONS = ('-x', 'c', '-std=c2x')
@@ -111,7 +115,7 @@ def suffixProblem() -> str | None:
     Returns:
         A description of the difference, or None when the two lists are equal.
     """
-    sys.path.insert(0, str(CODEPROSE_PATH.parent))
+    sys.path[:0] = [str(CODEPROSE_PATH.parent), str(CORE_TOOLS)]
     codeprose = importlib.import_module('codeprose')
     with MANIFEST_PATH.open('rb') as manifest:
         listed = set(tomllib.load(manifest)['core'].get('suffixes', ()))
@@ -276,7 +280,7 @@ def nodeAccepts(source: str, suffix: str, module_suffix: str) -> bool:
 
 def runCodeprose(source_path: Path, *options: str) -> subprocess.CompletedProcess[str]:
     command = [sys.executable, str(CODEPROSE_PATH), *options, str(source_path)]
-    return subprocess.run(command, capture_output=True, text=True, check=False)
+    return subprocess.run(command, env=ENVIRONMENT, capture_output=True, text=True, check=False)
 
 
 def runCorpus(limit: int, tally: Tally) -> None:

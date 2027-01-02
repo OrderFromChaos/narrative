@@ -31,6 +31,7 @@ from types import ModuleType
 LAUNCHER_PATH = Path(__file__).resolve().parents[2] / 'hooks' / 'run.sh'
 HOOKS_DIR = Path(__file__).resolve().parents[2] / 'hooks'
 CORE_TOOLS_DIR = Path(__file__).resolve().parents[2] / 'core' / 'tools'
+OTHER_TOOLS_DIR = Path(__file__).resolve().parents[2] / 'lang' / 'other' / 'tools'
 # resolved once, because some cases run the launcher with a PATH that has no sh
 SHELL_PATH = shutil.which('sh') or '/bin/sh'
 
@@ -454,7 +455,7 @@ def coreSuffixesEqual() -> bool:
 
     The list in narrative_hooks.py is a copy: narrative_hooks.py imports only the standard library.
     """
-    sys.path[:0] = [str(HOOKS_DIR), str(CORE_TOOLS_DIR)]
+    sys.path[:0] = [str(HOOKS_DIR), str(OTHER_TOOLS_DIR), str(CORE_TOOLS_DIR)]
     hooks = importlib.import_module('narrative_hooks')
     codeprose = importlib.import_module('codeprose')
     return set(hooks.CHECKED_SUFFIXES_OF_FOLDER['core']) == set(codeprose.LANGUAGE_OF_SUFFIX)
@@ -593,7 +594,7 @@ def checkSnapshots() -> dict[str, bool]:
     Returns:
         Each check, and whether the check passed.
     """
-    sys.path[:0] = [str(CORE_TOOLS_DIR)]
+    sys.path[:0] = [str(OTHER_TOOLS_DIR), str(CORE_TOOLS_DIR)]
     wording = importlib.import_module('wording')
     codeprose = importlib.import_module('codeprose')
     codeshape = importlib.import_module('codeshape')
