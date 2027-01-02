@@ -101,6 +101,9 @@ language are in `lang/python/` and `lang/java/`, and `skills.toml` lists the mod
 rule or `skills.toml`, run `python3 build_skills.py`. `verify.py` and the tools in `core/tools/` and `lang/*/tools/` run
 without a build.
 
+The id after a rule is the key of a record in `tests/benchmark/decisions.jsonl`. `build_skills.py` cuts each id that
+isn't cited in another place, so `skills/` has fewer ids than the rule modules.
+
 ## License
 
 Apache-2.0. See [LICENSE](../LICENSE). `core/tools/words.json` has word lists derived from WordNet 3.0 and VerbNet

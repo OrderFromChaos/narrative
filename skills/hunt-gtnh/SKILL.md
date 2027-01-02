@@ -16,7 +16,7 @@ python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" PACKAGE --words --name NAME... --propo
 ## Comments
 
 **Before you keep a comment, name the information that is in the comment and not in the code, and the code change that
-could put the information in the code.** (R10-Q25, R15-refactor-first)
+could put the information in the code.** (R15-refactor-first)
 
 **Cut a comment whose content a smart reader would get from the code below the comment (including
 variable names), no matter how the comment is phrased or which comment kind the comment seems to
@@ -74,7 +74,7 @@ word for an act, write the row of the value that the act makes or changes, such 
 
 1. **Describe the value.** Write the row of the new name in `.narrative_cache/words.md`. When the brief names a file
    of proposed rows, such as `.narrative_cache/proposed-a.md`, write the row in that file, and pass the file with
-   `--proposed FILE` on each run. (R15-proposed-rows)
+   `--proposed FILE` on each run.
 2. **Write the rows.** Run `verify.py PACKAGE --words --name NAME...` once, and pass each new name of the change as a
    `NAME`. `PACKAGE` is the folder of the package of the new name, and each file outside the folder that uses the
    package, such as `src/main/java/com/example/billing` and `src/main/java/com/example/Checkout.java`. `verify.py
@@ -126,13 +126,12 @@ each other. Each run prints the next 40 words without a verdict in `.narrative_c
 ledger for each word. For each word of the batch, take the steps **Write the rows** and **Rename a name that exists**,
 judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or `multiple`.
 Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict counts only
-for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch.
-(R15-batch-judge) Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
+for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch. Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
 that starts with `outside`. `verify.py` takes `one` or `multiple` only for a word with a row in `words.md` for each name
 of the word. Run the command again until the last line is `judged M of M words`. Keep each name with the mark
 `override`, because the name comes from the supertype, and give a new name a word that isn't in the name of an override.
 
-**A descriptive word in a term is a claim.** (R11-modifier-claim)
+**A descriptive word in a term is a claim.**
 
 An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of thing is a descriptive
 word too, such as `helpers` in `the read helpers`. Each descriptive word is a claim. `parsed` is a claim that the config
@@ -147,7 +146,7 @@ fact in the library's documentation, write what your code does at the call: `the
 timeout` → `fetchInvoice() calls the SDK once and catches a timeout`. Don't add `with no
 retry` or a similar phrase at the end. `with no retry` makes the same claim about the SDK.
 
-**Comment kinds:** (R10-topic-lists, R10-fp-fn, R10-kinds)
+**Comment kinds:**
 
 - **Source** is a fact or a requirement from outside the code. A Source comment passes when the
   three are true:
@@ -155,8 +154,7 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
   - a smart reader wouldn't already know the fact
   - the code below the comment depends on the fact
 
-  (R10-Q10, R10-Q14, R10-Q23, R10-Q34, R10-Q43, R10-Q48, R10-Q51,
-  R10-business-case, R10-audience, J1-F12)
+  Examples:
   - `vendor closes idle sockets at 60 s`
   - `finance signs off each team's bill separately, so export() writes one file per team`
   - `databases written before 2025-04-03 lack the account_id column`
@@ -168,8 +166,7 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
   performance collapse. A
   cosmetic difference doesn't count, and neither does adding a feature. Write what the simplification breaks, and name
   the code that the simplification touches. Don't restate the code below the comment. Vary the form, so that the
-  Fences of a file don't follow one template. (R10-Q20, R10-Q42, R10-Q44, R10-Q45, R10-Q50, R10-Q53, R10-Q55,
-  R10-fence-consequence, R15-fence-breaks)
+  Fences of a file don't follow one template. (R15-fence-breaks)
   - `code can overflow` → `summing a year of invoice cents in int32 overflows`
   - `migrate before load. load reads the account_id column` → `load() fails on a database written before 2025-04-03
     unless migrate() runs first`
@@ -179,36 +176,33 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
   - `file can change between calls, so not cached` isn't a Fence. A cache is a feature, and the
     test of a Fence is about a simplification
 - **Decoding aid** is a line that a developer needs docs or a worked example to read. State the intent,
-  and leave out the mechanism. (R10-Q42,
-  R10-Q46)
+  and leave out the mechanism.
   - above a regex, write a string that the regex matches. When the match boundary is unclear, add a string that the
     regex rejects. Put each literal in backticks, one per line, so the match boundary is visible and a developer can
     paste the literal into regex101. A description such as `any single character` must stay plain. (R10-regex-sample,
     R10-regex-literals)
-- A **Marker** doesn't have to pass the tests. (R10-candor, R10-Q03, R10-Q05, R10-Q36, R10-Q38, R6-12,
-  R8-block-comments)
+- A **Marker** doesn't have to pass the tests. (R10-candor)
   - `FIXME:` incorrect behaviour, or behaviour that breaks soon after deploy.
   - `TODO:` tech debt, future improvement
   - a stated assumption: `vendor doesn't document an encoding, UTF-8 assumed`
-  - a label on a block of at least 4 lines, ideally 6 or more: `parse data` (R10-block-label-size)
+  - a label on a block of at least 4 lines, ideally 6 or more: `parse data`
   - a rule a developer must enforce, with capitals scaled to the cost of breaking the rule:
     `NEVER write to audited readings`
 
 **Never, even when a kind's test passes:**
-- what the next line or a single call does (R10-Q01, R10-Q06, R10-Q39, R10-Q47, R10-Q54)
-- standard library or language behaviour the reader knows (R10-Q19, R10-Q21, R10-Q26, R10-Q49), such as:
+- what the next line or a single call does
+- standard library or language behaviour the reader knows, such as:
   - `<=`
   - case sensitivity
   - the null value
-- why the file follows or departs from this style guide: `so this is a class and not a module` (R9-02, R10-Q01)
-- decision ids such as `(Q08)` (R7-D04-comments, `NAR012`)
+- why the file follows or departs from this style guide: `so this is a class and not a module`
+- decision ids such as `(Q08)` (`NAR012`)
 - changelog: an earlier state of the code, the story of a bug, or a report from a user. Cut the
   sentence:
   - `a cache of 64 entries once evicted the hot keys under load` → no comment
   A story of a bug in the present tense is still a changelog. Search for the past tense and for
   `once` in a sentence about the code or users. When the code depends on a fact behind the bug,
-  write the fact as a Fence. (R10-Q04,
-  R10-Q08, R10-Q52, R12-no-changelog, `NAR015`)
+  write the fact as a Fence. (`NAR015`)
 - the value of a constant. The value is in the declaration of the constant, and a comment with the
   value is wrong once the constant changes. Write what the value means, or nothing:
   - `# retry every 30 s` above `RETRY_DELAY_SECONDS = 30` → no comment
@@ -216,32 +210,28 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
     vendor API accepts`
   The item is about config comments too, because a config comment is code text. `NAR027` flags a
   number in a comment that is the value of a constant named in the comment, or of a constant just below
-  (R12-no-constant-values)
-- alternatives never in the code (`rather than`, `instead of`), except in architecture discussion (R10-Q07, R10-rather-than)
+- alternatives never in the code (`rather than`, `instead of`), except in architecture discussion
 - risks far outside the task's scale, and decisions too inconsequential for a later reader to reconsider. These are
   such risks:
   - a value that isn't in the documentation, and that only a hand edit or another program writes to the data
   - a defect without a cost to the user
 
   Cut `a hand-edited invoices.csv can have a negative amount` above the check of the amount, when the program writes
-  invoices.csv. Keep the code that checks the value (R10-Q13, R10-rating, R15-outside-value)
-- a future need that isn't in a document or a plan (R10-Q15)
-- reassurance that a weakness is fine, such as `deliberately` or `on purpose` (R10-candor, R10-Q20, `NAR014`)
+  invoices.csv. Keep the code that checks the value (R10-rating)
+- a future need that isn't in a document or a plan
+- reassurance that a weakness is fine, such as `deliberately` or `on purpose` (R10-candor, `NAR014`)
 - guarantees about other modules or functions. Put a module's guarantee in the project's
   architecture document. Where the code depends on another function's guarantee and the check is
   cheap, check the guarantee in the code: `store() rejects an oversized item, so the cache is never empty` →
-  test for an empty cache in the loop condition (R10-Q24, R10-Q11, R10-other-modules,
-  R10-check-invariant)
+  test for an empty cache in the loop condition
 - how one function uses a type, written on the type: `member order is the order plan.json lists a snapshot's rules` must
   go with the function that writes plan.json, or nowhere if the order is already plain in that function
-  (R10-usage-placement)
 - a fact of another comment in the file. Keep the fact only in the comment at the code that the fact is about: the
   rounding rule in a comment above the call of `roundTotal()` in `exportInvoice()` and in the docstring of
   `roundTotal()` → the docstring of `roundTotal()` only. You may repeat a guarantee to the callers of a method in the
-  docstring of the class (R15-one-place)
-- illustrations of a decision just discussed in the session (R10-Q21)
+  docstring of the class
+- illustrations of a decision just discussed in the session
 - a docstring on a function of one line. `NAR023` flags a docstring or a javadoc on a function of one line
-  (R12-one-line-function)
 - a function's return contract. State it in the docstring, and only if the return type doesn't make
   the contract obvious. (R10-return-contract, `NAR019`)
 
@@ -250,7 +240,7 @@ retry` or a similar phrase at the end. `with no retry` makes the same claim abou
 Take these steps in order before writing or rewording a comment.
 
 1. **Rename first.** If the information of the comment fits in a name or a type, rename, and don't write a
-   comment (R10-Q25, R10-Q27, R10-Q16):
+   comment:
    - `distance: float  # in meters` → `distance: Meters`
    - `total  # in cents` → `totalCents`
    - `delay  # seconds between retries` → `retryDelaySeconds`
@@ -260,7 +250,6 @@ Take these steps in order before writing or rewording a comment.
    wrong order, make the change, and don't write a comment. When explaining how a step of the code works takes more than
    one plain clause, extract the step into a function with a name, or use the standard construct of the language, and
    don't write the comment: a loop that adds 1 to `counts.get(word, 0)` for each word becomes `Counter(words)`.
-   (R10-Q19, R10-footgun, R10-hard-comment)
 
 ### Clients and dead code
 
@@ -306,7 +295,7 @@ These rules follow from the principle:
 When two rules conflict, follow the rule that leaves fewer near-identical lines to compare.
 
 **Prefer a form that javac and the IDE can follow, such as a type in place of a string key, even when a looser form is
-more flexible.** (R3-P2-rank)
+more flexible.**
 
 `architecture.md` has the rules between packages:
 - which package may use which
@@ -318,9 +307,8 @@ Open `architecture.md` when the change spans more than one package or touches an
 of each tool, and each tool default that conflicts with a rule of this skill. Open `tooling.md` before you change a
 config.
 
-The reason for each rule is in the text of the rule, so follow the text and not the id after the rule. Each id is the
-key of an entry in `tests/benchmark/decisions.jsonl` in `github.com/OrderFromChaos/narrative`. That repository doesn't
-ship with the skill. **Each rule of this skill has an id or a check behind the rule.**
+The reason for each rule is in the rule's text. An id in parentheses after a rule, such as `R15-one-word`, is the name
+of that rule in other rules.
 ## Scope
 
 narrative-gtnh checks GTNHGradle projects at three Java levels. `verify.py` reads the level from
@@ -357,9 +345,9 @@ list.
   - `equals()` and `hashCode()`, when code compares two instances
 
   `NAR108`, the check for an array component in a record, fires only on a record, so `NAR108` doesn't check the final
-  class of a Java 8 build. (J1-P21-levels)
+  class of a Java 8 build.
 - In a jabel or Java 8 build, write Guava `ImmutableList.copyOf`, `ImmutableSet.copyOf`, or `ImmutableMap.copyOf` in
-  place of `List.copyOf`, `Set.copyOf`, or `Map.copyOf`. (J1-P21-levels)
+  place of `List.copyOf`, `Set.copyOf`, or `Map.copyOf`.
 - For a `switch` over an enum in a Java 25 or jabel build, write a `switch` expression without a `default` arm. javac
   rejects a `switch` expression without a case for each constant at both levels. Java 8 doesn't have a `switch`
   expression. In a Java 8 build, write a mapping that is a property of the constant on the constant, as an abstract
@@ -369,7 +357,7 @@ list.
   - no `default` arm
   - a throw after the switch
 
-  `NAR107` flags a `default` arm at each level. (J1-P19-java8)
+  `NAR107` flags a `default` arm at each level.
 - Write a sealed type only in a Java 25 build, so the `sealed abstract class` exception of `NAR106` and the `NAR107`
   check of a `switch` over a sealed type apply only there. (J1-levels)
 - Write a pattern in a `switch` or a record pattern only in a Java 25 build. In a jabel build, write an `instanceof`
@@ -405,7 +393,7 @@ public final class PlanFiles {
 }
 ```
 
-- **Write a new class in first-call order:** (J1-P02, Q10, R2-10, R15-order-scope)
+- **Write a new class in first-call order:** (R15-order-scope)
   - the public methods or the lifecycle handler right after the constructors
   - each other method below the first method that calls the method
   - nested types last
@@ -415,10 +403,10 @@ public final class PlanFiles {
   `NAR101` flags a method above the first caller of the method in the class.
 
 - Group the constants by concern: put together the constants that a developer would look for at the same moment.
-  Don't put a blank line between the groups or inside a group. (R3a-16, R3a-15)
+  Don't put a blank line between the groups or inside a group.
 
 - Spotless breaks lines at 120 columns and puts each call of a chain after the first on a separate line. Keep the line
-  breaks that spotless makes. (J1-D01)
+  breaks that spotless makes.
 
 - **Re-wrap with `verify.py`.** Spotless splits a comment line over 120 columns and doesn't join short lines, so a
   comment can have short lines after an edit: `The product is` / `a` / `float, …`. Before Gradle runs, `verify.py`
@@ -427,9 +415,9 @@ public final class PlanFiles {
   `verify.py FILE --prose-only` re-wraps the paragraphs of FILE. (R11-rewrap-fill)
 
 - Separate logically self-contained blocks inside a method with **one blank line**. Short guards written as a group must
-  stay grouped. (R3a-01)
+  stay grouped.
 
-  No check of `verify.py` tests blank lines. Place a blank line by these rules: (`R8-NAR008`, `R8-NAR008-rule`)
+  No check of `verify.py` tests blank lines. Place a blank line by these rules:
 
   - Don't put a blank line in a body of **8 lines or fewer**.
   - In a longer body, put a blank line only where one step ends and the next step starts.
@@ -439,20 +427,20 @@ public final class PlanFiles {
   - Put a blank line before a `return` that doesn't return the value of the step above the `return`.
 
 - When a guard logs before it throws, move the log call into a `reject*()` helper that logs and returns the exception.
-  Each guard is then two lines: `throw rejectLine(rawLine, "no machine count");` (R4-05)
+  Each guard is then two lines: `throw rejectLine(rawLine, "no machine count");`
 
 - **Treat more than 3 parameters as a question for review.** `verify.py` lists each method and constructor with more
   than 3 parameters (`NAR131`). For each entry, decide whether some of the parameters are a group of values that callers
   always pass together, or whether all of them are the real inputs of the method. Make such a group a parameter record,
   or a builder where Lombok is present (`@Builder(toBuilder = true)`). Keep real inputs as parameters, and don't move
   them into a factory that returns a lambda. `NAR102` flags a call with two or more `null` arguments. Replace a `null`
-  for a skipped argument with a builder or a parameter record. (J1-P03-revised, R2b-B1, R5-06)
+  for a skipped argument with a builder or a parameter record.
 
 - **Don't join user-facing text with `+`.** In other code, join a long one-line string with `+`, and use a text block
-  for multi-line data only. (J1-P04, Q03)
+  for multi-line data only. (Q03)
 ## Structure inside a method
 
-- Return early from a method when a guard fails, and leave the rest of the method unnested. (Q06)
+- Return early from a method when a guard fails, and leave the rest of the method unnested.
 
 - **Write a skip guard as the negation of what a valid item is.**
   `if (!matchesName || Files.isSymbolicLink(path) || !Files.isRegularFile(path)) continue;` →
@@ -460,23 +448,22 @@ public final class PlanFiles {
   (R10-positive-guard)
 
 - **When a stream lambda would have another stream inside the lambda, write a loop.** Write a loop in place of a
-  stream in a per-frame or draw method too. `NAR103` flags a stream inside a stream lambda. (J1-P06, Q07)
+  stream in a per-frame or draw method too. `NAR103` flags a stream inside a stream lambda.
 
 - **Extract a block when you can foresee a second caller of the block, or a separate test of the block.** Don't take a
-  name for the block as a reason to extract the block. Inline a one-line helper that has one caller. (R2-09, R2b-E1,
-  R2b-E2)
+  name for the block as a reason to extract the block. Inline a one-line helper that has one caller.
 
 - When an extracted method would have 5 or more parameters, the values lack an owner. Move the values to an owner, and
   don't leave the code inline. Use a **class** when the program can have two sets of the values at once, and a final
   utility class with a private constructor and static methods otherwise. Use a record only for a group of values without
   methods. When you can't find a general name for all the values, the values aren't a real group. Keep the values as
-  separate parameters. (R7-C05-resolved, R7-C05-naming)
+  separate parameters. (R7-C05-naming)
 
 - **Merge copies of code that have drifted apart into one method, even when the merged method takes an extra parameter
-  for the difference.** One method puts the difference in one place. (R2b-E4)
+  for the difference.** One method puts the difference in one place.
 
 - In an expression with both `&&` and `||`, put each `&&` group in parentheses: `(a && b) || (c && d)` in place of
-  `a && b || c && d`. `NAR123` flags the form without parentheses. (R2b-B4)
+  `a && b || c && d`. `NAR123` flags the form without parentheses.
 ## Naming
 
 - Use the standard Java case:
@@ -486,23 +473,22 @@ public final class PlanFiles {
 
   A local compile-time constant may be UPPER_SNAKE too (under **Constants**). `NAR130` checks the case with
   Checkstyle, and allows SRG and MCP names (`func_…`, `field_…`, `p_…`) in an override of a Minecraft method.
-  (J1-P01)
 
 - Spell names out. No `cfg`, `idx`, `tmp`. (Q11)
 
 - **Start a method name with a verb. For a method that returns a value other than a boolean, make
   the object of the verb name the returned value:** `parsePlan`, `readManifest`,
   `computeDeletionCutoff`. `planFrom` and `cutoffFor` break the rule. Record accessors and
-  `@Override` methods of the platform are exempt. (R9-03)
+  `@Override` methods of the platform are exempt.
 
 - **Write in the name of a static method what the method does, without help from the class name:**
   `Plans.parse` → `parsePlan`. Overload a method only for one operation over different argument types. Interface
-  implementations are exempt. (J1-P07, R9-03, R7-B06)
+  implementations are exempt.
 
   Where the clear name is longer, write the longer name.
 
 - **Start the name of a boolean method, field, or local with a verb in the third person, so that the name reads as a
-  claim that is true or false:** `isReady()`, `hasPower()`, `canExtract()`, `startsWith(prefix)`. (J1-F1) A name that
+  claim that is true or false:** `isReady()`, `hasPower()`, `canExtract()`, `startsWith(prefix)`. A name that
   starts with a verb passes this rule, such as `matches(pattern)`. When a field has an earlier state for a comparison
   with the state now, write the verb in the past tense.
 
@@ -524,10 +510,10 @@ public final class PlanFiles {
   Static-import test assertions, and members used on most lines of a file. `NAR104` flags a
   qualified name outside the imports. Where two types with one simple name are used in one file,
   import the more frequent type, and write the full name of the other type. `NAR104` skips a qualified name that
-  clashes with an import or with a type declared in the file. (J1-P08, R3a-08, J1-no-noqa)
+  clashes with an import or with a type declared in the file. (R3a-08, J1-no-noqa)
 ## Constants
 
-Name every magic number. (Q09) Then place it by this test:
+Name every magic number. Then place it by this test:
 
 > Could someone change this value safely knowing only what the program **does**, or would they need
 > to understand how the method **works**?
@@ -535,9 +521,9 @@ Name every magic number. (Q09) Then place it by this test:
 - **Put an implementation detail inside the method.** Make a primitive or `String` constant a local
   `final`, in UPPER_SNAKE. It is a compile-time constant, so javac inlines the value at each use.
   Make an object constant, such as a `Pattern`, `private static final`, directly above the
-  constant's only method. (J1-P09, R3a-12)
+  constant's only method.
 - **Make a value that players or pack makers tune a field of the Config class** (under
-  **Configuration**). (J1-P09)
+  **Configuration**).
 - Keep constants that a developer changes, and that are not implementation details, at the top of
   the class.
 
@@ -546,7 +532,7 @@ Name every magic number. (Q09) Then place it by this test:
 
 - **No raw types.** Write `Object` for "any type", so that you can search for each use. `var` only where the type is
   written in the right-hand side: `var plans = new ArrayList<Plan>()`. `NAR121` reports the raw-type and unchecked
-  warnings of javac. (J1-P10, R2-11)
+  warnings of javac.
 
 - **Annotate the true requirement.** Declare each parameter with the narrowest interface that the method uses:
   - `Iterable`
@@ -556,15 +542,14 @@ Name every magic number. (Q09) Then place it by this test:
 
   Never `ArrayList` or `HashMap` in a signature. `SortedMap` where the order matters (under **GTNH**). `NAR140` flags a
   concrete collection type in a signature, a field, or a local. You may keep the types `EnumMap` and `EnumSet`: `new
-  EnumMap<>(map)` and `EnumSet.copyOf(set)` throw on an empty argument of another type. (J1-P11, Q13, J1-F03)
+  EnumMap<>(map)` and `EnumSet.copyOf(set)` throw on an empty argument of another type.
 
 - **Domain primitives.** A one-component record, `record ScanId(int value)`, at boundaries and in
   code that runs rarely, so a bare `int` is a type error. In per-frame code each wrapper is an
-  allocation, so there use the name of the primitive as the type: `int scanId`. (J1-P12, Q15)
+  allocation, so there use the name of the primitive as the type: `int scanId`.
 
 - **Mark a nullable value with `@Nullable`** from the annotation package of the project, such as `javax.annotation`
   (JSR-305), with `@ParametersAreNonnullByDefault` in each `package-info.java`. `Optional` only as a return type.
-  (J1-P13, R9-01)
 
 - **Make a path a `java.nio.file.Path` object**, never a `String` built with `+` or `/`. Forge
   returns `java.io.File`, as from `FMLPreInitializationEvent.getModConfigurationDirectory()`, so
@@ -572,16 +557,16 @@ Name every magic number. (Q09) Then place it by this test:
   operations. `File.delete()`, `renameTo()`, and `mkdirs()` return `false` on failure, and
   `File.listFiles()` returns `null`. `Files.delete()`, `Files.move()`, and
   `Files.createDirectories()` throw an `IOException` with the cause. `NAR115` flags a `File`
-  operation. (J1-P14, R3a-10)
+  operation.
 
 - **Keep amounts exact.** `long` for item, fluid, and EU counts. `Math.addExact` and
-  `Math.multiplyExact` where overflow is reachable. A rate may be a `double`. (J1-P15)
+  `Math.multiplyExact` where overflow is reachable. A rate may be a `double`.
 
-- **Use `java.time` for time.** Make game time a `long` named `…Ticks`, at 20 ticks per second. (J1-P16)
+- **Use `java.time` for time.** Make game time a `long` named `…Ticks`, at 20 ticks per second.
 
 - **`enum` for closed sets.** Never write `ordinal()` to NBT, a packet, or JSON. After a reorder of the constants, a
   saved world or a client of another version reads the wrong constant. Serialise `name()`, or an explicit code
-  field. `NAR105` flags `ordinal()` in NBT, packet, or JSON code. (J1-P17, R2-08)
+  field. `NAR105` flags `ordinal()` in NBT, packet, or JSON code.
 
 - **Composition over inheritance.** An `interface` for a seam with two real implementations. Don't write an `abstract
   class` in project code, except a `sealed abstract class` whose permitted subclasses share fields, so the fields are
@@ -591,11 +576,11 @@ Name every magic number. (Q09) Then place it by this test:
   - MUI2 widgets
   - GT bases
 
-  (J1-P18, R2-01, J1-F05, J1-levels)
+  (J1-levels)
 
 - **Give a name to a type with more than four names below the outermost one**: a record, or a functional interface
   for a callable. `Map<String, List<Pair<Float, Float>>>` has five names below the outermost one. `NAR122` counts
-  the names. (NAR005, R8-D27-resolved)
+  the names. (NAR005)
 
 ### Exhaustive dispatch with no default arm
 
@@ -610,8 +595,8 @@ private static Level levelOf(Outcome outcome) {
 
 For an `enum` or `sealed` type, write a `switch` expression without a `default` arm. javac then rejects a missing
 constant. **A `default ->` arm compiles clean and accepts the missing case.** `NAR107` flags a `default` arm in a
-switch over an enum or a sealed type of the project. (J1-P19, Q18, R3a-07) For Java 8, which doesn't have a `switch`
-expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P19-java8)
+switch over an enum or a sealed type of the project. For Java 8, which doesn't have a `switch`
+expression, follow the `switch` bullet of **Rules by level** in **Scope**.
 
 - javac doesn't check that a `switch` **statement** over an enum covers every constant. Rewrite it as a `switch`
   expression that returns a value.
@@ -623,13 +608,13 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
 - **Where the behaviour is a property of the constant**, such as the amount format of a resource, write the
   behaviour on the constant, as an abstract method or a constructor argument. javac then requires it of every
   constant, and call sites don't branch on the constant. **Where only one caller needs a mapping**, such as a log
-  level for each outcome, put the `switch` in that caller. (J1-P19)
+  level for each outcome, put the `switch` in that caller.
 - A type-pattern switch over a type that is not sealed, such as an NEI handler object, needs a
   `default` arm.
 ## Data at boundaries
 
 - **Parse untrusted input into a record in the method that reads the input**, and don't validate the fields of the
-  record again. A GTNH mod reads untrusted input in these places: (J1-P20, Q02, Q14)
+  record again. A GTNH mod reads untrusted input in these places:
   - `readFromNBT`
   - a packet decode
   - a Gson load
@@ -638,27 +623,26 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
 - **Give a parsed record only what its input contains.** Where one input format has a field and another doesn't, make
   the component `@Nullable` on the shared record, and skip a null value in the code that uses the component. **Leave an
   absent field null, and don't fill in a default.** When code fills in a default, the output has a fact that the input
-  doesn't have. (R9-01)
+  doesn't have.
 
 - **Use a record as the default for data.** Don't wrap a nested record in a class. In a jabel or Java 8 build, write the
-  record in the form of the build, under **Rules by level** in **Scope** (J1-P21-levels). In other classes, make each
-  field `final` unless code reassigns the field. `NAR141` flags a field that could be final. (J1-P21, R8-D11-resolved)
+  record in the form of the build, under **Rules by level** in **Scope**. In other classes, make each
+  field `final` unless code reassigns the field. `NAR141` flags a field that could be final.
 
 - **A record is shallowly immutable.** Copy each collection component in the compact constructor with `List.copyOf`
   or Guava `ImmutableList.copyOf`. In a jabel or Java 8 build, use Guava `ImmutableList.copyOf`. **Don't give a record
   an array component.** `equals()` and `hashCode()` of a record compare arrays by identity, so two records with equal
-  arrays compare unequal. `NAR108` flags an array component. (J1-P22)
+  arrays compare unequal. `NAR108` flags an array component.
 
 - For input without a schema, promote the fields that the program computes on to typed components, and put the
   remainder in one `JsonObject` or `Map<String, JsonElement>` component. Nest the remainder in one field of the output
   too. An untrusted key with the name of an output field would replace that field when code merges the remainder into
-  the output object. (R4-04)
+  the output object.
 ## Errors
 
 - **Throw a checked exception for a boundary or I/O failure, and an unchecked exception for every other failure.** Make
   the exception class for a parse error of a file, a packet, or NBT extend `Exception`, so a call site without a `try`
   or a `throws` clause doesn't compile. Make the exception class for a broken invariant extend `RuntimeException`.
-  (J1-F2, Q20)
 
   A checked exception cannot leave a lambda for a JDK functional interface, or an override of a
   Minecraft or Forge method. Catch it there:
@@ -682,7 +666,7 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
 
 - **End the name of an exception class with `Exception`:** `PlanError` or `PlanFailure` → `PlanException`. Don't
   extend `Error`. The JDK reserves `Error` for a serious problem, such as `OutOfMemoryError`. `NAR109` flags an
-  exception class whose name doesn't end in `Exception`, and a class that extends `Error`. (J1-P23)
+  exception class whose name doesn't end in `Exception`, and a class that extends `Error`.
 
 - **Catch only the exception types that the code handles, each by name.** Don't catch these types:
   - `Exception`
@@ -710,40 +694,39 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
   }
   ```
 
-  (J1-P24, Q19, J1-F04, J1-no-noqa)
+  (J1-no-noqa)
 
 - **Catch two exception types in one multi-catch, `catch (A | B exception)`, when you handle the two failures the same
   way.** A shared base class doesn't make the handling the same. Before you merge two catches, check whether the
   handling should differ: a timeout and an unreachable host are different facts, so give them separate catches, each
-  with a separate log message. (R8-D24-resolved)
+  with a separate log message.
 
 - **Pass the cause to a new exception, and log what failed once, where the exception is thrown:**
   `throw new XException(message, cause)`. `NAR144` flags a rethrow that drops the cause. Route several throw sites
-  through a `reject*()` helper that logs and returns the exception. (Q21, Q23, R4-02)
+  through a `reject*()` helper that logs and returns the exception.
 
 - **Put the expected form in an error message for malformed input:** `bad count 'twelve' in plan.txt (expected a
   whole number such as 12)`. (R10-expected-form)
 
-- **Where code catches a failure, log what the failure means there.** (R4-02)
+- **Where code catches a failure, log what the failure means there.**
 
 - **Choose the log level by what an operator can act on.** A pack maker can't act on recipe 4,812, and can act on
-  "4,812 of 10,000 recipes rejected". (R4-02)
+  "4,812 of 10,000 recipes rejected".
 
 - **Check a precondition before a call in place of catching an exception from the call.** You know the invariants of
-  your code, and you can't list each exception that an implementation can throw. (Q22)
+  your code, and you can't list each exception that an implementation can throw.
 
 - **Degrade and report.** Process each item, and catch the exception of a bad item in the loop, so the game doesn't
-  crash. Log each failed item at DEBUG, and the count of failures at WARN. (J1-P25, Q24, R4-02)
+  crash. Log each failed item at DEBUG, and the count of failures at WARN. (Q24)
 
 - **Reject a hand-written config at the first bad entry**, in place of **Degrade and report**. When a config is only
   partly valid, the correct behaviour of the mod is unknown. Leave the reset and the log line of the GTNHLib or Forge
-  config loader for an out-of-range value as they are. (J1-P26, R8-D25-resolved)
+  config loader for an out-of-range value as they are.
 ## Static state
 
 - **Give a mutable static field a comment with the reason that the field is static**, above the field or at the end of
   the line of the field, **or make the field an instance field of the object that lives as long as the data in the
-  field**, such as the world, the player, or the GUI. A comment without that reason doesn't satisfy the rule. (J1-P27,
-  R2b-G1)
+  field**, such as the world, the player, or the GUI. A comment without that reason doesn't satisfy the rule.
 
   A mutable static field is a non-`final` static field, or a `static final` field that is set to a mutable collection
   or map. These fields are exempt:
@@ -759,25 +742,24 @@ expression, follow the `switch` bullet of **Rules by level** in **Scope**. (J1-P
 - **Write a log message as a constant event name with `{}` parameters.** In
   `LOG.warn("merge.rejected rejected={} total={}", rejected, total)`, the event name is `merge.rejected`. Search the
   log for the event name to get each such event. `+` and `String.format` build the message even when the log level of
-  the call is disabled. `NAR111` flags a log call with `+` or `String.format` in the message. (J1-P28, Q08)
+  the call is disabled. `NAR111` flags a log call with `+` or `String.format` in the message. (Q08)
 
 - **Get the logger of the mod once, with `LogManager.getLogger(MODID)`.** In GTNH, the logger name is the `MODID` of
-  the mod, and Minecraft prints the logger name on each `latest.log` line. (J1-P29)
+  the mod, and Minecraft prints the logger name on each `latest.log` line.
 ## Configuration
 
 - **Make a value that players or pack makers tune a field of the mod's Config class**, from Forge `Configuration` or
-  GTNHLib `@Config`. Don't write the value as a literal, or as a field of another class. (J1-P30)
+  GTNHLib `@Config`. Don't write the value as a literal, or as a field of another class.
 - **When several implementations of a feature trade time for quality, make all of them read one setting.** For example,
   multiply each solver's budget by one `solverEffort` setting. Give the setting the levels High, Medium, and Low.
-  (J1-P30)
 - Turn third-party log noise off globally, with a debug setting to turn the noise on. Don't save and
-  restore the log level around each call. (J1-P30)
-- Don't read an environment variable or a system property for behaviour. (J1-P30, R3a-02)
+  restore the log level around each call.
+- Don't read an environment variable or a system property for behaviour.
 ## Concurrency
 
 **Run file I/O, a solve, or other work that takes a noticeable time on a worker thread, and pass the
 result back to the client thread. The client thread must not wait for that work.** Change world and
-GUI state only on the thread that uses them. (J1-P31b)
+GUI state only on the thread that uses them.
 
 ```java
 CompletableFuture.supplyAsync(() -> loadSchematic(path))
@@ -790,7 +772,7 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
 - **Use a real temp directory with `@TempDir` and a real file.** Don't use Mockito. Use a test double only as a last
   resort for something you cannot run. In the report or the PR body, list each test double and the dependency that the
   test double stands in for. Write the code under test against plain Java types, so the tests run headless without
-  Minecraft. (R2-02, Q16)
+  Minecraft.
 
 - **Write a property-based test for each invariant of the code under change**, such as a round-trip, an ordering, a
   conservation, or a numeric range.
@@ -798,22 +780,22 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   Use jqwik when the project has jqwik. Otherwise use JUnit 5 `@ParameterizedTest` with cases from
   `java.util.Random` and a constant seed, so a failing case is the same on the next run. **Assert a property.**
   `assertEquals("3.12", format(3.12))` repeats the output of the implementation. Don't copy production math into a
-  test. (J1-P32, R2-12)
+  test.
   Give such a test both kinds of case: generated cases, and the boundary values of the invariant, so
-  the boundary values are in every run. (J1-P36)
+  the boundary values are in every run.
 
 - **Write the property in the test method name.** Leave the `test` prefix off a test name, such as
-  `refundedOrderRestoresStock()`, because JUnit 5 uses the `@Test` annotation. (J1-P33)
+  `refundedOrderRestoresStock()`, because JUnit 5 uses the `@Test` annotation.
 
 - **Don't merge a test that fails.** For a test of behaviour that the code doesn't have yet, raise the limit in the
   assert of the test, such as a time limit or a tick limit, or disable the test with `@Disabled`, and say which in
-  the PR. (J1-S12)
+  the PR.
 
 - **Put each entry point, such as a bootstrap or a loader, in the main source set**, so any source set can import
-  the entry point. (J1-S13)
+  the entry point.
 
 - **No production change for a test.** Read private state from a test through reflection. Add an accessor only when
-  other code uses the accessor too. (J1-S14)
+  other code uses the accessor too.
 
 - **No test only because a bug was fixed.** Write a regression test when the code under test is likely to break the same
   way again, or when the test checks an invariant of the program. Write the case and the expected result in the test
@@ -835,7 +817,6 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   - `add` of a tooltip line in `addInformation`
 
   Each of these calls puts the string argument on the screen as written, without a lookup in the lang file.
-  (J1-S15, J1-P04-keys)
 
 - **Don't join user-facing text with `+`.** Put `%s` placeholders in the lang entry, `%s%s` where two values are
   joined, and pass the values to the localization call. `NAR112-gtnh` flags a `+` in each of these places:
@@ -850,8 +831,6 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   - `tr`
   - `i18n`
 
-  (J1-P04, J1-P04-keys)
-
   ```
   plan.machines=%s machines at %s
   ```
@@ -862,14 +841,13 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
 
 - **Start a computed lang key with a literal prefix**, such as `translate("chat.mode." + mode)`. `NAR112-gtnh` allows
   a `+` in the key argument of a localization call when the key starts with a literal that ends in a dot, and a
-  literal of the key doesn't have a space. `NAR112-gtnh` flags `translate(name + ".enable")`. (J1-P04-keys)
+  literal of the key doesn't have a space. `NAR112-gtnh` flags `translate(name + ".enable")`.
 
 - **Make deterministic order a property of the field.** Declare `SortedMap`, build a `TreeMap`, and don't sort where the
   map is read. Gson rebuilds a `SortedMap` field as a `TreeMap` on load, and a plain `Map` with keys that are not
   `String` as an insertion-ordered `LinkedTreeMap`. A `TreeMap` may take a comparator that defines a canonical key.
-  (J1-S01)
 
-- **Don't write serialized state in a draw or render method.** (J1-S02)
+- **Don't write serialized state in a draw or render method.**
 
 - **Don't allocate in a per-frame or draw method.** Reuse buffers and primitive containers. Cache the result of text
   wrapping or measuring by the identity of the source string, and compute the result again only when a dirty flag on
@@ -879,25 +857,25 @@ CompletableFuture.supplyAsync(() -> loadSchematic(path))
   if (source == wrappedFor) return;
   ```
 
-  `NAR114-gtnh` flags `new` and `.stream()` in a `draw*` or `render*` method. (J1-S03)
+  `NAR114-gtnh` flags `new` and `.stream()` in a `draw*` or `render*` method.
 
 - **Call optional instrumentation through an interface.** When the instrumentation is off, use a no-op
-  implementation that doesn't allocate. (J1-S04)
+  implementation that doesn't allocate.
 
 - **Answer a lookup of one element without a scan of the whole collection.** When you can keep an invariant in the code
-  that makes the lookup unnecessary, keep the invariant. Otherwise add an index. (J1-S05)
+  that makes the lookup unnecessary, keep the invariant. Otherwise add an index.
 
-- **Write a simple behaviour plus an invariant, in place of a clever prioritisation policy.** (J1-S06)
+- **Write a simple behaviour plus an invariant, in place of a clever prioritisation policy.**
 
-- **For a value that a type of the codebase already models, reuse that type.** (J1-S07)
+- **For a value that a type of the codebase already models, reuse that type.**
 
 - **Don't hardcode a fix in your mod for a bug in another mod.** Name the bug in the report to the user, so the user can
-  report the bug to that mod. (J1-S08)
+  report the bug to that mod.
 
-- **Make each keybind configurable.** Register keybinds through NEI where NEI has a keybind API. (J1-S09)
+- **Make each keybind configurable.** Register keybinds through NEI where NEI has a keybind API.
 
 - **Give NEI lookup and hover only to sprite-like surfaces, such as item stacks and pins, and never to text rows.**
-  Players expect them on NEI sprites. (J1-S10)
+  Players expect them on NEI sprites.
 
 - **Make colours with the colour API of the GUI library, such as MUI2 `Color`, and not with bit arithmetic or hex
-  literals.** (J1-S11)
+  literals.**

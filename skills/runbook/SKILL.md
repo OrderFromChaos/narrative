@@ -12,7 +12,7 @@ A runbook, such as `docs/till-update.md` for backing up, updating, and restoring
 shop's tills, is a step-by-step manual for a reader who acts on each step while equipment or data is
 at risk.
 
-**Write each step so that the reader can follow the step exactly as written.** (R13-runbook-no-work)
+**Write each step so that the reader can follow the step exactly as written.**
 Leave these out of each step:
 - a placeholder or a value to substitute
 - a list of changes to apply to earlier steps
@@ -28,28 +28,28 @@ Write out the steps in full for each shop, each till, and each update. Rewrite t
 A step may point only to steps that the reader runs unchanged, such as `steps 1-3 of "Back up the
 till database"`, or to a table cell with the exact value.
 
-**Keep each step terse.** (R13-runbook-terse) Write each step as an imperative action, and add at
+**Keep each step terse.** Write each step as an imperative action, and add at
 most one sentence on what the reader sees or where the output is, such as `The backup is in
 D:\backups\north-2\.` Keep a sentence of explanation only for a risk to the equipment or the data,
 such as a default that deletes data. Delete background that doesn't change a step, such as how the
 backup tool compresses files, and delete the reasons for choosing a step.
 
-**Give one path through the steps, in order.** (R13-runbook-one-path) Give one way to do each step:
+**Give one path through the steps, in order.** Give one way to do each step:
 the way that ran without an error on the equipment. Tell the reader to stop and ask on an error. Put
 a fallback in a separate, labelled section. Put sections and steps in the order the reader performs
 them, so each step uses only files and values from earlier steps. Put reference sections, such as a
 restore, last.
 
-**Give an action for each result of a check.** (R13-runbook-checks) In each step that checks a
+**Give an action for each result of a check.** In each step that checks a
 result, give the expected result first, then each other result of earlier runs with the action for
 that result. End the check with an instruction to stop and call the contact on any other result.
 
-**Mark each hazard before the reader acts.** (R13-runbook-hazards) A hazard is a step that blocks normal operation, or a
+**Mark each hazard before the reader acts.** A hazard is a step that blocks normal operation, or a
 step that can't be undone. Put a line with ⚠️ and a warning in bold before the step, such as
 `⚠️ **The tills stop taking card payments until step 6.**`
 
 **Write each setting of a dialog on a separate line**, as `Field: value`, and add `(default)` after
-a default value. (R13-runbook-settings)
+a default value.
 
 ## Verify the page
 

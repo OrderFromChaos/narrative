@@ -27,7 +27,7 @@ When two rules conflict, follow the rule under which the reader diffs less.
 The second principle covers a representation choice. **Prefer a form that the type checker and the
 IDE can follow**, even when a looser form is more flexible. A `dict[str, Any]` of state passes
 `mypy --strict` only with a `cast()` or a key lookup at each use. Typed attributes pass with
-neither. (R3-P2-rank)
+neither.
 
 **Take these steps in order.** (R11-steps-summary) Details are in **Procedures**, the last section.
 1. Load `nar:core` and this skill before you plan a change.
@@ -50,10 +50,8 @@ The rules of this skill apply to each module of a package as they apply to a sin
 Open `architecture.md` when the program spans more than one module or imports a third-party
 package.
 
-The reason for each rule is in the rule's text. The id after a rule is provenance only. The ids
-resolve in `tests/benchmark/decisions.jsonl` in the source repository,
-`github.com/OrderFromChaos/narrative`. That repository does not ship with the skill. **Each rule of
-this skill has an id, or a check of `verify.py` or of a linter.**
+The reason for each rule is in the rule's text. An id in parentheses after a rule, such as `R15-one-word`, is the name
+of that rule in other rules.
 ## File layout
 
 ```python
@@ -95,31 +93,31 @@ class ScanHeader: ...
 ```
 
 - Return an exit code from `main()`. Call it as `sys.exit(main())`. Put all executable code in
-  `main()`. (Q10)
+  `main()`.
 
 - **Write a new file and a rewrite of a file in first-call order.** Put a caller above the callees. A rewrite is a
   refactor that changes most of the functions of a file. In another change, put a new function below a function that
-  calls the new function, and don't move a function only to change the order. (R2-10, R15-order-scope)
+  calls the new function, and don't move a function only to change the order. (R15-order-scope)
 
 - **Code at module level runs at import, so call or subclass only a name defined above the call.** An annotation is
-  safe, because the future import makes the annotation lazy. (R3a-03)
+  safe, because the future import makes the annotation lazy.
 
 - **Define a constant whose value is an Enum member or a class right after the Enum or the class in
-  `### vocabulary`**, and nowhere else at module level. (R4-03)
+  `### vocabulary`**, and nowhere else at module level.
 
 - Order constants by concern. Put constants a dev would look for at the same moment together. All
   `_S` durations adjacent, then non-duration limits, then hosts, then wire literals. Type usually
-  correlates, and concern must decide. No blank lines inside the block. (R3a-16, R3a-15)
+  correlates, and concern must decide. No blank lines inside the block.
 
 - Keep each line within 120 columns. Use absolute imports only. Use single quotes, and double quotes for docstrings and
   multiline strings.
 
 - Separate self-contained groups of statements inside a function with **one blank line**. Put
   adjacent short guards in one group of statements, such as two adjacent two-line `if ...: raise`
-  checks. Don't put a blank line after a docstring. (R3a-01)
+  checks. Don't put a blank line after a docstring.
 
   **`verify.py` doesn't check blank lines.**
-  Place a blank line by these five rules: (`R8-NAR008`, `R8-NAR008-rule`)
+  Place a blank line by these five rules:
 
   - **don't put a blank line in a body of 8 lines or under**
   - apply these rules inside each nested body too, so a loop body may have four blank lines
@@ -133,29 +131,27 @@ class ScanHeader: ...
 
 - If a guard grows to three lines because it logs before raising, move the log call into a
   `reject*()` helper that logs and returns the exception. Each guard is then two lines, and the
-  guards form one group of statements. (R4-05, Q23)
+  guards form one group of statements.
 
 - In a `def` with more than 3 **positional** parameters, put each parameter on a separate line, with
-  a trailing comma, even under 120 columns. **Calls are exempt.** (R2b-B1)
+  a trailing comma, even under 120 columns. **Calls are exempt.**
 
 - **Keyword-only parameters do not count**, so a function may take any number of them. That is also
-  the escape hatch at exactly four. Put `*` before the optional ones and they stop counting, and they read as optional in the signature anyway. (R5-06)
+  the escape hatch at exactly four. Put `*` before the optional ones and they stop counting, and they read as optional in the signature anyway.
 
 - Write a long string as implicit concatenation in parens. Don't write data as a `"""` string,
   because the indentation of the string's lines becomes part of the value. (Q03)
 ## Python 3.11 floor
 
 `ruff` targets `py311`. Check the code against the floor with `vermin -t=3.11- --violations`.
-(R7-E07-floor)
 
 Run tasks in an `asyncio.TaskGroup` when an exception in one task should cancel the others. With
 `asyncio.gather()`, an exception in one task leaves the other tasks running. Run each independent
 handler, such as the handler of one client connection, in a separate task outside the `TaskGroup`,
 because the group cancels the other tasks of the group when one task of the group raises.
-(R7-E07-floor, R10-taskgroup-scope)
 
 - **Write `except TimeoutError`** around `asyncio.wait_for`. At 3.11 `asyncio.TimeoutError` *is* the
-  builtin, so the two are one class. (R3a-06)
+  builtin, so the two are one class.
 
 - Use only features of 3.11 and earlier. The `type` statement and PEP 695 generics are features of
   3.12.
@@ -164,7 +160,7 @@ because the group cancels the other tasks of the group when one task of the grou
   `# wait_closed() waits for open connections from 3.12.1 on`. (R10-version-guard)
 ## Structure inside a function
 
-- Use a guard clause and an early return in place of a nested block. (Q06)
+- Use a guard clause and an early return in place of a nested block.
 
 - **When a loop skips an item that fails several tests, write the condition as `not (...)` around
   the tests that a kept item passes:** `if name_match is None or entry.is_symlink() or not
@@ -172,30 +168,30 @@ because the group cancels the other tasks of the group when one task of the grou
   (R10-positive-guard)
 
 - Comprehensions may have any number of `if` clauses at a single level. Write a comprehension with
-  a second `for` clause, or a comprehension inside another, as an explicit loop. (Q07)
+  a second `for` clause, or a comprehension inside another, as an explicit loop.
 
 - **Extract a block when you can foresee reusing or testing it separately.** Don't take a name for the block as a reason
   to extract the block. `computeChecksum` extracts because many places could call it. The two halves of `openDatabase`
-  do not extract, even though each is nameable. Inline a one-line helper called once. (R2-09, R2b-E1, R2b-E2)
+  do not extract, even though each is nameable. Inline a one-line helper called once.
 
 - When an extracted function would have 5 or more parameters, the values lack an owner. Find the owner of the values,
   and don't leave the code inline. Make the owner a **class** when the program can have two sets of the values at once,
   and a **module** otherwise. Use a frozen record only for a group of values without methods. When you can't find a
   general name for all the values, the values aren't a real group. Keep the values as separate parameters.
-  (R7-C05-resolved, R7-C05-naming)
+  (R7-C05-naming)
 
 - Always collapse duplicated-but-drifting code, even when the shared version takes an extra
-  parameter. To localise the difference is the whole point. (R2b-E4)
+  parameter. To localise the difference is the whole point.
 
 - Put parentheses around each `and` group in a condition that mixes `and` and `or`: `A and B or C
   and D` → `(A and B) or (C and D)`. `NAR007` of `verify.py` flags a mixed condition without
-  parentheses. (R2b-B4)
+  parentheses.
 
 - Merge branches that share a body **only where mypy narrows the merged branch the same way.** A
-  merged `isinstance` condition makes mypy widen the subject to a union. (R2b-B5)
+  merged `isinstance` condition makes mypy widen the subject to a union.
 
 - Keep the layout of collection literals that `ruff format` gives. A literal of short words may stay
-  packed between `# fmt: off` and `# fmt: on`. (R2b-B2)
+  packed between `# fmt: off` and `# fmt: on`.
 ## Naming
 
 - Module filenames `snake_case`. Functions and methods `mixedCase`. Classes and types `PascalCase`. Variables and
@@ -207,17 +203,17 @@ because the group cancels the other tasks of the group when one task of the grou
 - **Start a function name with a verb. In a function that returns a value, make the object of the verb the returned
   value.** `parsePolicy`, `readManifest`, `extractPackagesFromLockfileText`, `computeDeletionCutoff`. A predicate is
   the exception (see the predicate bullet). Rename a name built from a preposition: `policyIn(manifest)` →
-  `parsePolicy(manifest)`. (R9-03)
+  `parsePolicy(manifest)`.
 
 - **Write a name that is clear without its module**, and do not count the module qualifier toward the name.
   `requirements_lock.packagesIn` is clear at the call site and unclear at the definition, and neither ruff nor mypy
   flags a second `packagesIn` in a second module. **Use each function name once among the module-level functions of a
-  package.** (R9-03, R7-B06)
+  package.**
 
   Write the clear name, also when the clear name is the longer one.
 
 - A predicate returns a bool. Name a predicate with an adjective and no verb: `isReadyForScan` → `readyForScan`, and
-  `checkBelowMinimum` → `belowMinimum`. (Q12) Keep the name that Python gives a dunder or protocol method.
+  `checkBelowMinimum` → `belowMinimum`. Keep the name that Python gives a dunder or protocol method.
 
 - **Do not restate a domain type in a parameter name**: `rebin_config: RebinConfig` →
   `config: RebinConfig`. (Q11)
@@ -230,13 +226,13 @@ because the group cancels the other tasks of the group when one task of the grou
   the file, `at: DateTime` once parsed. (R10-raw-names)
 
 - **Restate the type where the bare name would shadow an import.** After `import store`, `store: Store` →
-  `results_store: Store`. (R8-B06-Q11)
+  `results_store: Store`.
 
 - Import a class by name: `pathlib.Path` → `from pathlib import Path`. Call a function through its module, such as
   `json.loads` or `struct.unpack`. (R3a-08)
 ## Constant placement
 
-Name every magic number. (Q09) Then place it by this test:
+Name every magic number. Then place it by this test:
 
 > Could someone change this value safely knowing only what the program **does**, or would they need
 > to understand how the function **works**?
@@ -244,56 +240,53 @@ Name every magic number. (Q09) Then place it by this test:
 The latter is an implementation detail and must go **inside** the function, still `ALL_CAPS`. Put
 `MAGIC`, `HEADER_FORMAT`, a padding byte, a derived size, a checksum mask, and the SQL of a single
 function inside. Keep a log path, an archive directory, a glob, exit codes, and operator-tunable
-timeouts at module level. (R3a-12)
+timeouts at module level.
 
 *`verify.py` doesn't check constant placement, so check the place of each constant by hand.*
 ## Types
 
 - Annotate every parameter and return. `mypy strict = true`, `disallow_any_explicit` left **off**
-  so a written `Any` is visible and greppable. (R2-11)
+  so a written `Any` is visible and greppable.
 
 - Annotate the true requirement. A function that only iterates should use `Iterable`, and a `list` is too narrow.
-  (Q13)
 
-- `NewType` for domain primitives (`ScanId`, `SampleRef`), so a bare `int` is a type error. (Q15)
+- `NewType` for domain primitives (`ScanId`, `SampleRef`), so a bare `int` is a type error.
 
 - **Make a file path a `Path`** from the boundary inward. A `str` path only where an outside API
-  requires one, or for an argument echoed exactly as typed, named `raw_…`: `raw_input_dir`. (R3a-10,
-  R10-path-type)
+  requires one, or for an argument echoed exactly as typed, named `raw_…`: `raw_input_dir`.
 
 - **Keep money exact.** Parse an amount from the string with `Decimal(raw)`. `Decimal(0.1)` keeps
   the float's error. Round once, with the mode explicit: `cents = int((Decimal(raw) *
   100).to_integral_value(ROUND_HALF_UP))`. When the mode is implicit, `Decimal` rounds half to even.
   Keep a computation that yields fractions of a cent, such as rate × minutes × multiplier, in
   `Decimal`, integers, or `Fraction` until that one rounding. Store and serialise integer cents,
-  named `…_cents`. `json` and `sqlite3` reject a `Decimal`. (R10-money-cents, R10-money-decimal)
+  named `…_cents`. `json` and `sqlite3` reject a `Decimal`.
 
 - **Use `pendulum` for dates and times.** Keep `datetime` in a repository where more than half of
   the modules import `datetime`. In any other repository, replace each `datetime` use with
   `pendulum`. A library that returns `datetime` values, such as `tomllib`, `sqlite3`, or a JSON
-  decoder, is a boundary. Convert each value to pendulum where the value enters. (R10-pendulum,
-  R10-pendulum-boundary)
+  decoder, is a boundary. Convert each value to pendulum where the value enters.
 
 - Use an `Enum` for a closed set, and `.value` at a serialisation boundary. Don't use `Literal`,
   `IntEnum` or `StrEnum`. `json.dumps` writes the value of an `IntEnum` or a `StrEnum` member
   without an error, such as `20` for `LogLevel.INFO`, and raises `TypeError` for a plain `Enum`
-  member. (R2-08, R4-03, R7-E07-floor)
+  member.
 
 - Use a `Protocol` for a seam with more than one real implementation, and not an `ABC`, because an
-  `ABC` is inheritance. (R2-01)
+  `ABC` is inheritance.
 
 - **Give a name to an annotation you cannot say out loud.** The test is conversational. Could you refer to this type in
   a normal discussion with another programmer? `park(car: Car)` reads and discusses. `park(car: dict[str,
-  list[tuple[float, float]]])` does neither. (NAR005, R8-D27-resolved)
+  list[tuple[float, float]]])` does neither. (NAR005)
 
   **The measure is how many names it contains, below the outermost.** `Car` doesn't contain a name.
   `dict[str, list[tuple[float, float]]]` contains five, and above four, give the annotation a name.
-  Make a callable a `Protocol`. Make anything else a dataclass. (`NAR005`, `R8-D27`)
+  Make a callable a `Protocol`. Make anything else a dataclass. (`NAR005`)
 
   **The DB-API is the standing exception.** `sqlite3.executemany` takes a sequence per row and
   raises `ProgrammingError: parameters are of unsupported type` on a dataclass. Instead, use a
   `NamedTuple` for rows. It is a tuple, so `executemany` takes a `NamedTuple`. Its fields have
-  names. Use `?` placeholders. (`R8-D27`, `R10-namedtuple-rows`)
+  names. Use `?` placeholders.
 
   ```python
   class FindingRow(NamedTuple):
@@ -309,9 +302,9 @@ timeouts at module level. (R3a-12)
   ```
 
   The reason is a shared name. A plain alias doesn't make the code type safe. Only `NewType` makes swapped coordinates a type
-  error (Q15).
+  error.
 
-- Composition over inheritance, always. (R2-01)
+- Composition over inheritance, always.
 
 ### Exhaustive dispatch with no fallback arm
 
@@ -327,7 +320,7 @@ def severityFor(outcome: Outcome) -> LogLevel:
 
 **Don't add a `case _: raise RuntimeError(...)` arm.** mypy doesn't report a `match` with that arm
 when a member doesn't have a case. Don't write an `assert_never` call or a helper function, because
-the missing return already fails mypy. (Q18, R3a-07)
+the missing return already fails mypy.
 
 The form works only when the match returns a value. A side-effecting `-> None` dispatch
 doesn't get the protection. Restructure it to return something.
@@ -339,12 +332,11 @@ missing member.
 
 - Parse untrusted input into a **frozen dataclass at one boundary gate**, then don't validate the record again.
   Pydantic validates a model each time code builds one, and a validating ORM validates on each read and write.
-  (Q02, Q14, Q17)
 
 - **Put in a parsed record only what its input contained.** Where one input format has a field and
   another does not, make the field optional on the shared record, and skip an absent value in the
   check that reads the field. Leave an absent field as `None`, so that the output has only the facts
-  of the input. (R9-01)
+  of the input.
 
   A lockfile of `name==version` lines doesn't have a source. Give the record `source: SourceName |
   None` and let the source check pass on `None`. Don't set `source` to `'pypi'` for a package without a source. When
@@ -359,7 +351,7 @@ missing member.
   response model, so every response is validated at run time. Pass `response_model=None` in the
   route decorator, and keep the annotation for mypy. (R10-pydantic)
 
-- **Declare each dataclass with `frozen=True`.** (R8-D11-resolved)
+- **Declare each dataclass with `frozen=True`.**
 
 - Declare a dataclass mutable only when a **field's value is mutable**, and first try an immutable type for the
   field, such as a `tuple` in place of a `list`. A frozen dataclass with a `list` field can still be changed through
@@ -371,8 +363,6 @@ missing member.
   - code downstream calls `json.loads` a second time
   - `jq` can't query the fields of the remainder
   - the loaded value has the type `Any`
-
-  (R4-04)
 
   A remainder field has two traps:
 
@@ -395,23 +385,22 @@ missing member.
   A migration, a healing script, or a one-off backfill may still use one: declare `# ruff: noqa:
   TID251` in that module. Don't add a `per-file-ignores` list. Put a suppression in the module. A
   glob in `per-file-ignores` goes stale when a module is moved or renamed. Leave a `# ruff: noqa:
-  TID251` of a migration, a healing script, or a backfill without a comment. (Q17, R6-03, R6-07,
-  R7-D04, R7-D04-generalised, R10-orm-validation)
+  TID251` of a migration, a healing script, or a backfill without a comment. (R7-D04)
 ## Errors
 
-- For custom exception types, subclass `RuntimeError`. Don't subclass `Exception` directly. (Q20)
+- For custom exception types, subclass `RuntimeError`. Don't subclass `Exception` directly.
 - End the name of an exception class in `Error`, such as `RejectedSourceError` for
   `SourceRejected`. Ruff reports a name without the suffix as `N818`.
 
 - Handle each failure mode narrowly and separately. Never one `try` around the whole operation with
-  a tuple of unrelated exception types. (Q19)
+  a tuple of unrelated exception types.
 
 - **Merge two `except` arms into `except (A, B)` when the two failures get the same handling.** Two
   failures with a shared base class may get different handling. Before you merge two arms into one,
   check that the two failures get the same message. Give different messages to a timeout and to an
-  unreachable host. (R8-D24-resolved)
+  unreachable host.
 
-- Raise the new error with `raise NewError(...) from exc`, and log the new error. (Q21)
+- Raise the new error with `raise NewError(...) from exc`, and log the new error.
 
 - **Put the expected form in the error message for malformed input:** `bad --now value
   '2028-11-05' (expected "2028-11-05T08:00:00Z")`. Or give an example of the expected form in the
@@ -420,16 +409,16 @@ missing member.
 - **Log the generic fact once at the raise site, however you factor that.** Don't give a parser with
   six raise sites six log statements. Route them through a helper that logs and returns the
   exception, then `raise rejectLine(...) from exc`. The helper emits the same records as six inline
-  log calls and costs fewer lines. (Q23, R4-02)
+  log calls and costs fewer lines.
 
 - **Where a failure is handled, log what the failure meant there. In a loop that continues past a
-  bad item (Q24), log a tally.** Log each item at DEBUG and a tally per file at WARNING. (R4-02)
+  bad item (Q24), log a tally.** Log each item at DEBUG and a tally per file at WARNING.
 
 - **Set the level from what an operator can act on.** An operator cannot act on line 4,812 of one
-  file. An operator can act on "4,812 of 10,000 lines rejected". (R4-02)
+  file. An operator can act on "4,812 of 10,000 lines rejected".
 
 - Check a condition before the call (LBYL) in place of catching an exception after the call (EAFP),
-  because an implementation can raise an undocumented exception. (Q22)
+  because an implementation can raise an undocumented exception.
 
 - For a batch, continue past a bad item (Q24):
   - process each item
@@ -437,13 +426,13 @@ missing member.
   - log a tally
   - exit nonzero when an item failed
 
-- **Raise on the first malformed config entry, and exit.** (R8-D25-resolved) `Q24` is about the
+- **Raise on the first malformed config entry, and exit.** `Q24` is about the
   batch that a program processes. When a config is half valid, the job that the operator asked
   for is unknown. A program that continues past a malformed entry runs a job that the operator
   didn't ask for.
 ## Module state
 
-- Declare `global` when a function mutates module state. A read is exempt. (R2b-G1)
+- Declare `global` when a function mutates module state. A read is exempt.
 
 - Ruff and pylint don't flag these mutations of module state, and `NAR001` does:
   - `CONFIG.clear()`
@@ -451,7 +440,7 @@ missing member.
   - `CONFIG.attr = v`
 
 - `NAR001` also flags a call to a method of a module name when the method name matches one of two
-  lists of `checks.py` (V-03):
+  lists of `checks.py`:
   - `MUTATING_METHODS`, the mutating methods of a list, a dict, and a set, such as `append`,
     `update`, and `clear`
   - `MUTATING_PREFIXES`, such as `set`, `add`, `register`, and `close`, alone or before a capital
@@ -460,7 +449,7 @@ missing member.
   Declare `global LOG` in a function that calls `LOG.addHandler(...)`, even when the function
   doesn't rebind `LOG`.
 
-- Declare each attribute in `__init__`, and don't test an attribute with `hasattr(self, ...)`. (Q04)
+- Declare each attribute in `__init__`, and don't test an attribute with `hasattr(self, ...)`.
 ## Logging
 
 Log a stable event name as the message, and put each value in `extra={...}`. Then a search for the
@@ -470,10 +459,9 @@ event name matches each record of the event. (Q08)
 `logging.NullHandler()` to the package logger once, in the package's top-level `__init__.py`.
 When the package logger doesn't have a NullHandler, the last-resort handler prints the package's warnings to
 stderr in a program that doesn't configure logging.
-In a program, configure logging once, in `main()`, and don't add a NullHandler. (R10-nullhandler)
+In a program, configure logging once, in `main()`, and don't add a NullHandler.
 
-**Use JSONL output only for machine reading. For terminal output, don't use JSONL.** (R5-03,
-R8-D23-resolved)
+**Use JSONL output only for machine reading. For terminal output, don't use JSONL.**
 
 - **In a service, or any program whose logs are collected, log JSONL.** Always import JSONL logging
   from a shared module. Don't vendor JSONL logging.
@@ -483,7 +471,7 @@ R8-D23-resolved)
 **Use a formatter that prints the fields of `extra`, such as `FieldFormatter`.** `logging.Formatter`
 drops the fields of `extra`. When logging is set up with `basicConfig(format='%(levelname)s
 %(message)s')`, `LOG.warning('merge.rejected', extra={'rejected': 4812, 'total': 10000})` prints
-`WARNING merge.rejected`, and the printed line doesn't have the counts (R4-02). (R5-09)
+`WARNING merge.rejected`, and the printed line doesn't have the counts.
 
 ```python
 _STANDARD = frozenset(logging.LogRecord('', 0, '', 0, '', None, None).__dict__) | {'message', 'asctime'}
@@ -506,21 +494,21 @@ funcName=merge lineno=88 module=loader rejected=4812 total=10000`. The line has 
 Take a setting from the first source of this list that fits the setting:
 
 1. **A config file tracked in the repo**, parsed into a frozen dataclass. Put each deployment
-   setting in this file, except a secret or a DB URL (item 3). (R3a-02)
+   setting in this file, except a secret or a DB URL (item 3).
 
 2. **CLI arguments** for inputs of a batch tool invoked by hand, parsed with `argparse`.
 
-3. **Environment** for secrets and DB URLs, via `python-decouple`. Don't read `os.environ` directly. (R2-06)
+3. **Environment** for secrets and DB URLs, via `python-decouple`. Don't read `os.environ` directly.
 
 4. **`ALL_CAPS` constants** for a tuning setting that is the same in each deployment.
 ## Concurrency
 
-Use asyncio as the default for I/O-bound work. (R2-04)
+Use asyncio as the default for I/O-bound work.
 ## Testing
 
 - **Real dependencies.** Use a real socket on loopback, a real temp SQLite file, and a real temp
   directory. Use a test double only as a last resort for something you cannot run. Flag each one as
-  a known gap. When the transport is fake, tests pass while production fails. (R2-02, Q16)
+  a known gap. When the transport is fake, tests pass while production fails.
 
 - **Write a hypothesis property test for each invariant**, such as:
   - a round trip
@@ -529,7 +517,6 @@ Use asyncio as the default for I/O-bound work. (R2-04)
   - a numeric range
 
   A very slow stateful property test, such as one over real I/O, may be opt-in for developers and stay out of CI.
-  (R2-12)
 
 - **Name a test function in `mixedCase` with a `test` prefix**, such as `testHeaderRoundTrips`. pylint's naming
   check, with the `mixedCase` setting of the skill, flags `test_parse_header_roundtrips`. pylint accepts
@@ -550,12 +537,12 @@ Use asyncio as the default for I/O-bound work. (R2-04)
 
 **Open every module with a docstring. Give anything runnable a usage example.** A reader meets the
 docstring first, before `main()`, so write the docstring about what the program is *for*. How the
-program works is in the code. (R5-02, NAR009)
+program works is in the code. (NAR009)
 
 Use the term of the field, such as `API`, `idempotent`, or `tuple`, in place of a longer description of the term.
 Write one idea in each sentence. **Use one word for each thing. When the code has an identifier for the thing, use
 the identifier.** When a docstring has `unassigned` and the code has `unattributed`, a grep for `unassigned`
-returns only the docstring. (R9-09)
+returns only the docstring.
 
 **Comments** in `nar:core` has the prose rules for comments and docstrings.
 
@@ -590,7 +577,7 @@ example.
 
 **Where a module reads or writes concrete text, paste a real sample of that text.** A rendered
 table, a log line, a report, a converted value, an input format. **Delete the prose the sample
-replaces** rather than keeping both. (R9-08)
+replaces** rather than keeping both.
 
 **Run the program and paste what the program printed, or paste the `repr` of what the function returned.** A reader
 can't tell an invented sample from a real one. For a module that returns records, paste the `repr` of the records.
@@ -691,10 +678,10 @@ def readRateTable(self) -> RateTable:
 - **In the summary line, use the real name of what the code produces.** `Write the timetable in a form that calendar
   apps can read.` → `Write an iCalendar file of the timetable.`
 - **Stop at the fact.** Keep `` `loadTimetable()` stops at the first malformed row. ``, and cut a following sentence
-  on why stopping is right, whether the reason is the design or a style guide (R9-02). When a reason has to stay,
+  on why stopping is right, whether the reason is the design or a style guide. When a reason has to stay,
   put it in a `#` comment at the line that the reason is about.
 
-**Write a docstring body only for these:** (R9-09)
+**Write a docstring body only for these:**
 
 - an **ordering or tie-break**, invisible without reading a sort key
 - a **unit, a nullability, or a provenance** absent from the annotation — `Sizes are plain byte
@@ -704,7 +691,7 @@ def readRateTable(self) -> RateTable:
 - a **constraint from outside the program** — `` the standard logging formatter discards `extra` ``
 - a **guarantee a caller needs** — `` `dryRun()` doesn't write a file, print output, or log an event ``
 - Where semantics vary by implementation (file moves, copies, path manipulation), **show a
-  concrete before/after example** in place of prose. (R3a-11)
+  concrete before/after example** in place of prose.
 
 #### Docstrings to write, and their sections
 
@@ -713,15 +700,15 @@ def readRateTable(self) -> RateTable:
   constant, or a class field, name the fact that the name and code don't give. When you can put the fact in a name or
   a type, make the change and cut the docstring or comment. When you can't name such a fact, cut the docstring or
   comment.
-  (Q05, R8-D18-resolved, R12-python-review-list, R15-refactor-first)
+  (R15-refactor-first)
 
 - **Apply the cut rules above to the docstring of a command in a command-line framework such as Typer or Click, which
-  prints the docstring as `--help` text.** (R15-framework-docstrings) Cut a help text with only the words of the
+  prints the docstring as `--help` text.** Cut a help text with only the words of the
   command name, such as `"""Export the invoices."""` on `export_invoices()`. The `--help` output then has the
   command without a description.
 
 - **Write a `Raises:` section when the function raises. Write `Args:` and `Returns:` only for a fact absent from the
-  signature.** `NAR004` checks for `Raises:`, because exceptions aren't part of a type annotation. (R8-D28-resolved)
+  signature.** `NAR004` checks for `Raises:`, because exceptions aren't part of a type annotation.
 
   Write `Returns:` for an ordering, a nullability, a unit, or a count whose meaning is not obvious:
   `The number of rows this call added. A repeat run adds 0.` Do not write `The parsed policy`
@@ -732,12 +719,12 @@ def readRateTable(self) -> RateTable:
   A section that duplicates the module docstring is worse than an absent one. When exit codes are
   already in the module docstring, leave them out of the docstring of `main()`.
 
-- Write only facts that are true of the code, and cut a sentence that follows from an earlier sentence. (Q05)
+- Write only facts that are true of the code, and cut a sentence that follows from an earlier sentence.
 
 - **Write a docstring about its file alone.** Do not assert what another module does, do not claim to be the only place
   something happens, and do not count callers. `only this module imports sqlite3` and `this is the one place that builds
   it` are claims that the tools don't check, and that the next commit can make false. Name another module only where a
-  reader of *this* file needs the name to use this file. (R9-02)
+  reader of *this* file needs the name to use this file.
 ## Comments in Python
 
 These rules add to **Comments** in `nar:core`. Each heading below is the name that `nar:core` uses
@@ -750,7 +737,7 @@ of the library. (R11-rewrite-from-code)
 
 ### Source facts
 
-Write a fact about a value from outside the code above the code that reads the value (J1-F12):
+Write a fact about a value from outside the code above the code that reads the value:
 
 ```python
 # databases written before 2025-04-03 lack the account_id column
@@ -771,7 +758,7 @@ account_id = row['account_id'] if 'account_id' in row.keys() else None
   BARE_KEY = re.compile(r'[A-Za-z0-9_-]+')
   ```
 
-(R10-Q42, R10-Q46, R10-regex-sample, R10-regex-literals)
+(R10-regex-sample, R10-regex-literals)
 
 ### Fence
 
@@ -807,7 +794,7 @@ Put a comment on an argument above the call that passes the argument, such as ab
 `verify.py` reports a `FIXME:` as `NAR010` when `main()` or code at module level calls the function that has the
 `FIXME:`, directly or through other functions. Fix each `NAR010` before the merge. In a function without a caller, a
 `FIXME:` is a note for a developer who adds a call to the function. In a module without a `main()` function or an
-`if __name__ == '__main__':` block, `verify.py` treats each function as called. (R8-D02)
+`if __name__ == '__main__':` block, `verify.py` treats each function as called.
 
 ### noqa
 
@@ -902,7 +889,7 @@ Narrative config, pass `--config` with a copy of `pyproject-snippet.toml` named 
 outside the project. When the base version of a changed line or definition has a reported finding
 too, such as a function over the length limit before the PR, list the finding under
 `upstream findings kept`, and ask the user once whether to fix those findings. (R11-upstream-ask)
-(R11-since, R11-same-workflow)
+(R11-same-workflow)
 
 **For a cleanup of comments, pass `--cleanup`.** (R15-refactor-first, R15-cleanup-start) `verify.py` prints the number
 of code lines, comment words, and docstring words of each changed file, against the base of the cleanup, and the net LOC
@@ -949,8 +936,7 @@ The file and number of entries in each list are on the last line of the output. 
 given, the lists cover only changed lines of code and pages. Otherwise each list stops after 1000
 entries, and the last line of the list has the command or the option for the rest. `verify.py` keeps spaCy results of each comment in
 `.narrative_cache/`, in the current directory or in the `--cache-dir` directory, so a run after a
-small change parses only changed comments. (R11-lists-on-failure, R11-page-inventory,
-R11-list-pages, R11-prose-cache)
+small change parses only changed comments. (R11-page-inventory)
 
 | exit | meaning |
 |---|---|

@@ -37,7 +37,7 @@ import re
 import sys
 from pathlib import Path
 
-from assemble import MANIFEST_PATH, ManifestError, readManifest, staticSkill
+from assemble import DECISION_ID, MANIFEST_PATH, ManifestError, readManifest, staticSkill, usedIds
 
 
 ROOT = Path(__file__).resolve().parent
@@ -59,8 +59,6 @@ BOLD_POINTER = re.compile(
 SKILL_POINTER = re.compile(r'\bnar:[\w<>-]+')
 # matches a step of a part without a bold name: `step 2 of the rewrite`
 STEP_POINTER = re.compile(r'\bsteps? \d+(?: to \d+)? of (?!\*\*)[\w`]+')
-# matches a decision id: `R15-one-word`, `R10-Q25`, `J1-F12`
-DECISION_ID = re.compile(r'\b(?:R\d+[a-z]?|J\d+)-[\w-]*\w')
 # matches the text in parentheses: `(R10-Q25, R15-refactor-first)`
 PARENTHESES = re.compile(r'\([^()]*\)')
 EXIT_SUCCESS = 0
@@ -109,12 +107,13 @@ def buildAll() -> dict[Path, bytes]:
         The content of each file, by the file's path under skills/.
     """
     manifest = readManifest(MANIFEST_PATH)
+    used_ids = usedIds(manifest)
     built: dict[Path, bytes] = {}
     for combined in manifest.combined.values():
         loader = loaderSkill(combined.name, combined.description)
         built[OUTPUT_DIR / combined.name / 'SKILL.md'] = loader.encode('utf-8')
     for skill in manifest.modular.values():
-        text = staticSkill(skill)
+        text = staticSkill(skill, used_ids)
         body = text.split('\n---\n', 1)[1]
         if skill.cut is not None and (pointers := findOutsidePointers(body, skill.name)):
             listed = '\n'.join(f'  {pointer}' for pointer in pointers)

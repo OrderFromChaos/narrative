@@ -38,6 +38,5 @@ Open `architecture.md` when the change spans more than one package or touches an
 of each tool, and each tool default that conflicts with a rule of this skill. Open `tooling.md` before you change a
 config.
 
-The reason for each rule is in the text of the rule, so follow the text and not the id after the rule. Each id is the
-key of an entry in `tests/benchmark/decisions.jsonl` in `github.com/OrderFromChaos/narrative`. That repository doesn't
-ship with the skill. **Each rule of this skill has an id or a check behind the rule.**
+The reason for each rule is in the rule's text. An id in parentheses after a rule, such as `R15-one-word`, is the name
+of that rule in other rules.

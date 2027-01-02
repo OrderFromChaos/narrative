@@ -19,7 +19,7 @@ place of this skill.
 
 ## Scope of a change
 
-**Give a change one intent.** (R15-scope-intent) When the change goes in a PR, give the PR that intent alone. Judge each
+**Give a change one intent.** When the change goes in a PR, give the PR that intent alone. Judge each
 code change by the intent of the change. In a PR that reworks the billing clock, move the clock code into a new
 `BillingClock` class. In a PR that fixes one late-fee bug in the same code, leave the clock code in place. In a
 repository with commits, run `verify.py` with `--since`, as under **Verify** in `nar:<language>`, so the checks and the
@@ -37,6 +37,6 @@ request. In a human codebase, keep to the intent of the change, and list in the 
 change that you left out.
 
 When you rewrite part of a page, apply the rules of this skill and of `nar:core` to the section you
-changed. (R10-published-prose, R13-repo-scope) When the other sections are clearly written by an
+changed. (R10-published-prose) When the other sections are clearly written by an
 LLM, suggest a cleanup of those sections in the report, and leave them unchanged. Check the other
 sections of a page that a person wrote only when the user asks.

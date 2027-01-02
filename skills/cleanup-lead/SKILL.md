@@ -15,7 +15,7 @@ VERIFY in this skill is the command `python3 "${CLAUDE_PLUGIN_ROOT}/verify.py"`.
 ## Lead steps
 
 **To clean up the comments of code, hunt for refactors and renames, and build a behaviour check before you change a
-comment.** (R15-codebase-cleanup, R15-thin-lead) Take the steps in this order. Start a subagent with a fresh context for
+comment.** (R15-thin-lead) Take the steps in this order. Start a subagent with a fresh context for
 steps 2, 3 and 5, and fill in the subagent's brief from the template. Wait for the report of a subagent before the next
 step, except for the two Hunts. Each subagent must end with a final message that has the step's report. Each later
 template has a placeholder for each report part to copy into the brief.
@@ -31,10 +31,10 @@ template has a placeholder for each report part to copy into the brief.
    - Refactor candidates: each entry of the run's refactor candidate list, as the run wrote the entry
    - Test command
    - Codebase kind: `generated` or `human` when the request or the `pyproject.toml` says so, or else `unknown`
-2. **Word judge.** The judge must take the steps of R15-referents with `nar:words`. (R15-words-skill)
+2. **Word judge.** The judge must take the steps of R15-referents with `nar:words`.
 3. **Hunt.** Start two Hunts at once. The two briefs must differ only in the Hunt letter and the
-   file of proposed rows. (R15-hunt-skill)
-4. **Code.** Take the steps of the section **Code work** of this skill. (R15-code-subagent, R15-refactor-before-split)
+   file of proposed rows.
+4. **Code.** Take the steps of the section **Code work** of this skill. (R15-refactor-before-split)
 5. **Second judge.** When you made a new name in step 4, start a new judge with the brief of step 2, and add the
    paragraph of the second judge.
 6. **Review.** Take the steps of the section **Review** of this skill.

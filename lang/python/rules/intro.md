@@ -43,7 +43,5 @@ The rules of this skill apply to each module of a package as they apply to a sin
 Open `architecture.md` when the program spans more than one module or imports a third-party
 package.
 
-The reason for each rule is in the rule's text. The id after a rule is provenance only. The ids
-resolve in `tests/benchmark/decisions.jsonl` in the source repository,
-`github.com/OrderFromChaos/narrative`. That repository does not ship with the skill. **Each rule of
-this skill has an id, or a check of `verify.py` or of a linter.**
+The reason for each rule is in the rule's text. An id in parentheses after a rule, such as `R15-one-word`, is the name
+of that rule in other rules.

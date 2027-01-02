@@ -12,7 +12,7 @@ A findings page is a page on an investigation in progress, such as a root-cause 
 people who work on the problem. Examples are `Route 12 Delays`, `Oven Temperature Drift`, and
 `Collapsed Sourdough`.
 
-**Keep the page current.** (R13-brief-current) Update the page when new data arrives, before you end
+**Keep the page current.** Update the page when new data arrives, before you end
 the turn. When you add new text, delete:
 - superseded text, such as stale counts
 - finished plans
@@ -22,18 +22,17 @@ the turn. When you add new text, delete:
 claim one of the statuses `confirmed`, `strong evidence`, or `hypothesis`. Before you give a claim a
 status, check the data already collected, such as exports, logs, and photos.
 
-**Describe data sources before the data.** (R13-brief-sources) Put each source on a separate line,
+**Describe data sources before the data.** Put each source on a separate line,
 and give the source a status (R13-brief-status). Give a timetable from another city's bus operator
 the status `hypothesis`.
 
 **Open with the title and an executive summary**, as under **Structure** in `nar:page`.
-(R13-brief-summary)
 
-**State a fact on one page, and link to that page from other pages.** (R13-brief-one-page) For
+**State a fact on one page, and link to that page from other pages.** For
 example, a page on route 12 delays has the conclusions, and links to a depot logs page with the GPS
 charts, route maps, and fault codes.
 
-**List the next investigation steps, and record what the user ruled out.** (R13-brief-next) Leave a
+**List the next investigation steps, and record what the user ruled out.** Leave a
 ruled-out question closed. For example, after the result `Monday delays persist after a driver
 change`, list the driver as a ruled-out cause.
 

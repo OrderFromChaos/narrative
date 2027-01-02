@@ -12,25 +12,22 @@ A proposal is a page with a recommendation to a decision-maker, such as a refund
 finance director, or a plan of a change for the user's approval. The decision-maker may adopt the
 page as a written procedure, and an auditor checks the team against a written procedure.
 
-**Write recommendations, and leave decisions and prohibitions to the decision-maker.**
-(R13-suggestions) Leave out negotiation tactics and fallback positions, such as a section on what to
+**Write recommendations, and leave decisions and prohibitions to the decision-maker.** Leave out negotiation tactics and fallback positions, such as a section on what to
 do `if a second manager must sign each refund`.
 
-**Describe a practice in use today, and don't prohibit the practice.** (R13-describe-practice) A
+**Describe a practice in use today, and don't prohibit the practice.** A
 recommendation such as `Don't let the refund limit depend only on the customer tier in the CRM`
 contradicts a process where the limit does depend on that field.
 
-**State the recommendation, and leave out a mechanism that the recommendation works without.**
-(R13-no-mechanism) Each mechanism on the page is one more step for each refund. Leave out a second
+**State the recommendation, and leave out a mechanism that the recommendation works without.** Each mechanism on the page is one more step for each refund. Leave out a second
 signature on each refund, a form version on each request, and a fixed deadline without a reason.
 Offer a mechanism to the user as an option in your reply.
 
-**Word a fixed schedule as a guideline.** (R13-schedule-guideline) `Review refunds on the first
+**Word a fixed schedule as a guideline.** `Review refunds on the first
 Monday of each month` → `Review refunds about monthly`. A team can follow the guideline in a month
 with a holiday on the first Monday.
 
-**Show a change to a text as the passage before and the passage after, and mark the changed words.**
-(R14-show-diff) A passage is the paragraph, list or table row with the change. Strike through each
+**Show a change to a text as the passage before and the passage after, and mark the changed words.** A passage is the paragraph, list or table row with the change. Strike through each
 deleted word in the passage before with `~~deleted~~`, and put each added word of the passage after
 in italics with `*added*`. When a passage replaces a whole passage, strike through all of the
 passage before, and put all of the passage after in italics. Strike through all of a withdrawn
@@ -43,7 +40,7 @@ quote, because a mark doesn't render in a code block.
 > After: A finance director must approve each refund over *£500*.
 
 **For each workflow that changes under the proposal, draw the workflow before and after the
-change.** (R15-workflow-diagram) A workflow is a series of calls between people, agents, programs,
+change.** A workflow is a series of calls between people, agents, programs,
 and the parts of a program, such as a request to a manager, the brief of a subagent, or a call
 between two stages of a render pipeline. The workflow changes when a call is added, removed, or
 moved, or when a call runs a different number of times. A change to the content of a call, such as
@@ -54,7 +51,7 @@ trial with several agents, draw one diagram. Leave out of the diagram the calls 
 requires for each change, such as a run of the checks of the skill, unless those calls change under
 the proposal.
 
-**Add a weaknesses section for the decision-maker.** (R13-weaknesses, R15-weakness-reader) Write each
+**Add a weaknesses section for the decision-maker.** (R13-weaknesses) Write each
 weakness as a risk to the decision, and give evidence that the decision-maker can check. Put a description of the design
 in the design section, and a risk in the weaknesses section:
 - design: `The refund form has a field for the order number.`

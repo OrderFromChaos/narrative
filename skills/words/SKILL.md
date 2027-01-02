@@ -61,7 +61,7 @@ word for an act, write the row of the value that the act makes or changes, such 
 
 1. **Describe the value.** Write the row of the new name in `.narrative_cache/words.md`. When the brief names a file
    of proposed rows, such as `.narrative_cache/proposed-a.md`, write the row in that file, and pass the file with
-   `--proposed FILE` on each run. (R15-proposed-rows)
+   `--proposed FILE` on each run.
 2. **Write the rows.** Run `verify.py PACKAGE --words --name NAME...` once, and pass each new name of the change as a
    `NAME`. `PACKAGE` is the folder of the package of the new name, and each file outside the folder that uses the
    package, such as `src/main/java/com/example/billing` and `src/main/java/com/example/Checkout.java`. `verify.py
@@ -113,13 +113,12 @@ each other. Each run prints the next 40 words without a verdict in `.narrative_c
 ledger for each word. For each word of the batch, take the steps **Write the rows** and **Rename a name that exists**,
 judge the word from the rows that you wrote, and copy the row to `judged-words.md` with the verdict `one` or `multiple`.
 Write the rows and the verdicts of a batch in one batch of edits, and then run the command again. A verdict counts only
-for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch.
-(R15-batch-judge) Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
+for a word with a row for each name, so the run with `--open` of **Judge each word** isn't needed in a batch. Write `skip` for a word whose names in the scope are all outside the code of the task, with a reason
 that starts with `outside`. `verify.py` takes `one` or `multiple` only for a word with a row in `words.md` for each name
 of the word. Run the command again until the last line is `judged M of M words`. Keep each name with the mark
 `override`, because the name comes from the supertype, and give a new name a word that isn't in the name of an override.
 
-**A descriptive word in a term is a claim.** (R11-modifier-claim)
+**A descriptive word in a term is a claim.**
 
 An adjective is a descriptive word, such as `parsed` in `the parsed config`. A noun for a kind of thing is a descriptive
 word too, such as `helpers` in `the read helpers`. Each descriptive word is a claim. `parsed` is a claim that the config

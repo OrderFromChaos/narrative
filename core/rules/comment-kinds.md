@@ -31,8 +31,7 @@ are**, even comments on moved lines. `verify.py --since` reports only added and 
   - a smart reader wouldn't already know the fact
   - the code below the comment depends on the fact
 
-  (R10-Q10, R10-Q14, R10-Q23, R10-Q34, R10-Q43, R10-Q48, R10-Q51,
-  R10-business-case, R10-audience, J1-F12)
+  Examples: (R10-Q10, R10-Q14, R10-Q23, R10-Q34, R10-Q43, R10-Q48, R10-Q51, R10-business-case, R10-audience, J1-F12)
   - `vendor closes idle sockets at 60 s`
   - `finance signs off each team's bill separately, so export() writes one file per team`
   - `databases written before 2025-04-03 lack the account_id column`

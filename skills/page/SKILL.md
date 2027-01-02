@@ -74,7 +74,7 @@ approval steps of a purchase order. A sales team can't use the folder layout on 
 server.
 
 **Use the reader's term for a thing and the same term in each place, and name the unit or the thing
-that a number counts.** (R13-reader-terms, R13-real-name)
+that a number counts.** (R13-real-name)
 - `schedule` → `timetable`
 - `disabled-friendly` → `wheelchair-accessible`
 - `in the vehicle` → `on board`
@@ -114,17 +114,16 @@ name the cause. Tread depth only falls, so each puncture happens at the lowest t
 record. A puncture at that depth isn't evidence that low tread causes punctures.
 
 **Leave out an estimate of the time to write or change code, or to take a git step, such as a commit, a rebase, or a
-merge.** (R15-no-code-time) Cut `the refund form takes about 2 days to build` and `the fix takes an hour`. A time of a
+merge.** Cut `the refund form takes about 2 days to build` and `the fix takes an hour`. A time of a
 run with a structured runtime may stay, such as `the route index has 3,000 routes, and the last rebuild ran at 300
 routes a minute, so a rebuild takes about 10 minutes`.
 
-**Leave out each remark that a stakeholder could read as a dig.** (R13-no-dig) Don't argue against a
+**Leave out each remark that a stakeholder could read as a dig.** Don't argue against a
 phrase that a reader of the page used in passing, such as `the current system is fine`.
 
-**Leave out an unflattering detail that doesn't change the reader's decision.**
-(R13-no-unflattering) Leave the 2025 price rise out of a pitch to a new stockist.
+**Leave out an unflattering detail that doesn't change the reader's decision.** Leave the 2025 price rise out of a pitch to a new stockist.
 
-**Keep each finding that the user called important.** (R13-keep-important) Keep the conclusion of
+**Keep each finding that the user called important.** Keep the conclusion of
 the finding, and leave out data and steps behind the conclusion. Before you delete such a finding,
 ask the user. When the user calls drivers' break times very important on a page about late buses,
 keep the finding on break times as two sentences, and leave out the tables of shifts.
@@ -162,7 +161,7 @@ result on a question already on the page into the table for that question. Write
 the table. Rainfall against late arrivals must go into the AUC table, and must stay out of the prose
 under the table.
 
-**Show data on one question once.** (R13-one-view) When data on one question is in two charts,
+**Show data on one question once.** When data on one question is in two charts,
 tables, paragraphs or code blocks, merge the two into one. When a table duplicates the data of a
 chart, move each value of the table that isn't on the chart onto the chart as a label, then delete
 the table. The table of late trips on a page about a bus route had the times, delays and rainfall of
@@ -195,9 +194,9 @@ After the summary alone, a reader must know the next action. Keep evidence in th
 paragraphs of `In short` on a three-page brief to the conclusion, the status of the conclusion, and
 the next step.
 
-**List answered questions and open questions in two separate groups.** (R13-questions)
+**List answered questions and open questions in two separate groups.**
 
-**Give times in the time zone of the readers.** (R13-time-zone) Label the zone once, in a footnote
+**Give times in the time zone of the readers.** Label the zone once, in a footnote
 (R13-footnotes). Convert each time from another zone, such as a UTC time from a log, before you
 write the time on the page.
 ## Titles and headings
@@ -209,33 +208,31 @@ clause. Put the finding in the first sentence, and the name of the subject in th
 **Give a page, a section, or a card one title.** (R14-one-title) `Bus network · Route audit · v2` over
 `Route 12 delays` → `Route 12 delays`. Put `v2` in the first sentence.
 
-**When an item has a short name, use the name in each place, and leave out a letter or a code for the item.**
-(R14-name-not-letter) `cause B` → `late starts`. Leave a numbered name such as `Bake 2` on a run of a test plan
+**When an item has a short name, use the name in each place, and leave out a letter or a code for the item.** `cause B` → `late starts`. Leave a numbered name such as `Bake 2` on a run of a test plan
 (R13-test-plan).
 
 Drop a leading `The` that a reader doesn't need, and sweep words such as `Every`, `All` and
 `Everything`.
 
 **Name the subject in a heading, and put the finding or the answer in the first sentence under the
-heading.** (R13-heading-topic, R13-heading-question)
+heading.**
 - `Route 12 runs late on Mondays because of the market` → `Monday market delays`
 - `Buses run late without traffic` → `Delay without traffic`
 - `Is the new route affordable?` → `Cost`
 
-**Use the words a reader types to find the page later.** (R13-heading-search) `what we
+**Use the words a reader types to find the page later.** `what we
 found` → `route delays`.
 
-**Start a dated heading with the date.** (R13-heading-date) `05-02 detour on Main Street`, `05-09
+**Start a dated heading with the date.** `05-02 detour on Main Street`, `05-09
 council reply`.
 
 **Write a heading without the words of the parent heading or of the first line under the heading.**
-(R13-heading-repeat)
 ## Register
 
 Choose the content of the page by the rules of **Reader** and **Scope**, such as R13-reader-knows
 and R13-on-question, and the wording by these rules.
 
-**Report facts, and leave promotional wording out.** (R13-report) Replace an evaluative word with
+**Report facts, and leave promotional wording out.** Replace an evaluative word with
 the measurement or fact behind the word, or remove the word.
 - `fast` → `takes 12 minutes from depot to terminus`
 - `reliable` → `on time on 98% of trips`
@@ -274,7 +271,7 @@ section, or a statistically significant result.
 
 **Leave out tagline headings.** (R13-tagline) `Built for speed`, `Why it matters`.
 
-**Say what a mechanism does, and leave out the benefit to the reader.** (R13-mechanism)
+**Say what a mechanism does, and leave out the benefit to the reader.**
 ## Rhetorical setups
 
 A rhetorical setup is a common LLM tell. To test a sentence, delete the setup, and write the fact
@@ -344,7 +341,7 @@ recurs on the page, and define the term in one sentence at first use.
 - `ways around the queue` → `queue exceptions`
 - `fast track` → `priority boarding`
 
-**Of two phrases with one meaning, write the shorter phrase.** (R14-short-phrase) Each sentence with
+**Of two phrases with one meaning, write the shorter phrase.** Each sentence with
 a long phrase in place of a short phrase is longer, and the long phrase is a common sign of a page
 that an AI wrote. The short phrase often has a prefix such as `non-`, or a noun before a noun. A
 short phrase of plain words isn't a coined term (`R13-no-coined`). Keep the long phrase when the
@@ -363,11 +360,10 @@ a judgement. Write the procedure out, such as `trip on the first Monday with a d
 plain name with a definition.
 
 **Treat a capitalized or quoted label as a coined term**, unless the label is a product, a proper
-noun, or a defined term. (R13-capitalized-label) Replace a made-up `Delay Window` or a word in scare
+noun, or a defined term. Replace a made-up `Delay Window` or a word in scare
 quotes as R13-no-coined says.
 
 **Name the members of a group again when the members are more than a sentence away.**
-(R13-group-label)
 - `both` → `refund form and exchange form`
 - `the boxes` → `flour and sugar boxes`
 - `these cases` → `late starts and missed stops`
@@ -378,8 +374,7 @@ quotes as R13-no-coined says.
 - `correct with one cutoff` (which cutoff?) → `correct with a cutoff of 10 minutes late`
 - `a small depot van` (how small?) → `a 3.5-tonne depot van`
 
-**When a condition is true of only a few things, name the things in place of the condition.**
-(R14-name-cases) A reader takes a condition for a sign of more cases than the few that exist.
+**When a condition is true of only a few things, name the things in place of the condition.** A reader takes a condition for a sign of more cases than the few that exist.
 `Routes with more than 30% late trips` → `routes 12 and 40`.
 
 **Gloss a statistic at first use, unless the target audience uses the statistic in their work.**
@@ -390,57 +385,55 @@ means for the question of the page. Leave out a textbook definition. For example
 for several audiences the gloss. When you don't know whether the readers use the statistic, ask the
 user.
 
-**Use a technical word in the exact sense of the word.** (R13-exact-sense) `a moving average removes
+**Use a technical word in the exact sense of the word.** `a moving average removes
 the trend` → `a 7-day moving average smooths the daily counts`.
 ## Charts
 
-**Make a chart stand alone.** (R13-chart-standalone, R13-chart-frame) Give each chart a title, a
+**Make a chart stand alone.** Give each chart a title, a
 label with units on each axis, and a legend inside the chart. Define the marks in the legend, and
 keep the caption free of mark definitions. A reader can forward a chart alone, so a label must not
 have `as before`, `current` or `previous candidate`.
 
-**Draw gridlines.** (R13-gridlines) Draw gridlines on each chart at the ticks of each axis. Draw
+**Draw gridlines.** Draw gridlines on each chart at the ticks of each axis. Draw
 gridlines in a light colour behind the data. When a chart doesn't have gridlines, a reader can't
 read a value off a point or a line.
 
-**Title a chart with the quantities and events plotted, exactly.** (R13-chart-title,
-R13-title-window) `Delay vs. rainfall`. Name which events and which time window the chart covers.
+**Title a chart with the quantities and events plotted, exactly.** `Delay vs. rainfall`. Name which events and which time window the chart covers.
 `Bus delays before a breakdown` → `Bus delays around 5 breakdowns on route 12`. When the title has
 `a`, the reader can't tell one breakdown from each breakdown, and `before` is wrong for a window on
 both sides of each breakdown. Use the subtitle for the scale only, such as `log scale`. Keep legend
 labels short, with a qualifier in parentheses, such as `05-14 detour (planned)`.
 
-**Label axes in physical units.** (R13-chart-units) `GPS field 7` → `Minutes late`.
+**Label axes in physical units.** `GPS field 7` → `Minutes late`.
 
 **Make a series for each group that you compare, and pool the readings of each source in the series
-of the group.** (R13-pool) Draw route 12 and route 40 as two series, or weekdays and weekends. Pool
+of the group.** Draw route 12 and route 40 as two series, or weekdays and weekends. Pool
 GPS readings with driver reports, and readings of the March export with readings of the April
 export, in the series of each group. Put the source of each reading in a footnote.
 
-**Style an HTML page in one dark theme, unless the user asks for a light theme.** (R14-dark-only)
+**Style an HTML page in one dark theme, unless the user asks for a light theme.**
 Leave out light colours and `prefers-color-scheme` rules, and check the contrast of each colour
 against the dark background only.
 
-**Highlight the syntax of each code block on an HTML page.** (R14-code-highlight) Name the language of each block,
+**Highlight the syntax of each code block on an HTML page.** Name the language of each block,
 such as `class="language-java"`, load highlight.js 11.9.0 from cdnjs, and paste `${CLAUDE_SKILL_DIR}/a11y-dark.css`
 into the `<style>` of the page. Each colour of the `a11y-dark` theme has a contrast of at least 7:1 on the theme's
 background.
 
-**Keep the standard colour of a value, such as green for added lines and red for removed lines of a diff.**
-(R14-standard-colour) GitHub and `git diff` show added lines in green and removed lines in red, so a reader expects
+**Keep the standard colour of a value, such as green for added lines and red for removed lines of a diff.** GitHub and `git diff` show added lines in green and removed lines in red, so a reader expects
 those colours on a count of changed lines. Write `+363 −67` with `+363` in green and `−67` in red. Show a failed test in
 red and a passed test in green by the same rule.
 
 **Give each item of a set one colour, and use that colour for the item in the cards, tables and
-charts of the page.** (R14-item-colour) Give four causes of late buses four colours, and give `late
+charts of the page.** Give four causes of late buses four colours, and give `late
 starts` one colour on the card, table and chart.
 
-**Give each data series a different colour.** (R13-series-colour) Keep the colour of each series far
+**Give each data series a different colour.** Keep the colour of each series far
 in hue from the colour of each other series on the page. Next to red breakdown markers, a reader
 takes an orange delay line for part of the same series. A colour for a status, such as red for an
 error, may repeat across the page.
 
-**Keep the marks readable.** (R13-chart-marks) Draw each mark clear of other marks. Use one size
+**Keep the marks readable.** Draw each mark clear of other marks. Use one size
 scale across the series. Draw each mark at one size, whatever the number of readings at the mark.
 When large dots for busy stops sat over small squares for quiet stops, a correct average looked
 wrong. For a summary line, give the reason for the mean over the median.
@@ -450,75 +443,71 @@ lie`. (R13-chart-obvious)
 
 **Leave out a label for a feature that the chart shows plainly**, such as `where a threshold would
 lie`. (R13-chart-obvious) Delete a bare date such as `the 3rd` on a chart. The reader can't tell
-which event happened on the date. (R13-annotation)
+which event happened on the date.
 
-**Draw an uncertain interval as a shaded region.** (R13-chart-interval) The first day of the new
+**Draw an uncertain interval as a shaded region.** The first day of the new
 timetable lies between 05-08 and 05-12, so shade the span on the chart. A reader takes a line at one
 date for a known date.
 
-**Drop points that don't bear on the question.** (R13-chart-points) Take trips cancelled before
+**Drop points that don't bear on the question.** Take trips cancelled before
 departure off the delay chart.
 
-**Chart each relevant variable, and include the reference series for a comparison.**
-(R13-chart-variables) Chart the delay of each route, and don't chart the busiest route alone. In a
+**Chart each relevant variable, and include the reference series for a comparison.** Chart the delay of each route, and don't chart the busiest route alone. In a
 chart of a test or a change, plot readings from before the test or change too, so the reader sees
-the change against earlier readings. (R13-before)
+the change against earlier readings.
 
 **Add new data to each chart on the question.** (R13-update-all) When new data arrives on a
 question, add the data to each chart and table on the question, and update the date range in each
 title. A reader takes a chart with an older date range for a stale chart.
 ## Diagrams
 
-**Draw an arrow for a message or a flow only.** (R13-arrow) Write a state or a condition as a note.
+**Draw an arrow for a message or a flow only.** Write a state or a condition as a note.
 An arrow labelled `no orders while the shop is closed` → a note `orders taken only while the shop is
 open`.
 
-**Make the sender and the receiver of each arrow clear.** (R13-arrow-owner)
+**Make the sender and the receiver of each arrow clear.**
 - colour the lifeline of each receiver
 - in a sequence diagram taller than one screen, repeat the row of participant names
 - draw a node that many arrows reach, such as a head office, as a hub in the middle, in place of
   long crossing arrows
 
-**Give a legend for each colour, node shape, and line style.** (R13-legend) Write a legend entry for
+**Give a legend for each colour, node shape, and line style.** Write a legend entry for
 each, such as `dashed arrow: reply` and `grey node: system outside the shop`.
 
-**Draw each path that the argument depends on.** (R13-paths) Draw the path to the archive for the
+**Draw each path that the argument depends on.** Draw the path to the archive for the
 order files, prices.csv and stock.csv, or a reader can't tell which step writes each file.
 
-**Split or delete a catch-all node**, such as `kitchen, tills, delivery`. (R13-catch-all)
+**Split or delete a catch-all node**, such as `kitchen, tills, delivery`.
 
-**Draw separate diagrams for steps with different people, and draw a loop as a loop.**
-(R13-split-flow) Give the order request (shop to warehouse) and the restock request (warehouse to
+**Draw separate diagrams for steps with different people, and draw a loop as a loop.** Give the order request (shop to warehouse) and the restock request (warehouse to
 supplier) two diagrams. Pack, check and re-pack is a loop, and a diagram of three boxes in a line
 doesn't show the loop.
 
-**Write diagram text by the rules of the page.** (R15-diagram-text) Diagram text is the text of each
+**Write diagram text by the rules of the page.** Diagram text is the text of each
 node, participant, arrow, note, and group of a diagram. Name each step in diagram text by the act of
 the step, and leave out a step number or a step name from another file (R13-standalone). Give each
 word of diagram text the meaning that the word has in the prose of the page (R13-one-meaning).
 `checks 1 to 3 on the files` → `stock, price, and address checks on the order files`.
 
-**In a Markdown page, draw each diagram as one fence with the language `mermaid`.**
-(R15-mermaid-fence) The Claude app renders the fence as the diagram, and the toggle `</>` of the
+**In a Markdown page, draw each diagram as one fence with the language `mermaid`.** The Claude app renders the fence as the diagram, and the toggle `</>` of the
 diagram switches to the source. Leave out a second copy of the diagram, such as the source in
 another code block, an image of the diagram, or a list of the calls of the diagram.
 ## Tables
 
-**Keep column headers short.** (R13-header) Remove each word of a column header that the reader gets
+**Keep column headers short.** Remove each word of a column header that the reader gets
 from the neighbouring column. When the column on the left has the breakdowns, `Cause of the
 breakdown` → `Cause`. Put a method detail in a footnote, such as the 5 minutes of grace after the
 timetable time before a bus counts as late.
 
-**Align each column header with the column's values.** (R13-header-align) Right-align a numeric
+**Align each column header with the column's values.** Right-align a numeric
 column with the column's header, and left-align a text column with the column's header.
 
-**Group the rows of a table by kind of value, and sort the rows of each group by value.**
-(R14-row-order) Put groups of numbers first, and rows without a number last. A table of fares must
+**Group the rows of a table by kind of value, and sort the rows of each group by value.** Put groups of numbers first, and rows without a number last. A table of fares must
 have fares in pounds from low to high, then fares in tokens from low to high, then `free`, then `not
 sold`.
 ## Verify a page
 
-**Check the whole page in each turn with a change to the page.** (R13-whole-page) Run `verify.py` on
+**Check the whole page in each turn with a change to the page.** Run `verify.py` on
 the whole page without `--since`, and apply the rules of this skill to the whole page once, after
 the last edit of the turn. `verify.py` runs only the wording checks of `wording.py` and
 `agentverbs.py` on a page, and runs without a `pyproject.toml`.
@@ -537,7 +526,7 @@ of **Prose review** (R10-prose-inventory) of `nar:core` for each review list of 
 each finding as R15-finding-fix of `nar:core` says.
 
 **Take a screenshot of the page in a headless browser after a change to the style of a table or a
-chart**, before you publish. (R13-look) Check each table and chart in the screenshot. A cell style
+chart**, before you publish. Check each table and chart in the screenshot. A cell style
 can break the columns of a table.
 
 After the prose review, check the page against the rules of this skill with this checklist, one item at a time, and fix
@@ -547,7 +536,7 @@ each failure.
    - a clause
    - a question
    - a finding
-   - a word for the writer's work, such as `checked` or `read` (R13-heading-subject)
+   - a word for the writer's work, such as `checked` or `read`
 
    Each heading must have the same form.
 2. The page must not have any of these forms:

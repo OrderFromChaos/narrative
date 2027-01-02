@@ -35,7 +35,7 @@ topic in the section of the topic, such as old and new baking times in one table
 by **Titles and headings** of `nar:page`. Keep each section to a few short paragraphs, a table, or a
 list. Split a paragraph with more than one topic.
 
-**A PR body may have changelog wording.** (R13-pr-changelog) The content of a PR is a change, so
+**A PR body may have changelog wording.** The content of a PR is a change, so
 `R11-page-changelog` of `nar:core` doesn't cover a PR body, and `verify.py --pr-body` doesn't run
 `NAR015`. You may write `Raise the fuel value of seed oil from 120 to 160 per bucket`. Write the
 state before the PR in the past tense. Write the state after the PR in the present tense in the
@@ -100,7 +100,7 @@ asked you for the PR, before you write the summary. Leave a table of old and new
 each bug for the sections after the summary. Put `[Breaking]` before the title of a PR with a break.
 
 **Give the facts that a maintainer needs to judge the change, and leave out each fact that the
-maintainer gets from the diff, the images, or the names of the code.** (R13-pr-length) A long body
+maintainer gets from the diff, the images, or the names of the code.** A long body
 has costs:
 - A maintainer puts off a PR that is hard to understand.
 - Each claim is one more chance of a wrong claim.
@@ -125,14 +125,14 @@ in the row label when the setting differs between rows, such as `Depot, 40 depar
 ```
 
 **Give in the body each change of the diff that changes the game for a player or changes the
-behaviour for code of another project.** (R13-pr-side-effects) A refactor can change what a player
+behaviour for code of another project.** A refactor can change what a player
 sees, such as a new recipe order in a crafting menu after a change to the recipe registry. Write each
 change as what a player sees, and leave out the rule of the code behind the change, such as the
 formula of a distance. When the commits and the issue don't mention a change, ask the user whether
 the author meant the change.
 
 **List each related defect that stays after this PR in a section of the body, and give a link and
-one fact for each defect.** (R13-pr-scope) Fix a defect that is new in this PR in the same PR, or ask
+one fact for each defect.** Fix a defect that is new in this PR in the same PR, or ask
 the user. Leave out a defect that you couldn't reproduce.
 
 ```
@@ -140,14 +140,13 @@ the user. Leave out a defect that you couldn't reproduce.
 ```
 
 **Name a thing of the game by the common short name of the thing, and give the in-game name once in
-parentheses when the two names differ.** (R13-pr-names) `Mega Apiary (Industrial Apicultural
+parentheses when the two names differ.** `Mega Apiary (Industrial Apicultural
 Acclimatiser and Drone Domestication Station)`, then `Mega Apiary`.
 
-**When the name of a thing new in this PR first appears in a section, write `new` before the name.**
-(R13-pr-new) With `the`, a name refers to a thing that exists before the PR.
+**When the name of a thing new in this PR first appears in a section, write `new` before the name.** With `the`, a name refers to a thing that exists before the PR.
 `the config "oven" section` → `new config "oven" section`.
 
-**Leave out a tour of the diff, because the reviewer has the diff.** (R13-pr-diff) This is
+**Leave out a tour of the diff, because the reviewer has the diff.** This is
 `R13-reader-knows` for a PR. Leave out a list of changed classes and a list of commits. Keep a new
 dependency in the summary by R13-pr-dependency. Leave out a fact that each player of the modpack
 knows, such as a restart of the server after an update of a mod. When code of another project must
@@ -204,7 +203,7 @@ has for the kind. A PR can have two kinds of change, such as a bug fix and a new
   - exact trigger
 
 **Make or find each piece of evidence of the list below yourself, and ask the user only for
-evidence that you can't make or find.** (R13-pr-ask-facts)
+evidence that you can't make or find.**
 - a screenshot: start the game or program from the build, and take a screenshot of the change. A
   screenshot in the issue may be the image before the PR.
 - a measurement: run the benchmark or profiler on the build before and after the PR.

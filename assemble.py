@@ -11,6 +11,8 @@ with the most files first, and the skills to load with the Skill tool. The SKILL
 skill loads. Claude Code shows an agent at most 2 KB of such output, and saves longer output to a file, so the paragraph
 names skills and has no rules.
 
+The modules have the id of a decision after each rule. A whole SKILL.md has only the ids that usedIds() returns.
+
 With --requires, the output is the skills that a skill requires, one per line, for install.sh.
 
 Usage:
@@ -53,6 +55,24 @@ MAX_WALKED_FILES = 200_000
 # `<!-- cut: hunt words -->**Comments are not thinking traces.** ...<!-- end cut -->`
 CUT_SPAN = re.compile(r'<!-- cut: (?P<tags>[\w -]+?) -->(?P<body>.*?)<!-- end cut -->', re.DOTALL)
 CUT_MARK = re.compile(r'<!-- (?:cut: [\w -]+?|end cut) -->')
+# matches a decision id:
+# `R15-one-word`  # noqa: NAR012
+# `J1-P02`
+# `V-03`  # noqa: NAR012
+# `Q08`  # noqa: NAR012
+DECISION_ID = re.compile(r'(?<![\w-])(?:(?:R\d+[a-z]?|J\d+|V)-[\w-]*\w|Q\d\d)(?![\w-])')
+# matches the start of an id with the number of a question:
+# `R10-Q25`  # noqa: NAR012
+# `R8-D24-resolved`  # noqa: NAR012
+# `R10-seed-3`  # noqa: NAR012
+# rejects:
+# `R15-one-word`  # noqa: NAR012
+QUESTION_ID = re.compile(r'(?:Q|V-|\w+-(?:seed-|[A-Z]*))\d')
+NAR_CODE = re.compile(r'NAR\d{3}(?:-[a-z]+)?')
+# matches:
+# ` (on a field)`
+PARENTHESES = re.compile(r'(?P<space>\s+)\((?P<text>[^()]*)\)')
+HOOKS_PATH = 'hooks/narrative_hooks.py'
 # the place of a cut span until the spaces and the blank lines around the span are gone
 CUT_PLACE = '\x00'
 EXIT_SUCCESS = 0
@@ -95,7 +115,7 @@ def skillText(manifest: Manifest, name: str) -> str:
     if skill is None:
         known = ', '.join([*manifest.modular, *manifest.combined])
         raise ManifestError(f'no skill named {name!r}. The skills are {known}')
-    return staticSkill(skill)
+    return staticSkill(skill, usedIds(manifest))
 
 
 def readManifest(manifest_path: Path) -> Manifest:
@@ -179,16 +199,60 @@ def extendedSkill(name: str, table: dict[str, Any], modular: dict[str, ModularSk
     )
 
 
-def staticSkill(skill: ModularSkill) -> str:
+def staticSkill(skill: ModularSkill, used_ids: frozenset[str]) -> str:
     """Write the whole SKILL.md of one skill: the frontmatter, then each module, without the spans of the cut tag of the
-    skill.
+    skill and without the ids that aren't in `used_ids`.
 
     Raises:
         ManifestError: a module is missing, or has a cut mark without a pair.
     """
     hidden = '' if skill.user_invocable else 'user-invocable: false\n'
     frontmatter = f'---\nname: {skill.name}\ndescription: {skill.description}\n{hidden}---\n'
-    return frontmatter + applyCuts(''.join(readModule(module) for module in skill.modules), skill.cut)
+    rules = applyCuts(''.join(readModule(module) for module in skill.modules), skill.cut)
+    return frontmatter + dropUnusedIds(rules, used_ids)
+
+
+def usedIds(manifest: Manifest) -> frozenset[str]:
+    """List the decision ids that a rule, a document of a skill, or a message of a hook can point to.
+
+    An id outside a list of ids in parentheses is a pointer. An id in such a list counts as a pointer when the id is in
+    two or more places, except an id with the number of a question.
+
+    Raises:
+        ManifestError: a file is missing.
+    """
+    modules = {module for skill in manifest.modular.values() for module in skill.modules}
+    files = {file for skill in manifest.modular.values() for file in skill.files}
+    files.update(file for copied in manifest.copied.values() for file in (copied.source, *copied.files))
+    documents = {file for file in files if file.endswith('.md')}
+
+    outside_lists: set[str] = set()
+    places: collections.Counter[str] = collections.Counter()
+    for path in (*modules, *documents, HOOKS_PATH):
+        text = readModule(path)
+        places.update(DECISION_ID.findall(text))
+        outside_lists.update(DECISION_ID.findall(dropUnusedIds(text, frozenset())))
+    repeated = {decision for decision, count in places.items() if count > 1 and not QUESTION_ID.match(decision)}
+    return frozenset(outside_lists | repeated)
+
+
+def dropUnusedIds(text: str, used_ids: frozenset[str]) -> str:
+    """Cut each id that isn't in `used_ids` from the lists of ids in parentheses, and cut a list without an entry left.
+
+    Don't cut the NAR codes of a list.
+    """
+
+    def keepUsed(found: re.Match[str]) -> str:
+        entries = re.split(r',\s+', found['text'])
+        ids = {entry for entry in entries if DECISION_ID.fullmatch(entry.strip('`'))}
+        if not all(entry in ids or NAR_CODE.fullmatch(entry.strip('`')) for entry in entries):
+            return found[0]
+        kept = [entry for entry in entries if entry not in ids or entry.strip('`') in used_ids]
+        if kept == entries:
+            return found[0]
+        return f'{found["space"]}({", ".join(kept)})' if kept else ''
+
+    return PARENTHESES.sub(keepUsed, text)
 
 
 def applyCuts(text: str, cut: str | None) -> str:
