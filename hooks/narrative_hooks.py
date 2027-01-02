@@ -111,6 +111,8 @@ from pathlib import Path
 
 # the root of the plugin that has this script
 PLUGIN_ROOT = Path(__file__).resolve().parents[1]
+# the root in the path that started the hook. absolute() doesn't resolve a symlink, such as a symlinked ~/.claude
+STARTED_ROOT = Path(__file__).absolute().parents[1]
 sys.path.insert(0, str(PLUGIN_ROOT / 'core' / 'tools'))
 
 import options  # noqa: E402
@@ -176,8 +178,11 @@ SHELL_ASSIGNMENT = re.compile(
 )
 # a Python interpreter with the options of the interpreter
 INTERPRETER = r'(?<![\w.-])(?:python[\d.]*|py)(?:\.exe)?["\']?\s+(?:-X\s+\S+\s+|-[\w.]+\s+)*'
-# the root of the plugin, or the folder of install.sh. joinedOf() writes the root of this plugin as the variable
+# the root of the plugin, or the folder of install.sh. joinedOf() writes each root of pluginRoots() as the variable
 TOOLS_FOLDER = r'(?:\$\{?CLAUDE_PLUGIN_ROOT\}?|narrative-tools)["\']?[/\\]'
+# matches:
+# `/1a2b` in `~/.claude/plugins/cache/narrative/nar/1a2b/verify.py`
+VERSION_FOLDER = r'[/\\][^/\\\s"\';&|]+(?=[/\\])'
 # an interpreter, then a path into the folder of the tools. Only a path in quotes has a space
 TOOLS_ROOT = INTERPRETER + r'(?:"(?:[^"\n]*[/\\])?|\'(?:[^\'\n]*[/\\])?|(?:[^\s"\';&|]*[/\\])?)' + TOOLS_FOLDER
 # the characters of a path that only the shell can expand, such as `$FILES` and `src/*.py`
@@ -714,12 +719,31 @@ def joinedOf(command: str) -> str:
         value = assignment.group('value').strip('\'"')
         name = re.escape(assignment.group('name'))
         joined = re.sub(rf'\$(?:{name}\b|\{{{name}\}})', value.replace('\\', '\\\\'), joined)
-    posix_root = PLUGIN_ROOT.as_posix()
-    # Git Bash writes `C:/Users` as `/c/Users`
-    shell_root = f'/{posix_root[0].lower()}{posix_root[2:]}' if posix_root[1:2] == ':' else posix_root
-    for written_root in (str(PLUGIN_ROOT), posix_root, shell_root):
-        joined = joined.replace(written_root, '${CLAUDE_PLUGIN_ROOT}')
+    for pattern in pluginRoots():
+        joined = re.sub(pattern, '${CLAUDE_PLUGIN_ROOT}', joined)
     return joined
+
+
+def pluginRoots() -> list[str]:
+    """List a pattern for each way that a command writes the root of the plugin.
+
+    The plugin cache has a folder for each version at `<cache>/<marketplace>/<plugin>/<commit>/`. A session from before
+    an update of the plugin has the folder of the earlier version in the text of the skills, so in the cache a pattern
+    matches the folder of any version.
+    """
+    patterns: list[str] = []
+    for root in (STARTED_ROOT, PLUGIN_ROOT):
+        is_cached = len(root.parents) > 2 and root.parents[2].name == 'cache'
+        folder = root.parent if is_cached else root
+        posix_folder = folder.as_posix()
+        # Git Bash writes `C:/Users` as `/c/Users`
+        shell_folder = f'/{posix_folder[0].lower()}{posix_folder[2:]}' if posix_folder[1:2] == ':' else posix_folder
+        written_folders = [str(folder), posix_folder, shell_folder]
+        if folder.is_relative_to(Path.home()):
+            written_folders.append(f'~/{folder.relative_to(Path.home()).as_posix()}')
+        version = VERSION_FOLDER if is_cached else ''
+        patterns.extend(re.escape(written) + version for written in written_folders)
+    return patterns
 
 
 def refusalOf(command: str) -> str | None:

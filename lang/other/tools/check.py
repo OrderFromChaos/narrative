@@ -36,7 +36,7 @@ import codeprose
 import rewrap
 import verifycore
 import wording
-from verifycore import Checked, Output, Result, ToolchainError, VerifyRun
+from verifycore import Checked, Output, Result, VerifyRun
 from wording import ChangedLines, Finding
 
 
@@ -62,15 +62,14 @@ SCRIPT_SUFFIXES = frozenset({'.js', '.mjs', '.cjs', '.jsx', '.ts', '.mts', '.cts
 
 
 def listRoots(paths: list[Path], _args: argparse.Namespace) -> list[Path]:
-    """Return each directory, and each named file that isn't a Python or a Java file.
+    """Return each directory, page and file that codeprose.py reads, and print a line for a named file without a check.
 
-    Raises:
-        ToolchainError: a named file doesn't have a check.
+    The check.py of Java and of Python reads the named `.java` and `.py` files.
     """
-    roots = [path for path in paths if path.is_dir() or path.suffix not in {'.py', '.java'}]
-    for path in roots:
-        if not (path.is_dir() or wording.isPage(path) or codeprose.readable(path.suffix)):
-            raise ToolchainError(f'no check for {path}')
+    roots = [path for path in paths if path.is_dir() or wording.isPage(path) or codeprose.readable(path.suffix)]
+    for path in paths:
+        if path not in roots and path.suffix not in {'.py', '.java'}:
+            print(f'verify.py: no check for {path}')
     return roots if paths else [Path()]
 
 

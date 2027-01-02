@@ -144,7 +144,8 @@ def requireConfig(config: Path) -> None:
             f'config at {config} is not a Narrative config\n'
             f'  missing: {", ".join(absent)}\n'
             '  the tools would fall back to their defaults and report a clean run\n'
-            f'  fix: merge {snippet} into {config}',
+            f'  fix: merge {snippet} into {config}. In a PR to another project, pass --config with a copy of the'
+            ' snippet named pyproject.toml, outside the project',
         )
 
 

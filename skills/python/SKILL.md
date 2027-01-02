@@ -868,8 +868,10 @@ the top level and not under `[tool.ruff]`. `verify.py` checks the name, and exit
 Run `verify.py`. Do not call tools by hand.
 
 ```
-python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" .
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" --since HEAD
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" . README.md --since HEAD
 python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" . --since origin/main
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" .
 ```
 
 Pass `verify.py` any path. Every Python file below that path is checked, and each file of another language that
@@ -879,6 +881,10 @@ project root, because the default `--config` is `./pyproject.toml`. `verify.py` 
 tool that fails, `verify.py` prints that tool's output. Pass `--cache-dir DIR` to put
 `.narrative_cache` in DIR, such as when you may not write in the checkout. A path of `-` is a
 page read from stdin, such as an unsaved draft.
+
+`--since HEAD` covers the uncommitted edits of every language in one run. Name each changed page too, such as
+`README.md`. Run `verify.py .` only when the user asks for the whole project, because the run re-wraps the comments of
+each file in the project.
 
 **To check only what changed, pass `--since` with the commit before your edits**, in any repository: `--since HEAD`
 for uncommitted edits, or `--since main` on a branch. In a repository with no commits, name the changed files as

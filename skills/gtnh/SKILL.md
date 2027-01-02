@@ -933,8 +933,10 @@ Run `verify.py` from the root of the mod, and don't run Spotless, javac, Checkst
 directly.
 
 ```bash
-python3 "${CLAUDE_PLUGIN_ROOT}/verify.py"
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" --since HEAD
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" . README.md --since HEAD
 python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" --since origin/dev
+python3 "${CLAUDE_PLUGIN_ROOT}/verify.py" src
 ```
 
 **To check only what changed, pass `--since` with the commit before your edits**, in any repository: `--since HEAD`
@@ -1002,7 +1004,9 @@ that break rules of this skill are in `tooling.md`. Open `tooling.md` before you
 the comments, runs the prose checks, and writes the five review lists without a Gradle report, in a few seconds.
 Make the last run before the report a run without `--prose-only`.
 
-The run checks the Python files and the other files of the mod too. Name the changed files to check only those.
+`--since HEAD` covers the uncommitted edits of every language in one run. Name each changed page too, such as
+`README.md`. Run `verify.py src` only when the user asks for the whole mod, because the run re-wraps the comments of
+each file below `src`.
 `--project DIR` makes `verify.py` check the mod in DIR. `--cache-dir DIR` puts `.narrative_cache`
 in DIR, for a checkout that the agent may not write to. Pass `-` as a path to make `verify.py` read a page from
 stdin, such as a draft that is not in a file yet.
